@@ -78,6 +78,15 @@ export async function requirePermissionPage(requirement: Requirement, path = "/s
   redirect("/staff?denied=1");
 }
 
+/** For pages any one of several toggles opens (Events: manage or publish). */
+export async function requireAnyPermissionPage(requirements: readonly Requirement[], path = "/staff"): Promise<StaffSession> {
+  const session = await requireStaffPage();
+  const results = requirements.map((r) => checkPermission(session.staff, session.assurance, r));
+  if (results.some((r) => r.ok)) return session;
+  if (results.some((r) => !r.ok && r.denial.reason === "second_factor_required")) redirect(`/staff/security?next=${encodeURIComponent(safeStaffPath(path))}`);
+  redirect("/staff?denied=1");
+}
+
 /** Only portal paths are allowed as a return address (no open redirect). */
 export function safeStaffPath(path: string | undefined | null): string {
   return path && /^\/staff(\/[A-Za-z0-9/_-]*)?$/.test(path) ? path : "/staff";

@@ -12,5 +12,8 @@ export function hubNeed(request: Request): HelpNeed | null {
 
 export const SLUG = /^[a-z0-9][a-z0-9-]{0,99}$/;
 
-/** Public, shared-cacheable for a minute; spots left can't go far out of date. */
-export const HUB_CACHE = { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=120" };
+/**
+ * Browsers always ask again (staff see their edits at once); the CDN may
+ * serve a copy for a minute, so spots left can't go far out of date.
+ */
+export const HUB_CACHE = { "Cache-Control": "public, max-age=0, must-revalidate", "CDN-Cache-Control": "max-age=60, stale-while-revalidate=120" };

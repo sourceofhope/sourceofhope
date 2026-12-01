@@ -309,6 +309,226 @@
         "label": "Manage integrations",
         "description": "Connections to Stripe, Eventbrite and others. Needs two-step sign-in."
       }
+    },
+    "events": {
+      "title": "Events",
+      "lead": "Every event, entered once, for the website, Eventbrite and Facebook.",
+      "caption": "Events",
+      "create": "Create event",
+      "createLead": "Save it as a draft, check the preview, then publish where you want it.",
+      "back": "Back to events",
+      "createdNote": "Event created as a draft. Publish it when it's ready.",
+      "readOnly": "You can publish this event but not edit it.",
+      "columns": {
+        "event": "Event",
+        "when": "When",
+        "status": "Status",
+        "platforms": "Also on"
+      },
+      "at": "{date} · {time}",
+      "status": {
+        "draft": "Draft",
+        "published": "Published",
+        "cancelled": "Cancelled",
+        "archived": "Archived"
+      },
+      "platforms": {
+        "eventbrite": "Eventbrite",
+        "facebook_packet": "Facebook"
+      },
+      "websiteOnly": "Website only"
+    },
+    "editor": {
+      "sections": {
+        "basics": "Basics",
+        "guest": "Guest info",
+        "volunteer": "Volunteer info",
+        "image": "Photo"
+      },
+      "labels": {
+        "title": "Event name",
+        "slug": "Web address",
+        "ownership": "Who runs it",
+        "partnerName": "Partner name",
+        "partnerSignupUrl": "Partner sign-up link",
+        "programKey": "Program",
+        "date": "Date",
+        "startTime": "Starts",
+        "endTime": "Ends",
+        "venueName": "Place name",
+        "address": "Address",
+        "summary": "Short summary",
+        "description": "Full description",
+        "openToPublic": "Open to the public",
+        "needCategories": "Get Help needs it serves",
+        "languages": "Languages spoken",
+        "guestWho": "Who it's for",
+        "guestBring": "What to bring",
+        "guestCost": "Cost",
+        "accessibility": "Accessibility",
+        "label": "Shift name",
+        "shiftStart": "Starts",
+        "shiftEnd": "Ends",
+        "capacity": "Spots",
+        "minAge": "Minimum age",
+        "accompanyUnderAge": "Needs an adult under age",
+        "cutoffHours": "Sign-up closes (hours before)",
+        "requiredAgreements": "Agreements volunteers sign",
+        "volunteerExpect": "What to expect",
+        "volunteerWear": "What to wear",
+        "image": "Photo",
+        "imageAlt": "Describe the photo",
+        "imageConsent": "Everyone pictured agreed to appear",
+        "shifts": "Shifts",
+        "imageAsset": "Photo",
+        "startsAt": "Starts"
+      },
+      "hints": {
+        "slug": "Lowercase words and dashes. Changing it breaks links already shared.",
+        "central": "Central time.",
+        "summary": "One or two sentences. Shown on cards and in Get Help.",
+        "openToPublic": "Guests can come. Turns on the event's guest information.",
+        "partnerShifts": "Partner events have no shifts: people sign up on the partner's site.",
+        "cutoff": "Sign-ups still missing an agreement are removed at this point.",
+        "image": "JPEG, PNG or WebP, up to 8 MB.",
+        "imageAlt": "What the photo shows, for people who can't see it.",
+        "imageConsent": "Required before the photo can appear anywhere.",
+        "imageNotConnected": "Photo uploads need the Sanity connection (an admin sets it up in Integrations)."
+      },
+      "ownership": {
+        "tsoh": "The Source of Hope",
+        "partner": "A partner"
+      },
+      "noProgram": "No program",
+      "needs": {
+        "food": "Food",
+        "health": "Health care",
+        "education": "Tutoring & school",
+        "outdoors": "Outdoor programs"
+      },
+      "languages": {
+        "en": "English",
+        "es": "Spanish",
+        "vi": "Vietnamese"
+      },
+      "agreements": {
+        "general": "Volunteer agreement",
+        "serving_hope_addendum": "Serving Hope addendum"
+      },
+      "addShift": "Add a shift",
+      "removeShift": "Remove shift {label}",
+      "shiftLocked": "People signed up for this shift, so it can't be removed",
+      "uploading": "Uploading…",
+      "uploadFailed": "The photo didn't upload. Try again.",
+      "save": "Save changes",
+      "create": "Create event",
+      "saved": "Saved.",
+      "errors": {
+        "required": "Fill this in.",
+        "tooLong": "Make this shorter.",
+        "slug": "Use lowercase letters, numbers and dashes.",
+        "date": "Choose a date.",
+        "time": "Choose a time.",
+        "endAfterStart": "End after it starts.",
+        "https": "Use a link starting with https://.",
+        "partnerShifts": "Partner events can't have shifts.",
+        "whole": "Use a whole number.",
+        "capacityMin": "At least 1 spot.",
+        "capacityMax": "At most 500 spots.",
+        "alt": "Describe the photo.",
+        "too_small": "Too small.",
+        "too_big": "Too big.",
+        "invalid_type": "Check this value.",
+        "invalid_value": "Choose an option."
+      },
+      "saveErrors": {
+        "denied": "You don't have access to edit events.",
+        "slugTaken": "Another event already uses that web address.",
+        "shiftHasSignups": "People signed up for a shift you removed. Keep it, or move them first.",
+        "notFound": "This event no longer exists.",
+        "invalid": "Some fields need fixing.",
+        "failed": "That didn't save. Please try again."
+      },
+      "preview": {
+        "label": "Preview",
+        "title": "Preview",
+        "tabs": "Preview on each platform",
+        "platforms": {
+          "website": "Website",
+          "eventbrite": "Eventbrite",
+          "facebook_packet": "Facebook packet"
+        },
+        "ready": "Ready for {platform}.",
+        "missingTitle": "{platform} still needs:",
+        "missing": {
+          "title": "An event name",
+          "date": "A date",
+          "summary": "A short summary",
+          "guestOrVolunteer": "Guest info (open to the public or a Get Help need) or at least one shift",
+          "place": "A place name or address",
+          "address": "An address",
+          "description": "A full description",
+          "partnerEventbrite": "Partner events are listed on the partner's own pages",
+          "image": "A photo everyone pictured agreed to"
+        },
+        "noDate": "No date yet",
+        "noImage": "No photo yet",
+        "untitled": "Untitled event",
+        "empty": "—",
+        "fields": {
+          "name": "Name",
+          "when": "When",
+          "location": "Location",
+          "summary": "Summary",
+          "description": "Description",
+          "ticket": "Ticket"
+        },
+        "rsvp": "One free RSVP ticket. Volunteers sign up at {url}",
+        "rsvpGuests": "One free RSVP ticket.",
+        "packetSignUp": "Sign up to volunteer: {url}",
+        "packetDetails": "Details: {url}",
+        "copyText": "Copy post text",
+        "copied": "Copied.",
+        "packetLink": "Link in the post: {url}"
+      }
+    },
+    "publish": {
+      "title": "Publishing",
+      "caption": "Where this event is published",
+      "platform": "Platform",
+      "status": "Status",
+      "action": "Action",
+      "platforms": {
+        "website": "Website",
+        "eventbrite": "Eventbrite",
+        "facebook_packet": "Facebook (posted by hand)"
+      },
+      "statuses": {
+        "not_published": "Not published",
+        "publishing": "Publishing…",
+        "published": "Published",
+        "failed": "Failed",
+        "manual_needed": "Manual post needed",
+        "needs_update": "Needs update"
+      },
+      "notConnected": "Not connected",
+      "connectFirst": "An admin connects it in Integrations.",
+      "problems": "{count, plural, one {# thing missing} other {# things missing}}: see the preview.",
+      "publish": "Publish",
+      "retry": "Retry",
+      "update": "Update",
+      "unpublish": "Unpublish",
+      "markPosted": "Mark as posted",
+      "markNotPosted": "Mark as not posted",
+      "view": "View",
+      "actionFor": "{action}: {platform}",
+      "errors": {
+        "denied": "You don't have access to publish events.",
+        "notReady": "Fill in what the preview says is missing first.",
+        "notConnected": "That platform isn't connected yet.",
+        "platformFailed": "The platform returned an error. Check the status and retry.",
+        "failed": "Something went wrong. Please try again."
+      }
     }
   },
   "Home": {

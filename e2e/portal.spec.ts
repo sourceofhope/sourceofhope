@@ -81,3 +81,72 @@ test.describe("people & access (5.2)", () => {
     await expect(rows.filter({ hasText: "staff.permissions.set" }).first()).toContainText("events.manage");
   });
 });
+
+test.describe("events: editor and publishing (5.3, 5.4)", () => {
+  test("create once, preview per platform, publish to the website, edit, and every step is audited", async ({ page }) => {
+    test.setTimeout(90_000);
+    const slug = `e2e-cleanup-${Date.now().toString(36)}`;
+    await signInAs(page, { permissions: ["events.manage", "events.publish"], name: "Event Lead" });
+    await page.goto("/staff/events/new");
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("heading", { level: 1, name: "Create event" })).toBeVisible();
+
+    await page.getByRole("textbox", { name: "Event name" }).fill("Park cleanup");
+    await page.getByRole("textbox", { name: "Web address" }).fill(slug);
+    await page.getByLabel("Date").fill("2027-04-17");
+    await page.getByLabel("Starts", { exact: true }).first().fill("09:00");
+    await page.getByLabel("Ends", { exact: true }).first().fill("12:00");
+    await page.getByRole("textbox", { name: /Place name/ }).fill("Oak Point Park");
+    await page.getByRole("textbox", { name: /Short summary/ }).fill("Pick up litter and plant trees with neighbors.");
+
+    // The preview names what each platform still needs.
+    await expect(page.getByText("Website still needs:")).toBeVisible();
+    await expect(page.getByText(/Guest info .* or at least one shift/)).toBeVisible();
+    await page.getByRole("button", { name: "Add a shift" }).click();
+    await page.getByRole("textbox", { name: "Shift name" }).fill("Morning crew");
+    await expect(page.getByText("Ready for Website.")).toBeVisible();
+    await page.getByRole("tab", { name: "Facebook packet" }).click();
+    await expect(page.getByText("A photo everyone pictured agreed to")).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+
+    await page.getByRole("button", { name: "Create event" }).click();
+    await expect(page).toHaveURL(/\/staff\/events\/[0-9a-f-]{36}\?created=1$/);
+    await expect(page.getByText("Event created as a draft.")).toBeVisible();
+    const editUrl = page.url().split("?")[0];
+
+    const publishing = page.getByRole("region", { name: "Publishing" }).or(page.locator("section", { has: page.getByRole("heading", { name: "Publishing" }) }));
+    await expect(publishing.getByText("Not connected")).toBeVisible();
+    await expect(publishing.getByRole("button", { name: "Mark as posted: Facebook (posted by hand)" })).toBeDisabled();
+    await publishing.getByRole("button", { name: "Publish: Website" }).click();
+    await expect(publishing.getByRole("button", { name: "Unpublish: Website" })).toBeVisible();
+
+    // Live on the site, from the same record.
+    await page.goto(`/events?event=${slug}`);
+    await expect(page.getByRole("dialog").locator("#hub-title")).toHaveText("Park cleanup");
+    await expect(page.getByRole("dialog").getByText("Morning crew")).toBeVisible();
+
+    // Edit and save; the website shows the change.
+    await page.goto("/staff/events");
+    await expect(page.getByRole("link", { name: "Park cleanup", exact: true }).first()).toBeVisible();
+    await page.goto(editUrl);
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("textbox", { name: "Event name" }).fill("Park cleanup day");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+    await page.goto(`/events?event=${slug}`);
+    await expect(page.getByRole("dialog").locator("#hub-title")).toHaveText("Park cleanup day");
+
+    const { data: event } = await adminDb().from("events").select("id").eq("slug", slug).single();
+    const { data: log } = await adminDb().from("audit_log").select("action").eq("target_id", event!.id).order("at");
+    expect(log?.map((l) => l.action)).toEqual(["event.create", "event.publish", "event.update"]);
+  });
+
+  test("a staff member who can only publish sees the panel but not the editor", async ({ page }) => {
+    await signInAs(page, { permissions: ["events.publish"] });
+    await page.goto("/staff/events");
+    await page.getByRole("link", { name: "Serving Hope meal service" }).click();
+    await expect(page.getByRole("heading", { name: "Publishing" })).toBeVisible();
+    await expect(page.getByText("You can publish this event but not edit it.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
+  });
+});

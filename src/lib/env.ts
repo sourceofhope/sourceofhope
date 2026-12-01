@@ -48,6 +48,8 @@ export const LATER_SCHEMA = z.object({
   PAYPAL_WEBHOOK_ID: nonEmpty.optional(),
   DOCUSIGN_CONNECT_HMAC_KEY: nonEmpty.optional(),
   EVENTBRITE_TOKEN: nonEmpty.optional(),
+  /** The Eventbrite organization events are listed under. */
+  EVENTBRITE_ORGANIZATION_ID: nonEmpty.optional(),
   /** Constant Contact API v3 (02 §6): OAuth2 app id, a long-lived refresh token and the list to add sign-ups to. */
   CONSTANT_CONTACT_CLIENT_ID: nonEmpty.optional(),
   CONSTANT_CONTACT_REFRESH_TOKEN: nonEmpty.optional(),
