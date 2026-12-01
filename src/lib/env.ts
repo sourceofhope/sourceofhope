@@ -47,6 +47,17 @@ export const LATER_SCHEMA = z.object({
   /** PayPal webhook id, for verifying webhook signatures with PayPal's API. */
   PAYPAL_WEBHOOK_ID: nonEmpty.optional(),
   DOCUSIGN_CONNECT_HMAC_KEY: nonEmpty.optional(),
+  /** DocuSign eSignature with JWT grant (02 §6): app integration key, the API user, account, RSA key and base URI. */
+  DOCUSIGN_INTEGRATION_KEY: nonEmpty.optional(),
+  DOCUSIGN_USER_ID: nonEmpty.optional(),
+  DOCUSIGN_ACCOUNT_ID: nonEmpty.optional(),
+  DOCUSIGN_PRIVATE_KEY: nonEmpty.optional(),
+  /** https://demo.docusign.net (demo) or the account's production base URI. */
+  DOCUSIGN_BASE_URI: nonEmpty.optional(),
+  /** Template ids per agreement, as JSON: {"general":"…","serving_hope_addendum":"…","general_minor":"…"}. */
+  DOCUSIGN_TEMPLATES: nonEmpty.optional(),
+  /** Signs the short session cookie an emailed link is exchanged for (02 §5.5). */
+  LINK_SESSION_SECRET: nonEmpty.optional(),
   EVENTBRITE_TOKEN: nonEmpty.optional(),
   /** The Eventbrite organization events are listed under. */
   EVENTBRITE_ORGANIZATION_ID: nonEmpty.optional(),

@@ -1,0 +1,180 @@
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+import { axeViolations } from "./a11y";
+import { adminDb, hasDatabase } from "./staff-session";
+
+/*
+ * Phase 6: volunteer sign-up in the Hub (6.1) and emailed-link steps (6.2),
+ * on the seeded events (supabase/seed.sql). Each test signs up as different
+ * people from its own client address, so rate limits and the one-sign-up-
+ * per-person rule never collide between tests or runs.
+ */
+
+test.beforeEach(async ({ page }, testInfo) => {
+  test.skip(!hasDatabase(), "Needs the local Supabase stack");
+  test.skip(testInfo.project.name !== "desktop", "Sign-up flows write data; they run once, on desktop");
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
+});
+
+const hub = (page: Page) => page.getByRole("dialog");
+const title = (page: Page) => hub(page).locator("#hub-title");
+const unique = () => randomBytes(4).toString("hex");
+function randomIp() {
+  return `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
+}
+const thisYear = new Date().getUTCFullYear();
+
+async function shiftId(event: string, label: string) {
+  const { data } = await adminDb().from("event_shifts").select("id, events!inner(slug)").eq("label", label).eq("events.slug", event).single();
+  return data!.id as string;
+}
+
+test.describe("sign-up in the Hub (6.1)", () => {
+  test("event → shift → people → review → done, with a minor the registrant signs for", async ({ page }) => {
+    test.setTimeout(60_000);
+    const tag = unique();
+    await page.goto("/events?event=food-packing-night");
+    await hub(page).getByRole("button", { name: "Volunteer at this event" }).click();
+    await expect(title(page)).toHaveText("Choose your shifts");
+    await page.waitForLoadState("networkidle");
+    await hub(page).getByRole("checkbox", { name: /First shift/ }).check();
+    expect(await axeViolations(page)).toEqual([]);
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+
+    await expect(title(page)).toHaveText("Who's coming?");
+    const you = hub(page).getByRole("group", { name: "You" });
+    await you.getByRole("textbox", { name: "First name" }).fill("Rosa");
+    await you.getByRole("textbox", { name: "Last name" }).fill(`Lead${tag}`);
+    await you.getByRole("textbox", { name: "Email" }).fill(`rosa-${tag}@example.org`);
+    await you.getByRole("textbox", { name: "Phone" }).fill("(469) 555-0101");
+    await hub(page).getByRole("radio", { name: "Me and others" }).check();
+    await hub(page).getByRole("button", { name: "Add a person" }).click();
+    const mia = hub(page).getByRole("group", { name: "Person 1" });
+    await mia.getByRole("textbox", { name: "First name" }).fill("Mia");
+    await mia.getByRole("textbox", { name: "Last name" }).fill(`Lead${tag}`);
+    await mia.getByRole("combobox", { name: "Age" }).click();
+    await page.getByRole("option", { name: "Under 18" }).click();
+    await mia.getByRole("textbox", { name: "Year of birth" }).fill(String(thisYear - 9));
+    // Under the event's minimum age (12): the rule says so in plain words.
+    await expect(hub(page).getByText("Mia Lead" + tag + " is under 12, the youngest age for this event.")).toBeVisible();
+    await mia.getByRole("textbox", { name: "Year of birth" }).fill(String(thisYear - 13));
+    await expect(hub(page).getByText(/is under 18\. Tick that you're their parent or guardian/)).toBeVisible();
+    await mia.getByRole("checkbox", { name: /I'm Mia's parent or guardian/ }).check();
+    expect(await axeViolations(page)).toEqual([]);
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+
+    await expect(title(page)).toHaveText("Review and sign up");
+    await expect(hub(page).getByText("You'll sign the agreement for: You, Mia.")).toBeVisible();
+    await hub(page).getByRole("button", { name: "Sign up" }).click();
+    await expect(title(page)).toHaveText("You're signed up!");
+    await expect(hub(page).getByText(/We'll email the agreement for Rosa Lead.*, Mia Lead/)).toBeVisible();
+
+    const { data: regs } = await adminDb().from("volunteer_registrations").select("status, is_minor, people!volunteer_registrations_person_id_fkey!inner(last_name)").eq("people.last_name", `Lead${tag}`);
+    expect(regs?.map((r) => [r.is_minor, r.status]).sort()).toEqual([
+      [false, "awaiting_agreement"],
+      [true, "awaiting_agreement"],
+    ]);
+
+    // Completion replaced the steps: Back leaves the Hub.
+    await page.goBack();
+    await expect(hub(page)).toBeHidden();
+  });
+
+  test("a shift is never oversold, however many sign up at once", async ({ request }) => {
+    const db = adminDb();
+    const { data: event } = await db.from("events").select("id, starts_at, ends_at").eq("slug", "serving-hope-meal-service").single();
+    const { data: shift } = await db.from("event_shifts").insert({ event_id: event!.id, label: `Race ${unique()}`, starts_at: event!.starts_at, ends_at: event!.ends_at, capacity: 3 }).select("id").single();
+    const attempts = await Promise.all(
+      Array.from({ length: 8 }, (_, i) =>
+        request.post("/api/volunteer/signup", {
+          headers: { "x-forwarded-for": randomIp() },
+          data: {
+            event: "serving-hope-meal-service",
+            locale: "en",
+            attribution: {},
+            website: "",
+            members: [{ key: "me", firstName: `Racer${i}`, lastName: unique(), email: `racer-${unique()}@example.org`, phone: "4695550100", age: "adult", birthYear: null, isRegistrant: true, signedForByRegistrant: false, guardianEmail: "", photoConsent: false, shiftIds: [shift!.id] }],
+          },
+        }),
+      ),
+    );
+    const statuses = attempts.map((r) => r.status());
+    expect(statuses.filter((s) => s === 200)).toHaveLength(3);
+    expect(statuses.filter((s) => s === 409)).toHaveLength(5);
+    const { data: held } = await db.rpc("shift_spots_taken", { p_event_ids: [event!.id] });
+    expect(held?.find((r: { shift_id: string }) => r.shift_id === shift!.id)?.taken).toBe(3);
+  });
+});
+
+/** Sign up through the API, then mint an emailed link for the party (the email itself is skipped in tests). */
+async function partyWithLink(request: import("@playwright/test").APIRequestContext, purpose: "manage" | "complete", members: object[]) {
+  const response = await request.post("/api/volunteer/signup", { headers: { "x-forwarded-for": randomIp() }, data: { event: "food-packing-night", locale: "en", attribution: {}, website: "", members } });
+  expect(response.status()).toBe(200);
+  const lastName = (members[0] as { lastName: string }).lastName;
+  const { data: regs } = await adminDb().from("volunteer_registrations").select("id, party_id, people!volunteer_registrations_person_id_fkey!inner(first_name, last_name)").eq("people.last_name", lastName);
+  const token = randomBytes(32).toString("base64url");
+  const adult = regs!.find((r) => (r.people as unknown as { first_name: string }).first_name === "Alex");
+  await adminDb()
+    .from("link_tokens")
+    .insert({
+      purpose,
+      subject_type: purpose === "manage" ? "party" : "registration",
+      subject_id: purpose === "manage" ? regs![0].party_id : adult!.id,
+      token_hash: createHash("sha256").update(token).digest("hex"),
+      expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+    });
+  return token;
+}
+
+test.describe("emailed links (6.2)", () => {
+  test("the token stays in the fragment; manage shows the group and cascades a cancellation", async ({ page, request }) => {
+    const tag = unique();
+    const first = await shiftId("food-packing-night", "First shift");
+    const token = await partyWithLink(request, "manage", [
+      { key: "me", firstName: "Pat", lastName: `Grp${tag}`, email: `pat-${tag}@example.org`, phone: "4695550102", age: "adult", birthYear: null, isRegistrant: true, signedForByRegistrant: false, guardianEmail: "", photoConsent: true, shiftIds: [first] },
+      { key: "kid", firstName: "Kim", lastName: `Grp${tag}`, email: "", phone: "", age: "minor", birthYear: thisYear - 13, isRegistrant: false, signedForByRegistrant: true, guardianEmail: "", photoConsent: true, shiftIds: [first] },
+    ]);
+
+    const seen: string[] = [];
+    page.on("request", (r) => seen.push(r.url()));
+    await page.goto(`/link#t=${token}`);
+    await expect(title(page)).toHaveText("Your sign-up");
+    expect(seen.some((url) => url.includes(token))).toBe(false);
+    expect(page.url()).not.toContain(token);
+    await expect(hub(page).getByRole("heading", { name: `Kim Grp${tag}` })).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+
+    await page.waitForLoadState("networkidle");
+    await hub(page).getByRole("button", { name: "Cancel Pat" }).click();
+    await page.getByRole("dialog", { name: `Cancel Pat Grp${tag}'s place?` }).getByRole("button", { name: "Cancel Pat" }).click();
+    await expect(hub(page).getByText(/Kim also had to be cancelled/)).toBeVisible();
+
+    const { data: regs } = await adminDb().from("volunteer_registrations").select("status, people!volunteer_registrations_person_id_fkey!inner(last_name)").eq("people.last_name", `Grp${tag}`);
+    expect(regs?.map((r) => r.status)).toEqual(["cancelled", "cancelled"]);
+  });
+
+  test("an adult added to a group confirms their details from their own link", async ({ page, request }) => {
+    const tag = unique();
+    const second = await shiftId("food-packing-night", "Second shift");
+    const token = await partyWithLink(request, "complete", [
+      { key: "me", firstName: "Lee", lastName: `Add${tag}`, email: `lee-${tag}@example.org`, phone: "4695550103", age: "adult", birthYear: null, isRegistrant: true, signedForByRegistrant: false, guardianEmail: "", photoConsent: false, shiftIds: [second] },
+      { key: "alex", firstName: "Alex", lastName: `Add${tag}`, email: `alex-${tag}@example.org`, phone: "", age: "adult", birthYear: null, isRegistrant: false, signedForByRegistrant: false, guardianEmail: "", photoConsent: false, shiftIds: [second] },
+    ]);
+    await page.goto(`/link#t=${token}`);
+    await expect(title(page)).toHaveText("Finish your sign-up");
+    await page.waitForLoadState("networkidle");
+    await hub(page).getByRole("button", { name: "Confirm" }).click();
+    await expect(hub(page).getByText("Volunteers under 18 need a parent or guardian")).toBeVisible();
+    await hub(page).getByRole("checkbox", { name: "I'm 18 or older" }).check();
+    expect(await axeViolations(page)).toEqual([]);
+    await hub(page).getByRole("button", { name: "Confirm" }).click();
+    await expect(title(page)).toHaveText("Thanks! You're almost done");
+    const { data } = await adminDb().from("volunteer_registrations").select("status, people!volunteer_registrations_person_id_fkey!inner(first_name, last_name)").eq("people.last_name", `Add${tag}`).eq("people.first_name", "Alex").single();
+    expect(data?.status).toBe("awaiting_agreement");
+  });
+
+  test("an expired or missing link says so", async ({ page }) => {
+    await page.goto("/link#t=not-a-real-token-but-long-enough-0000000000000000000");
+    await expect(page.getByText("This link has expired")).toBeVisible();
+  });
+});

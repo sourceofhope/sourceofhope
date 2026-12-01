@@ -18,7 +18,7 @@ export type HelpNeed = (typeof HELP_NEEDS)[number];
 export type EventView = (typeof EVENT_VIEWS)[number];
 
 /** Each flow's steps, in order (spec §9.5–9.7). Get Help and event details have none: their params are the state. */
-export const VOLUNTEER_STEPS = ["event", "shift", "people", "review", "sign", "done"] as const;
+export const VOLUNTEER_STEPS = ["event", "shift", "people", "review", "sign", "done", "complete", "guardian", "manage", "finish"] as const;
 export const GIVE_STEPS = {
   once: ["amount", "details", "payment", "done"],
   monthly: ["amount", "details", "payment", "done"],

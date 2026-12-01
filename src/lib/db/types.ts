@@ -555,8 +555,17 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "rate_limit_hit":
+            "change_registration_shifts":
+{ Args: { "p_registration": string,"p_shift_ids": (string)[] }; Returns: undefined
+                           },
+"create_volunteer_party":
+{ Args: { "p": Json }; Returns: Json
+                           },
+"rate_limit_hit":
 { Args: { "p_key": string,"p_window_seconds": number,"p_window_start": string }; Returns: number
+                           },
+"set_registration_status":
+{ Args: { "p_actor_kind": string,"p_actor_staff": string,"p_from": string,"p_reason": string,"p_registration": string,"p_to": string }; Returns: boolean
                            },
 "shift_spots_taken":
 { Args: { "p_event_ids": (string)[] }; Returns: {
