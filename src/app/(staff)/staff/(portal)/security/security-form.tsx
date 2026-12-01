@@ -8,7 +8,7 @@ import { Field, Input } from "@/components/ui/field";
 import { startEnrollment, verifyCode, type SecurityState } from "./actions";
 
 /** Two-step sign-in: set up an authenticator app, or enter a code to raise this session. */
-export function SecurityForm({ verifiedFactorId, assurance }: { verifiedFactorId: string | null; assurance: "aal1" | "aal2" }) {
+export function SecurityForm({ verifiedFactorId, assurance, next = "/staff" }: { verifiedFactorId: string | null; assurance: "aal1" | "aal2"; next?: string }) {
   const t = useTranslations("Staff.security");
   const [enrollment, setEnrollment] = useState<SecurityState>({ status: "idle" });
   const [starting, startTransition] = useTransition();
@@ -24,8 +24,8 @@ export function SecurityForm({ verifiedFactorId, assurance }: { verifiedFactorId
       <div className="flex flex-col gap-6">
         <Alert tone="success">{t("verified")}</Alert>
         <div>
-          <LinkButton href="/staff" variant="secondary">
-            {t("back")}
+          <LinkButton href={next} variant="secondary">
+            {next === "/staff" ? t("back") : t("continue")}
           </LinkButton>
         </div>
       </div>

@@ -129,9 +129,35 @@
     },
     "overview": {
       "title": "Hello, {name}",
-      "lead": "The Staff Portal arrives in a later phase. You're signed in.",
+      "lead": "Here's what's coming up and what needs attention.",
       "denied": "You don't have access to that page. Ask an admin if you need it.",
-      "security": "Security settings",
+      "nothingYet": "Nothing here yet. An admin can give you access to the areas you work in.",
+      "actions": {
+        "createEvent": "Create event",
+        "links": "Links & QR codes"
+      },
+      "attention": {
+        "title": "Needs attention",
+        "pendingAgreements": "Sign-ups waiting on an agreement",
+        "intakeReviews": "Eventbrite matches to review",
+        "newInquiries": "New inquiries"
+      },
+      "events": {
+        "title": "Upcoming events",
+        "caption": "Upcoming events with sign-up counts",
+        "event": "Event",
+        "when": "When",
+        "status": "Status",
+        "signedUp": "Signed up",
+        "pending": "Waiting on agreement",
+        "at": "{date} · {time}",
+        "none": "No upcoming events yet."
+      },
+      "status": {
+        "draft": "Draft",
+        "published": "Published"
+      },
+      "security": "Two-step sign-in",
       "signOut": "Sign out"
     },
     "security": {
@@ -145,7 +171,144 @@
       "verified": "Two-step sign-in is on for this session.",
       "needCode": "Enter the code from your authenticator app to continue.",
       "wrongCode": "That code didn't work. Check the time on your device and try again.",
-      "back": "Back to the overview"
+      "back": "Back to the overview",
+      "continue": "Continue"
+    },
+    "shell": {
+      "brand": "Staff Portal",
+      "signedInAs": "Signed in as {name}",
+      "signOut": "Sign out",
+      "nav": "Staff Portal"
+    },
+    "sections": {
+      "overview": "Overview",
+      "events": "Events",
+      "links": "Links & QR codes",
+      "people": "People & Access",
+      "audit": "Audit log",
+      "integrations": "Integrations",
+      "security": "Two-step sign-in"
+    },
+    "people": {
+      "title": "People & Access",
+      "lead": "Who has a staff account and what each person can do. Changes take effect on their next click and are logged.",
+      "caption": "Staff accounts",
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "access": "Access",
+        "lastSignIn": "Last sign-in"
+      },
+      "deactivated": "Deactivated",
+      "toggleCount": "{count, plural, =0 {No access yet} one {# permission} other {# permissions}}",
+      "never": "Never",
+      "back": "Back to People & Access",
+      "deactivatedNote": "This account is deactivated. The person can't sign in.",
+      "saved": "Saved.",
+      "coveredByAdmin": "Included with Admin.",
+      "groups": {
+        "events": "Events",
+        "volunteers": "Volunteers",
+        "giving": "Giving and store",
+        "site": "Content and reports",
+        "access": "Access and integrations"
+      },
+      "admin": {
+        "title": "Admin",
+        "badge": "Admin",
+        "label": "{name} is an admin",
+        "warning": "Admin includes every permission, now and in the future, including managing people and integrations. Give it to as few people as possible.",
+        "onlyAdmins": "Only an admin can change this."
+      },
+      "invite": {
+        "title": "Invite someone",
+        "name": "Name",
+        "email": "Work email",
+        "note": "They'll get an email with a link to sign in. They start with no access; turn on what they need on their page.",
+        "submit": "Send invite",
+        "sent": "Invite sent."
+      },
+      "deactivate": {
+        "button": "Deactivate",
+        "title": "Deactivate {name}?",
+        "text": "They'll be signed out and can't sign in again. Their records and history stay.",
+        "cancel": "Cancel",
+        "confirm": "Deactivate {name}",
+        "done": "{name} is deactivated."
+      },
+      "errors": {
+        "denied": "You don't have access to do that.",
+        "second_factor": "This needs two-step sign-in. Verify your code and try again.",
+        "last_admin": "At least one active admin must remain.",
+        "already_staff": "That email already has a staff account.",
+        "invalid": "Check the name and email.",
+        "failed": "That didn't save. Please try again."
+      }
+    },
+    "audit": {
+      "title": "Audit log",
+      "lead": "Permission changes, publishing, exports and other audited actions, newest first.",
+      "caption": "Audited actions",
+      "when": "When",
+      "who": "Who",
+      "what": "Action",
+      "before": "Before",
+      "after": "After",
+      "system": "System"
+    },
+    "permissions": {
+      "events_manage": {
+        "label": "Manage events",
+        "description": "Create and edit events and shifts."
+      },
+      "events_publish": {
+        "label": "Publish events",
+        "description": "Publish to the website and connected platforms; make campaign links and QR codes."
+      },
+      "volunteers_manage": {
+        "label": "Manage volunteers",
+        "description": "See and manage sign-ups, parties and shifts (names only)."
+      },
+      "volunteers_contact": {
+        "label": "See volunteer contact details",
+        "description": "Email and phone numbers."
+      },
+      "rosters_export": {
+        "label": "Print and export rosters",
+        "description": "Fields shown follow the other permissions."
+      },
+      "agreements_manage": {
+        "label": "Manage agreements",
+        "description": "Resend agreements, approve cutoff exceptions, change sign-up status."
+      },
+      "giving_view": {
+        "label": "See giving",
+        "description": "Gifts, monthly gifts and sponsors."
+      },
+      "inquiries_manage": {
+        "label": "Handle inquiries",
+        "description": "Planned giving and sponsor inquiries."
+      },
+      "store_manage": {
+        "label": "Manage store orders",
+        "description": "Orders and fulfillment."
+      },
+      "content_edit": {
+        "label": "Edit portal content",
+        "description": "Content tools in the portal. Sanity access is managed in Sanity."
+      },
+      "reports_view": {
+        "label": "See reports",
+        "description": "Event, volunteer and giving reports."
+      },
+      "people_manage": {
+        "label": "Manage people",
+        "description": "Invite, deactivate and change permissions. Needs two-step sign-in."
+      },
+      "integrations_manage": {
+        "label": "Manage integrations",
+        "description": "Connections to Stripe, Eventbrite and others. Needs two-step sign-in."
+      }
     }
   },
   "Home": {

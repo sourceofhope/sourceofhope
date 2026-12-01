@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import type { StaffMember } from "@/lib/permissions";
+import { currentSection, visibleSections } from "./sections";
+
+const staff = (overrides: Partial<StaffMember> = {}): StaffMember => ({ id: "s1", active: true, isAdmin: false, permissions: [], ...overrides });
+const keys = (member: StaffMember) => visibleSections(member).map((s) => s.key);
+
+describe("visibleSections", () => {
+  it("shows a new staff member only the overview and their security settings", () => {
+    expect(keys(staff())).toEqual(["overview", "security"]);
+  });
+
+  it("shows each section to the toggles that grant it", () => {
+    expect(keys(staff({ permissions: ["events.manage"] }))).toEqual(["overview", "events", "security"]);
+    expect(keys(staff({ permissions: ["events.publish"] }))).toEqual(["overview", "events", "links", "security"]);
+    expect(keys(staff({ permissions: ["people.manage"] }))).toEqual(["overview", "people", "audit", "security"]);
+    expect(keys(staff({ permissions: ["integrations.manage"] }))).toEqual(["overview", "integrations", "security"]);
+  });
+
+  it("shows admins everything and deactivated staff nothing beyond the basics", () => {
+    expect(keys(staff({ isAdmin: true }))).toEqual(["overview", "events", "links", "people", "audit", "integrations", "security"]);
+    expect(keys(staff({ active: false, isAdmin: true }))).toEqual(["overview", "security"]);
+  });
+});
+
+describe("currentSection", () => {
+  it("matches the longest section path", () => {
+    expect(currentSection("/staff")).toBe("overview");
+    expect(currentSection("/staff/events/abc/edit")).toBe("events");
+    expect(currentSection("/staff/people")).toBe("people");
+    expect(currentSection("/elsewhere")).toBeNull();
+  });
+});

@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db/client";
 import { env } from "@/lib/env.server";
@@ -14,6 +15,10 @@ export type StaffSession = { staff: StaffMember & { name: string; email: string 
  * though their auth token hasn't expired yet. Cached per request.
  */
 export const getStaffSession = cache(async (): Promise<StaffSession | null> => {
+  // Read the request first, so every page behind this guard renders per
+  // request. Returning early before any request API would let Next
+  // prerender the page at build time, as a redirect to sign-in.
+  await cookies();
   // No Supabase configured (CI, a local build without the stack): nobody is signed in.
   const { NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY } = env();
   if (!NEXT_PUBLIC_SUPABASE_URL || !NEXT_PUBLIC_SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) return null;
@@ -65,10 +70,15 @@ export async function requireStaffPage(): Promise<StaffSession> {
 }
 
 /** For pages behind a permission: redirect to sign-in, the second-factor step, or the overview. */
-export async function requirePermissionPage(requirement: Requirement): Promise<StaffSession> {
+export async function requirePermissionPage(requirement: Requirement, path = "/staff"): Promise<StaffSession> {
   const session = await requireStaffPage();
   const result = checkPermission(session.staff, session.assurance, requirement);
   if (result.ok) return session;
-  if (result.denial.reason === "second_factor_required") redirect(`/staff/security?next=${encodeURIComponent(`/staff`)}`);
+  if (result.denial.reason === "second_factor_required") redirect(`/staff/security?next=${encodeURIComponent(safeStaffPath(path))}`);
   redirect("/staff?denied=1");
+}
+
+/** Only portal paths are allowed as a return address (no open redirect). */
+export function safeStaffPath(path: string | undefined | null): string {
+  return path && /^\/staff(\/[A-Za-z0-9/_-]*)?$/.test(path) ? path : "/staff";
 }

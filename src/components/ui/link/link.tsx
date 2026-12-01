@@ -45,7 +45,7 @@ export function ExternalLink({ href, newTab, surface, quiet, className, children
  * NavLink: a link in site navigation (header, menu sheet). Pass `current`
  * for the page or section you're in; it sets `aria-current="page"`.
  */
-export type NavLinkProps = ComponentProps<typeof Link> & { current?: boolean; surface?: "default" | "inverse"; size?: "md" | "lg" };
+export type NavLinkProps = ComponentProps<typeof Link> & { current?: boolean; surface?: "default" | "inverse"; size?: "md" | "lg" | "sidebar" };
 
 export function NavLink({ current, surface, size, className, ...props }: NavLinkProps) {
   return <Link {...props} aria-current={current ? "page" : undefined} className={navLinkStyles({ surface, size, class: className })} />;

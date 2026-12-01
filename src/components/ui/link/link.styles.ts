@@ -30,8 +30,12 @@ export const navLinkStyles = tv({
       default: ["text-ink hover:text-action", focusRing.default],
       inverse: ["text-on-inverse hover:text-on-inverse-muted", focusRing.inverse],
     },
-    /** `lg`: a full-width row in the phone menu sheet. */
-    size: { md: "", lg: "min-h-12 px-0 text-lg" },
+    /** `lg`: a full-width row in the phone menu sheet. `sidebar`: a Staff Portal section (spec §15). */
+    size: {
+      md: "",
+      lg: "min-h-12 px-0 text-lg",
+      sidebar: "w-full gap-3 rounded-md border-b-0 px-3 aria-[current=page]:bg-surface-muted aria-[current=page]:text-action [&_svg]:size-5 [&_svg]:shrink-0",
+    },
   },
   defaultVariants: { surface: "default", size: "md" },
 });
