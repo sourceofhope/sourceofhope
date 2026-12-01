@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { Dialog } from "@/components/ui/dialog";
@@ -9,9 +9,9 @@ import { captureFirstTouch } from "@/lib/attribution";
 import { closeHub, completeHub, hubDepth, pushHub, replaceHub, takeOpener } from "@/lib/hub-history";
 import { hubSearch, parseHub, type HubState } from "@/lib/hub-url";
 import { EventDetails } from "./event-details";
-import { GiveFlow } from "./give/give-flow";
 import { HelpFlow } from "./help-flow";
 import { HubContext, type HubApi } from "./hub-context";
+import { HubLoading, HubSheet } from "./hub-frame";
 import { VolunteerFlow } from "./volunteer-flow";
 
 /*
@@ -23,6 +23,17 @@ import { VolunteerFlow } from "./volunteer-flow";
  */
 
 const subscribeNever = () => () => {};
+
+// Give carries the payment code (Stripe, PayPal); load it only when Give opens.
+const GiveFlow = lazy(() => import("./give/give-flow").then((m) => ({ default: m.GiveFlow })));
+
+function Loading() {
+  return (
+    <HubSheet>
+      <HubLoading />
+    </HubSheet>
+  );
+}
 
 /** Where the person is in the Hub, for analytics and close rules. */
 function describe(state: HubState): { door: string; type?: string; step: string; landing: boolean } {
@@ -47,7 +58,11 @@ function HubRouter({ state }: { state: HubState }) {
     case "volunteer":
       return <VolunteerFlow event={state.event} step={state.step} />;
     case "give":
-      return <GiveFlow state={state} />;
+      return (
+        <Suspense fallback={<Loading />}>
+          <GiveFlow state={state} />
+        </Suspense>
+      );
   }
 }
 
@@ -85,6 +100,28 @@ function HubController() {
     else trackEvent({ name: "hub_step", props: { door: where.door, type: where.type, step: where.step } });
   }, [key, where, openedByUrl]);
 
+  // Focus (spec §9.3): on open and on every new step, the step's title, once
+  // it has rendered (a step may load its code or data first). Never pulled
+  // away from a field someone is typing in.
+  const focusKey = state ? hubSearch(state) : null;
+  useEffect(() => {
+    if (!focusKey) return;
+    let frame = 0;
+    const started = performance.now();
+    const tryFocus = () => {
+      const title = document.getElementById("hub-title");
+      const active = document.activeElement;
+      const typing = active instanceof HTMLElement && active.closest('[role="dialog"]') && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName);
+      if (title && !typing) {
+        if (active !== title) title.focus();
+        return;
+      }
+      if (!typing && performance.now() - started < 5000) frame = requestAnimationFrame(tryFocus);
+    };
+    frame = requestAnimationFrame(tryFocus);
+    return () => cancelAnimationFrame(frame);
+  }, [focusKey]);
+
   const api = useMemo<HubApi | null>(() => {
     if (!shown) return null;
     return {
@@ -101,14 +138,14 @@ function HubController() {
         if (hubDepth() > 1) window.history.back();
         else replaceHub(parent);
       },
-      close: closeHub,
+      close: () => void closeHub(),
       setBusy,
     };
   }, [shown, locale]);
 
   const close = useCallback(() => {
     if (where) trackEvent({ name: "hub_close", props: { door: where.door, step: where.step } });
-    closeHub();
+    void closeHub();
   }, [where]);
 
   return (

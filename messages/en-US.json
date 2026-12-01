@@ -90,13 +90,17 @@
       "email": "Email address",
       "signUp": "Sign up",
       "emailInvalid": "Enter an email address like name@example.com.",
-      "newsletterPending": "Newsletter sign-up isn't connected yet. Email us to join the list.",
+      "newsletterPending": "Newsletter sign-up isn't available right now. Email us and we'll add you to the list.",
       "copyright": "© {year} {name}",
       "ein": "EIN {ein}",
       "privacy": "Privacy",
       "terms": "Terms",
       "candidProfile": "Our profile on Candid",
-      "newsletterPrivacy": "We use your email only to send the newsletter. <link>Privacy Policy</link>"
+      "newsletterPrivacy": "We use your email only to send the newsletter. <link>Privacy Policy</link>",
+      "newsletterDone": "You're on the list.",
+      "newsletterFailed": "We couldn't sign you up right now. Please try again.",
+      "newsletterTooMany": "That's a lot of sign-ups in a short time. Please wait a few minutes and try again.",
+      "website": "Leave this empty"
     },
     "notFound": {
       "title": "Page not found",
@@ -539,7 +543,166 @@
           "label": "As a business",
           "hint": "Become a Community Sponsor."
         }
+      },
+      "steps": {
+        "amount": "Amount",
+        "details": "Your details",
+        "payment": "Payment",
+        "learn": "Learn",
+        "contact": "Contact",
+        "tier": "Level",
+        "business": "Business"
+      },
+      "amount": {
+        "title": {
+          "once": "How much would you like to give?",
+          "monthly": "How much would you like to give each month?"
+        },
+        "label": "Amount",
+        "other": "Other amount",
+        "custom": "Amount in dollars",
+        "customHint": "At least {min}.",
+        "meals": {
+          "once": "About {count, plural, one {# meal} other {# meals}}",
+          "monthly": "About {count, plural, one {# meal} other {# meals}} every month"
+        },
+        "general": "Where it's needed most",
+        "designation": "Direct my gift to",
+        "tribute": "Give in honor or memory of someone",
+        "tributeType": "This gift is",
+        "honor": "In honor of",
+        "memory": "In memory of",
+        "tributeName": "Their name",
+        "tributeNote": "We'll include the name on your receipt. We don't contact the person you name.",
+        "coverFee": "Add 3% to cover card processing fees ({fee})"
+      },
+      "errors": {
+        "required": "Enter this.",
+        "tooLong": "Make this shorter.",
+        "email": "Enter an email address like name@example.com.",
+        "phone": "Enter a phone number using digits.",
+        "phoneRequired": "Enter a phone number so we can call you.",
+        "amountMissing": "Choose an amount.",
+        "amountMin": "Enter at least {min}.",
+        "amountMax": "For gifts over {max}, please contact us.",
+        "tributeName": "Enter the name of the person this gift honors.",
+        "tier": "Choose a sponsorship level."
+      },
+      "details": {
+        "title": "Your details",
+        "intro": "We'll send your receipt to this email.",
+        "firstName": "First name",
+        "lastName": "Last name",
+        "email": "Email",
+        "emailHint": "For your receipt only. We won't add you to any mailing list."
+      },
+      "payment": {
+        "title": "Payment",
+        "summary": {
+          "once": "{amount} one-time gift to {designation}",
+          "monthly": "{amount} monthly gift to {designation}",
+          "business": "{amount} a month for {business} as a {tier} Community Sponsor"
+        },
+        "give": "Give {amount}",
+        "giveMonthly": "Give {amount} monthly",
+        "sponsor": "Sponsor for {amount} a month",
+        "secure": "Payments are processed securely by Stripe and PayPal. We never see or store your card or bank details.",
+        "declinedTitle": "Your payment didn't go through",
+        "failed": "Something went wrong and you weren't charged. Please try again.",
+        "unavailableTitle": "Online giving is paused",
+        "unavailable": "We can't take gifts online right now. Please call {phone} or try again later.",
+        "orPayPal": "Or pay with PayPal",
+        "paypalCancelled": "You closed PayPal before paying. You can try again or pay by card.",
+        "paypalUnavailable": "PayPal isn't available right now. You can pay by card."
+      },
+      "done": {
+        "confirming": "Confirming your gift…",
+        "notFoundTitle": "We couldn't find that gift",
+        "notFound": "If you were charged, you'll get a receipt by email. Questions? Call {phone}.",
+        "failedTitle": "Your payment didn't go through",
+        "failed": "You weren't charged. You can try again with another card or PayPal.",
+        "tryAgain": "Try again",
+        "title": "Thank you!",
+        "thanks": {
+          "once": "Your gift of {amount} helps families across Dallas–Fort Worth.",
+          "monthly": "Your monthly gift of {amount} helps families every month.",
+          "business": "Thank you for becoming a Community Sponsor at {amount} a month."
+        },
+        "processing": "Your payment is still processing. We'll email your receipt when it's complete.",
+        "receipt": "A receipt is on its way to {email}.",
+        "manage": "Manage or cancel any time from the link in your receipt.",
+        "share": "Help us reach more neighbors: share the link to give.",
+        "copy": "Copy link",
+        "copied": "Link copied.",
+        "close": "Close",
+        "inquiryTitle": "Thank you. We'll be in touch",
+        "planned": "We'll contact you soon to talk about your plans.",
+        "plannedDays": "We'll contact you within {days} business days.",
+        "business": "We'll contact you soon to talk about sponsoring."
+      },
+      "inquiry": {
+        "send": "Send",
+        "talk": "Talk with us",
+        "plannedTitle": "Tell us how to reach you",
+        "plannedIntro": "This asks for a conversation; it isn't a legal document. Please don't include account numbers or details about your estate.",
+        "businessTitle": "Tell us about your business",
+        "businessIntro": "We'll find a sponsorship that fits.",
+        "contactEmail": "Email",
+        "contactPhone": "Phone call",
+        "notSure": "Not sure yet",
+        "messageHint": "Anything you'd like us to know. Please don't include account numbers or estate details.",
+        "messageHintBusiness": "Anything you'd like us to know.",
+        "tooMany": "You've sent several messages in a short time. Please wait a few minutes and try again.",
+        "failed": "We couldn't send this. Please try again, or call {phone}.",
+        "fields": {
+          "businessName": "Business name",
+          "firstName": "First name",
+          "lastName": "Last name",
+          "email": "Email",
+          "phone": "Phone",
+          "preferredContact": "How should we contact you?",
+          "tier": "Sponsorship level you're interested in",
+          "message": "Message",
+          "logoConsent": "It's OK to list our logo in the partner directory",
+          "website": "Leave this empty"
+        },
+        "errors": {
+          "required": "Enter this.",
+          "tooLong": "Make this shorter.",
+          "email": "Enter an email address like name@example.com.",
+          "phone": "Enter a phone number using digits.",
+          "phoneRequired": "Enter a phone number so we can call you."
+        }
+      },
+      "planned": {
+        "title": "Planned giving",
+        "legalName": "To name us in your will or as a beneficiary, use:",
+        "next": "What happens next"
+      },
+      "business": {
+        "title": "Your business",
+        "businessName": "Business name",
+        "firstName": "Contact first name",
+        "lastName": "Contact last name",
+        "email": "Email",
+        "phone": "Phone",
+        "logoConsent": "It's OK to list our logo in the partner directory",
+        "tiersTitle": "Become a Community Sponsor",
+        "tiersIntro": "Choose a monthly sponsorship level. Change or cancel any time.",
+        "tierLabel": "Sponsorship level",
+        "tierPrice": "{name} · {amount} a month",
+        "mealsYear": "About {count, plural, one {# meal} other {# meals}} a year",
+        "talkFirst": "Talk to us first"
       }
     }
+  },
+  "Link": {
+    "title": "Opening your link",
+    "working": "One moment…",
+    "expiredTitle": "This link has expired",
+    "expired": "Links in our emails work for a limited time. Your newest email has a fresh link, or call us at {phone} and we'll help.",
+    "failedTitle": "Something went wrong",
+    "failed": "We couldn't open this link. Please try again, or call us at {phone}.",
+    "contact": "Contact us"
   }
 }

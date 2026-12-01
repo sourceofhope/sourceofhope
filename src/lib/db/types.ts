@@ -185,14 +185,14 @@ isOneToOne: false
                   ]
                 },"inquiries": {
                   Row: {
-                    "created_at": string,"id": string,"message": string | null,"owner_staff_id": string | null,"person_id": string | null,"preferred_contact": string | null,"status": string,"type": string,"updated_at": string,"utm_campaign": string | null,"utm_content": string | null,"utm_medium": string | null,"utm_source": string | null
+                    "business_name": string | null,"created_at": string,"id": string,"landing_path": string | null,"logo_listing_consent": boolean | null,"message": string | null,"owner_staff_id": string | null,"person_id": string | null,"preferred_contact": string | null,"status": string,"tier_key": string | null,"type": string,"updated_at": string,"utm_campaign": string | null,"utm_content": string | null,"utm_medium": string | null,"utm_source": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"message"?: string | null,"owner_staff_id"?: string | null,"person_id"?: string | null,"preferred_contact"?: string | null,"status"?: string,"type": string,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
+                    "business_name"?: string | null,"created_at"?: string,"id"?: string,"landing_path"?: string | null,"logo_listing_consent"?: boolean | null,"message"?: string | null,"owner_staff_id"?: string | null,"person_id"?: string | null,"preferred_contact"?: string | null,"status"?: string,"tier_key"?: string | null,"type": string,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"message"?: string | null,"owner_staff_id"?: string | null,"person_id"?: string | null,"preferred_contact"?: string | null,"status"?: string,"type"?: string,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
+                    "business_name"?: string | null,"created_at"?: string,"id"?: string,"landing_path"?: string | null,"logo_listing_consent"?: boolean | null,"message"?: string | null,"owner_staff_id"?: string | null,"person_id"?: string | null,"preferred_contact"?: string | null,"status"?: string,"tier_key"?: string | null,"type"?: string,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
                   }
                   Relationships: [
                     {
@@ -273,14 +273,14 @@ isOneToOne: false
                   ]
                 },"payments": {
                   Row: {
-                    "amount_cents": number,"created_at": string,"designation": string | null,"fee_covered_cents": number,"id": string,"kind": string,"person_id": string | null,"provider": string,"provider_ref": string,"public_ref": string,"status": string,"tribute_name": string | null,"tribute_type": string | null,"updated_at": string,"utm_campaign": string | null,"utm_content": string | null,"utm_medium": string | null,"utm_source": string | null
+                    "amount_cents": number,"created_at": string,"designation": string | null,"fee_covered_cents": number,"id": string,"kind": string,"landing_path": string | null,"person_id": string | null,"provider": string,"provider_ref": string,"public_ref": string,"receipt_sent_at": string | null,"status": string,"subscription_id": string | null,"tribute_name": string | null,"tribute_type": string | null,"updated_at": string,"utm_campaign": string | null,"utm_content": string | null,"utm_medium": string | null,"utm_source": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"created_at"?: string,"designation"?: string | null,"fee_covered_cents"?: number,"id"?: string,"kind": string,"person_id"?: string | null,"provider": string,"provider_ref": string,"public_ref"?: string,"status"?: string,"tribute_name"?: string | null,"tribute_type"?: string | null,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
+                    "amount_cents": number,"created_at"?: string,"designation"?: string | null,"fee_covered_cents"?: number,"id"?: string,"kind": string,"landing_path"?: string | null,"person_id"?: string | null,"provider": string,"provider_ref": string,"public_ref"?: string,"receipt_sent_at"?: string | null,"status"?: string,"subscription_id"?: string | null,"tribute_name"?: string | null,"tribute_type"?: string | null,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
                   }
                   Update: {
-                    "amount_cents"?: number,"created_at"?: string,"designation"?: string | null,"fee_covered_cents"?: number,"id"?: string,"kind"?: string,"person_id"?: string | null,"provider"?: string,"provider_ref"?: string,"public_ref"?: string,"status"?: string,"tribute_name"?: string | null,"tribute_type"?: string | null,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
+                    "amount_cents"?: number,"created_at"?: string,"designation"?: string | null,"fee_covered_cents"?: number,"id"?: string,"kind"?: string,"landing_path"?: string | null,"person_id"?: string | null,"provider"?: string,"provider_ref"?: string,"public_ref"?: string,"receipt_sent_at"?: string | null,"status"?: string,"subscription_id"?: string | null,"tribute_name"?: string | null,"tribute_type"?: string | null,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
                   }
                   Relationships: [
                     {
@@ -288,6 +288,12 @@ isOneToOne: false
       columns: ["person_id"]
 isOneToOne: false
       referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_subscription_fk"
+      columns: ["subscription_id"]
+isOneToOne: false
+      referencedRelation: "subscriptions"
       referencedColumns: ["id"]
     }
                   ]
@@ -447,14 +453,14 @@ isOneToOne: false
                   ]
                 },"subscriptions": {
                   Row: {
-                    "amount_cents": number,"business_name": string | null,"created_at": string,"id": string,"kind": string,"logo_listing_consent": boolean,"person_id": string | null,"provider": string,"provider_ref": string,"status": string,"tier_key": string | null,"updated_at": string
+                    "amount_cents": number,"business_name": string | null,"canceled_at": string | null,"created_at": string,"designation": string | null,"id": string,"kind": string,"landing_path": string | null,"logo_listing_consent": boolean,"person_id": string | null,"provider": string,"provider_customer_ref": string | null,"provider_ref": string,"status": string,"tier_key": string | null,"tribute_name": string | null,"tribute_type": string | null,"updated_at": string,"utm_campaign": string | null,"utm_content": string | null,"utm_medium": string | null,"utm_source": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"business_name"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"logo_listing_consent"?: boolean,"person_id"?: string | null,"provider": string,"provider_ref": string,"status"?: string,"tier_key"?: string | null,"updated_at"?: string
+                    "amount_cents": number,"business_name"?: string | null,"canceled_at"?: string | null,"created_at"?: string,"designation"?: string | null,"id"?: string,"kind": string,"landing_path"?: string | null,"logo_listing_consent"?: boolean,"person_id"?: string | null,"provider": string,"provider_customer_ref"?: string | null,"provider_ref": string,"status"?: string,"tier_key"?: string | null,"tribute_name"?: string | null,"tribute_type"?: string | null,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
                   }
                   Update: {
-                    "amount_cents"?: number,"business_name"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"logo_listing_consent"?: boolean,"person_id"?: string | null,"provider"?: string,"provider_ref"?: string,"status"?: string,"tier_key"?: string | null,"updated_at"?: string
+                    "amount_cents"?: number,"business_name"?: string | null,"canceled_at"?: string | null,"created_at"?: string,"designation"?: string | null,"id"?: string,"kind"?: string,"landing_path"?: string | null,"logo_listing_consent"?: boolean,"person_id"?: string | null,"provider"?: string,"provider_customer_ref"?: string | null,"provider_ref"?: string,"status"?: string,"tier_key"?: string | null,"tribute_name"?: string | null,"tribute_type"?: string | null,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
                   }
                   Relationships: [
                     {

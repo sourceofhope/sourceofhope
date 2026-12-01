@@ -95,7 +95,7 @@ export function VolunteerLanding() {
         <EmptyState title={t("emptyTitle")} level={3} icon={<HandRaisedIcon />} action={<TextLink href="/programs">{t("seePrograms")}</TextLink>}>
           <p className="m-0">{t("emptyText")}</p>
           <div className="pt-4 text-left">
-            <NewsletterForm />
+            <NewsletterForm placement="hub" />
           </div>
         </EmptyState>
       ) : null}

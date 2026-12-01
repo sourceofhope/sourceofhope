@@ -100,6 +100,15 @@ describe("hubSearch", () => {
     expect(hubSearch(null, "?action=help")).toBe("");
   });
 
+  it("drops the parameters payment providers append on return", () => {
+    expect(
+      hubSearch(
+        { action: "give", type: "once", step: "done", ref: "pr_4mF8kQ2xT9vLz0aB" },
+        "?utm_source=print&payment_intent=pi_1&payment_intent_client_secret=pi_1_secret_x&redirect_status=succeeded&token=EC-1&PayerID=Q",
+      ),
+    ).toBe("?action=give&type=once&step=done&ref=pr_4mF8kQ2xT9vLz0aB&utm_source=print");
+  });
+
   it("round-trips through parseHub", () => {
     const states: HubState[] = [
       { action: "help", need: "outdoors" },

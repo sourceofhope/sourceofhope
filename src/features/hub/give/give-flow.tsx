@@ -6,7 +6,13 @@ import { Button } from "@/components/ui/button";
 import { RadioCards } from "@/components/ui/radio-cards";
 import { GIVE_STEPS, GIVE_TYPES, type GiveType, type HubState } from "@/lib/hub-url";
 import { useHub } from "../hub-context";
-import { HubLanding, HubTitle } from "../hub-frame";
+import { HubLanding, HubLoading, HubSheet, HubTitle } from "../hub-frame";
+import { HubError } from "../hub-states";
+import { BusinessFlow } from "./business-flow";
+import { useGiveData } from "./give-data";
+import { GiveDone } from "./give-done";
+import { GiftFlow } from "./gift-flow";
+import { PlannedFlow } from "./planned-flow";
 
 type GiveState = Extract<HubState, { action: "give" }>;
 
@@ -47,7 +53,30 @@ function GiveLanding({ state }: { state: GiveState }) {
   );
 }
 
+function GiveSteps({ state, type }: { state: GiveState; type: GiveType }) {
+  const data = useGiveData();
+  if (data.status === "loading") {
+    return (
+      <HubSheet>
+        <HubLoading />
+      </HubSheet>
+    );
+  }
+  if (data.status !== "ready") {
+    return (
+      <HubSheet>
+        <HubError onRetry={data.retry} />
+      </HubSheet>
+    );
+  }
+  if (type === "planned") return <PlannedFlow state={state} data={data.data} />;
+  if (type === "business") return <BusinessFlow state={state} data={data.data} />;
+  return <GiftFlow kind={type} state={state} data={data.data} />;
+}
+
 /** Routes Give's URL state to its type's flow. */
 export function GiveFlow({ state }: { state: GiveState }) {
-  return <GiveLanding key={state.type ?? "none"} state={state} />;
+  if (!state.type || !state.step) return <GiveLanding key={state.type ?? "none"} state={state} />;
+  if (state.step === "done" && state.ref && state.type !== "planned") return <GiveDone state={{ ...state, type: state.type, ref: state.ref }} />;
+  return <GiveSteps state={state} type={state.type} />;
 }

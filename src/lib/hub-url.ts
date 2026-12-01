@@ -33,6 +33,14 @@ export type GiveStep<T extends GiveType = GiveType> = (typeof GIVE_STEPS)[T][num
 export const HUB_KEYS = ["action", "type", "need", "service", "event", "view", "designation", "step", "ref"] as const;
 type HubKey = (typeof HUB_KEYS)[number];
 
+/**
+ * Parameters Stripe and PayPal append to the payment return URL. Nothing
+ * reads them; the done step's status comes from `ref`, so they're dropped
+ * from the address bar (02 §3).
+ */
+export const PROVIDER_KEYS = ["payment_intent", "payment_intent_client_secret", "setup_intent", "setup_intent_client_secret", "redirect_status", "token", "PayerID"] as const;
+const DROPPED = new Set<string>([...HUB_KEYS, ...PROVIDER_KEYS]);
+
 export type HubState =
   | { action: "event"; event: string; view?: EventView }
   | { action: "help"; need?: HelpNeed; service?: string; event?: string }
@@ -132,7 +140,7 @@ export function hubSearch(state: HubState | null, current: SearchInput = ""): st
   const params = new URLSearchParams();
   if (state) for (const [key, value] of hubEntries(state)) params.set(key, value);
   for (const [key, value] of toParams(current)) {
-    if (!(HUB_KEYS as readonly string[]).includes(key)) params.append(key, value);
+    if (!DROPPED.has(key)) params.append(key, value);
   }
   const search = params.toString();
   return search ? `?${search}` : "";

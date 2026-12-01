@@ -2,6 +2,7 @@ import "server-only";
 import { FALLBACK_PROGRAMS, PROGRAM_KEYS, type ProgramContent, type ProgramKey } from "@/content/programs";
 import { FALLBACK_OUR_STORY } from "@/content/our-story";
 import { FALLBACK_SERVICES, type HelpService, type HowToStart } from "@/content/services";
+import { FALLBACK_MEALS_PER_DOLLAR, FALLBACK_PLANNED_GIVING, FALLBACK_SPONSOR_TIERS, type PlannedGivingContent, type SponsorTier } from "@/content/giving";
 import { FALLBACK_IMPACT, type ImpactStat } from "@/content/site";
 import type { PublicEvent } from "@/lib/db/public-events";
 import { IMAGE_PROJECTION, sanityAssetUrl, toContentImage, type ContentImage } from "./image";
@@ -303,4 +304,49 @@ export async function getServices(locale = "en"): Promise<HelpService[]> {
     })
     .filter((s): s is HelpService => s !== null);
   return services.length ? services : [...FALLBACK_SERVICES];
+}
+
+export type GiveContent = {
+  mealsPerDollar: number | null;
+  programs: { key: ProgramKey; name: string }[];
+  planned: PlannedGivingContent;
+  tiers: SponsorTier[];
+};
+
+type RawGive = {
+  settings: { mealsPerDollar?: number | null } | null;
+  planned: { intro?: unknown; ways?: { title?: unknown; body?: unknown }[]; legalName?: string; note?: unknown } | null;
+  tiers: { tiers?: { key?: string; name?: unknown; monthlyAmount?: number; benefits?: unknown[] }[] } | null;
+};
+
+/** What the Give flows show (spec §9.7), from Sanity with built-in fallbacks. */
+export async function getGiveContent(locale = "en"): Promise<GiveContent> {
+  const [raw, programs] = await Promise.all([
+    fetchContent<RawGive>(
+      `{ "settings": *[_type == "siteSettings"][0]{ mealsPerDollar }, "planned": *[_type == "plannedGiving"][0]{ intro, ways, legalName, note }, "tiers": *[_type == "sponsorTiers"][0]{ tiers } }`,
+    ),
+    getPrograms(locale),
+  ]);
+  const ways = (raw?.planned?.ways ?? [])
+    .map((w) => ({ title: text(w.title, locale) ?? "", body: text(w.body, locale) ?? "" }))
+    .filter((w) => w.title && w.body);
+  const tiers = (raw?.tiers?.tiers ?? [])
+    .map((tier): SponsorTier | null => {
+      const name = text(tier.name, locale);
+      if (!tier.key || !name || !tier.monthlyAmount || tier.monthlyAmount <= 0) return null;
+      return { key: tier.key, name, monthlyAmount: tier.monthlyAmount, benefits: (tier.benefits ?? []).map((b) => text(b, locale)).filter((b): b is string => Boolean(b)) };
+    })
+    .filter((tier): tier is SponsorTier => tier !== null);
+  return {
+    mealsPerDollar: raw?.settings?.mealsPerDollar ?? FALLBACK_MEALS_PER_DOLLAR,
+    programs: programs.map((p) => ({ key: p.key, name: p.name })),
+    planned: {
+      intro: text(raw?.planned?.intro, locale) ?? FALLBACK_PLANNED_GIVING.intro,
+      ways: ways.length ? ways : FALLBACK_PLANNED_GIVING.ways,
+      legalName: raw?.planned?.legalName ?? FALLBACK_PLANNED_GIVING.legalName,
+      next: text(raw?.planned?.note, locale) ?? FALLBACK_PLANNED_GIVING.next,
+      replyDays: FALLBACK_PLANNED_GIVING.replyDays,
+    },
+    tiers: tiers.length ? tiers : [...FALLBACK_SPONSOR_TIERS],
+  };
 }

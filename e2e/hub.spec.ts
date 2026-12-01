@@ -170,7 +170,7 @@ test.describe("get help", () => {
     await expect(hub(page).getByRole("tablist")).toHaveCount(0);
 
     // Analytics scripts aren't part of Get Help; filter Vercel's own first-party paths only.
-    expect(thirdParty.filter((url) => !url.includes("/_vercel/"))).toEqual([]);
+    expect(thirdParty.filter((url) => !url.includes("/_vercel/")).map((url) => new URL(url).host + new URL(url).pathname)).toEqual([]);
   });
 
   test("opened from a page that loaded Google's tags, Get Help sends them nothing", async ({ page, baseURL }) => {
@@ -189,8 +189,9 @@ test.describe("get help", () => {
     await hub(page).getByRole("radio", { name: "Food" }).check();
     await hub(page).getByRole("button", { name: "Continue" }).click();
     await expect(hub(page).getByRole("heading", { name: "What we offer" })).toBeVisible();
-    await page.waitForLoadState("networkidle");
-    expect(thirdParty).toEqual([]);
+    // Give any late tag a moment to fire (link prefetches keep the network busy, so no networkidle).
+    await page.waitForTimeout(2000);
+    expect(thirdParty.map((url) => new URL(url).host + new URL(url).pathname)).toEqual([]);
   });
 
   test("a service that starts with a call offers the phone number", async ({ page }) => {
@@ -214,6 +215,150 @@ test.describe("give door", () => {
   test("type cards with the type pre-selected; no WCAG A/AA violations", async ({ page }) => {
     await page.goto("/?action=give&type=monthly");
     await expect(hub(page).getByRole("radio", { name: /Monthly/ })).toBeChecked();
+    expect(await axeViolations(page)).toEqual([]);
+  });
+});
+
+test.describe("retired URLs open the right door (4.8)", () => {
+  const DOORS: [string, RegExp][] = [
+    ["/donate", /One-time/],
+    ["/members", /Monthly/],
+    ["/sponsor", /As a business/],
+    ["/planned-giving", /Planned giving/],
+  ];
+  for (const [path, type] of DOORS) {
+    test(`${path} opens Give with its type chosen and UTMs kept`, async ({ page }) => {
+      await page.goto(`${path}?utm_source=email&utm_campaign=year_end_2026_12`);
+      await expect(hub(page).getByRole("radio", { name: type })).toBeChecked();
+      expect(new URL(page.url()).searchParams.get("utm_source")).toBe("email");
+      expect(new URL(page.url()).searchParams.get("utm_campaign")).toBe("year_end_2026_12");
+    });
+  }
+});
+
+/** Fill the details step, then the Stripe card form. False when Stripe isn't configured (CI). */
+async function fillDetailsAndCard(page: Page, card: string) {
+  await hub(page).getByRole("textbox", { name: "First name" }).fill("Test");
+  await hub(page).getByRole("textbox", { name: "Last name" }).fill("Donor");
+  await hub(page).getByRole("textbox", { name: "Email" }).fill("donor@example.com");
+  await hub(page).getByRole("button", { name: "Continue" }).click();
+  await expect(title(page)).toHaveText("Payment");
+  const unavailable = hub(page).getByText("Online giving is paused");
+  const stripeFrame = page.locator('iframe[title="Secure payment input frame"]').first();
+  await expect(unavailable.or(stripeFrame)).toBeVisible({ timeout: 20_000 });
+  if (await unavailable.isVisible()) return false;
+  const frame = page.frameLocator('iframe[title="Secure payment input frame"]').first();
+  await frame.getByRole("textbox", { name: "Card number" }).fill(card);
+  await frame.getByRole("textbox", { name: /Expiration/ }).fill("12 / 34");
+  await frame.getByRole("textbox", { name: "Security code" }).fill("123");
+  const zip = frame.getByRole("textbox", { name: /ZIP/ });
+  if (await zip.isVisible().catch(() => false)) await zip.fill("75075");
+  return true;
+}
+
+test.describe("give: one-time and monthly (4.4)", () => {
+  // The card tests talk to Stripe's test mode over the network: once, on desktop, one at a time.
+  test.describe.configure({ mode: "serial" });
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop" && testInfo.title.includes("card"), "Stripe test-mode checks run on desktop only");
+  });
+
+  test("amount → details, with the fee line, errors in a summary and deep-link normalization", async ({ page }) => {
+    await page.goto("/?action=give&type=once&step=payment");
+    // No details yet: the link lands on the first step that isn't complete.
+    await expect(page).toHaveURL(/step=details/);
+    await page.goto("/?action=give");
+    await hub(page).getByRole("radio", { name: /One-time/ }).check();
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+    await expect(title(page)).toHaveText("How much would you like to give?");
+    await expect(hub(page).getByRole("radio", { name: "$100", exact: true })).toBeChecked();
+    await hub(page).getByRole("radio", { name: "$50", exact: true }).check();
+    await expect(hub(page).getByRole("checkbox", { name: /cover card processing fees \(\$1\.50\)/ })).toBeVisible();
+    await hub(page).getByRole("radio", { name: "Other amount" }).check();
+    await hub(page).getByRole("textbox", { name: "Amount in dollars" }).fill("3");
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+    await expect(hub(page).getByText("Enter at least $5.")).toBeVisible();
+    await hub(page).getByRole("textbox", { name: "Amount in dollars" }).fill("40");
+    expect(await axeViolations(page)).toEqual([]);
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+
+    await expect(title(page)).toHaveText("Your details");
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+    await expect(hub(page).getByRole("link", { name: /First name/ })).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+    await page.goBack();
+    await expect(title(page)).toHaveText("How much would you like to give?");
+    await expect(hub(page).getByRole("textbox", { name: "Amount in dollars" })).toHaveValue("40");
+  });
+
+  test("a test card completes a one-time gift; Back then closes the Hub", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.goto("/about");
+    await openFromHeader(page, "Give");
+    await hub(page).getByRole("radio", { name: /One-time/ }).check();
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+    await hub(page).getByRole("radio", { name: "$25", exact: true }).check();
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+    test.skip(!(await fillDetailsAndCard(page, "4242424242424242")), "Stripe test keys aren't configured here");
+    await hub(page).getByRole("button", { name: "Give $25" }).click();
+    await expect(title(page)).toHaveText("Thank you!", { timeout: 30_000 });
+    await expect(hub(page).getByText("A receipt is on its way to d•••@example.com.")).toBeVisible();
+    await expect(page).toHaveURL(/step=done&ref=/);
+    await page.goBack();
+    await expect(hub(page)).toBeHidden();
+    await expect(page).toHaveURL(/\/about$/);
+  });
+
+  test("a declined card says why and keeps the payment form open", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.goto("/?action=give&type=once&step=amount");
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+    test.skip(!(await fillDetailsAndCard(page, "4000000000000002")), "Stripe test keys aren't configured here");
+    await hub(page).getByRole("button", { name: "Give $100" }).click();
+    await expect(hub(page).getByText(/declined/i).first()).toBeVisible({ timeout: 30_000 });
+    await expect(title(page)).toHaveText("Payment");
+  });
+
+  test("a monthly gift completes and explains how to cancel", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.goto("/?action=give&type=monthly&step=amount");
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+    test.skip(!(await fillDetailsAndCard(page, "4242424242424242")), "Stripe test keys aren't configured here");
+    await hub(page).getByRole("button", { name: "Give $25 monthly" }).click();
+    await expect(title(page)).toHaveText("Thank you!", { timeout: 30_000 });
+    await expect(hub(page).getByText("Manage or cancel any time from the link in your receipt.")).toBeVisible();
+  });
+});
+
+test.describe("give: planned and business (4.5, 4.6)", () => {
+  test("planned giving: learn → inquiry → thank-you", async ({ page }) => {
+    // Inquiries are rate-limited per caller; give this run its own address.
+    await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` });
+    await page.goto("/?action=give&type=planned");
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+    await expect(title(page)).toHaveText("Planned giving");
+    expect(await axeViolations(page)).toEqual([]);
+    await hub(page).getByRole("button", { name: "Talk with us" }).click();
+    await expect(title(page)).toHaveText("Tell us how to reach you");
+    await hub(page).getByRole("radio", { name: "Phone call" }).check();
+    await hub(page).getByRole("textbox", { name: "First name" }).fill("Pat");
+    await hub(page).getByRole("textbox", { name: "Last name" }).fill("Planner");
+    await hub(page).getByRole("textbox", { name: "Email" }).fill("pat@example.com");
+    await hub(page).getByRole("button", { name: "Send" }).click();
+    await expect(hub(page).getByText("Enter a phone number so we can call you.").first()).toBeVisible();
+    await hub(page).getByRole("textbox", { name: "Phone" }).fill("(469) 555-0100");
+    expect(await axeViolations(page)).toEqual([]);
+    await hub(page).getByRole("button", { name: "Send" }).click();
+    await expect(title(page)).toHaveText("Thank you. We'll be in touch");
+    await page.goBack();
+    await expect(hub(page)).toBeHidden();
+  });
+
+  test("business: with no tiers set yet, it goes straight to the inquiry", async ({ page }) => {
+    await page.goto("/?action=give&type=business");
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+    await expect(title(page)).toHaveText("Tell us about your business");
+    await expect(hub(page).getByRole("checkbox", { name: "It's OK to list our logo in the partner directory" })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
   });
 });

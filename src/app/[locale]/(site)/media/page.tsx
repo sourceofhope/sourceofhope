@@ -139,7 +139,7 @@ export default async function MediaPage() {
               </Heading>
               <p className="text-lg text-muted">{t("signupText")}</p>
             </div>
-            <NewsletterForm />
+            <NewsletterForm placement="media" />
         </section>
       </div>
     </ListingTemplate>

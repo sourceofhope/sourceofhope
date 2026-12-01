@@ -1,4 +1,5 @@
-import { hubSearch, type HubState } from "./hub-url";
+import { googleTagsLoaded } from "./google-tags";
+import { hubSearch, parseHub, type HubState } from "./hub-url";
 
 /*
  * Hub history rules (spec §9.3), on the browser's own history so Back and
@@ -17,11 +18,30 @@ import { hubSearch, type HubState } from "./hub-url";
 
 const DEPTH_KEY = "tsohHubDepth";
 
+/** "url" when the entry below the Hub's first push already had the Hub open (a deep link). */
+const BASE_KEY = "tsohHubBase";
+
 /** How many Hub entries are at or below the current one (0 = opened by URL, or closed). */
 export function hubDepth(): number {
   const state = window.history.state as Record<string, unknown> | null;
   const depth = Number(state?.[DEPTH_KEY]);
   return Number.isFinite(depth) && depth > 0 ? depth : 0;
+}
+
+function hubBase(): "url" | "page" {
+  const state = window.history.state as Record<string, unknown> | null;
+  if (hubDepth() === 0) return parseHub(window.location.search) ? "url" : "page";
+  return state?.[BASE_KEY] === "url" ? "url" : "page";
+}
+
+/**
+ * Get Help in a page that loaded Google's tags: load the page fresh instead,
+ * so Get Help runs in a document without them (spec §9.5). True when it did.
+ */
+function leaveTagsBehind(state: HubState): boolean {
+  if (state.action !== "help" || !googleTagsLoaded()) return false;
+  window.location.assign(urlFor(state));
+  return true;
 }
 
 function urlFor(state: HubState | null): string {
@@ -39,12 +59,14 @@ export function takeOpener(): HTMLElement | null {
 
 /** Open the Hub or move to a new step: a new history entry. */
 export function pushHub(state: HubState) {
-  window.history.pushState({ [DEPTH_KEY]: hubDepth() + 1 }, "", urlFor(state));
+  if (leaveTagsBehind(state)) return;
+  window.history.pushState({ [DEPTH_KEY]: hubDepth() + 1, [BASE_KEY]: hubBase() }, "", urlFor(state));
 }
 
 /** Change the Hub state without a new entry (door switches, normalization). */
 export function replaceHub(state: HubState) {
-  window.history.replaceState({ [DEPTH_KEY]: hubDepth() }, "", urlFor(state));
+  if (leaveTagsBehind(state)) return;
+  window.history.replaceState({ [DEPTH_KEY]: hubDepth(), [BASE_KEY]: hubBase() }, "", urlFor(state));
 }
 
 function go(delta: number): Promise<void> {
@@ -66,15 +88,20 @@ function go(delta: number): Promise<void> {
 /** Finish a flow: collapse its entries into one completion entry. */
 export async function completeHub(state: HubState) {
   const depth = hubDepth();
-  if (depth > 1) await go(-(depth - 1));
-  window.history.replaceState({ [DEPTH_KEY]: Math.min(depth, 1) }, "", urlFor(state));
+  const base = hubBase();
+  // Opened from a page: keep one Hub entry above it. Opened by a URL: take over that entry too.
+  const target = base === "url" ? 0 : Math.min(depth, 1);
+  if (depth > target) await go(-(depth - target));
+  window.history.replaceState({ [DEPTH_KEY]: target, [BASE_KEY]: base }, "", urlFor(state));
 }
 
 /** Close the Hub, keeping UTMs and every other non-Hub parameter. */
-export function closeHub() {
+export async function closeHub() {
   const depth = hubDepth();
-  if (depth > 0) window.history.go(-depth);
-  else window.history.replaceState({ [DEPTH_KEY]: 0 }, "", urlFor(null));
+  const base = hubBase();
+  if (depth > 0) await go(-depth);
+  // Opened by a URL: the entry we're back on still has the Hub open, so clear it in place.
+  if (depth === 0 || base === "url") window.history.replaceState({ [DEPTH_KEY]: 0 }, "", urlFor(null));
 }
 
 /**

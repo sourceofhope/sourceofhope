@@ -25,23 +25,31 @@ describe("SiteFooter", () => {
 });
 
 describe("NewsletterForm", () => {
-  it("checks the address, then says sign-up isn't connected until slice 4.7", async () => {
+  it("checks the address before calling subscribe", async () => {
     const user = userEvent.setup();
-    renderWithIntl(<NewsletterForm />);
+    const subscribe = vi.fn();
+    renderWithIntl(<NewsletterForm subscribe={subscribe} />);
     await user.click(screen.getByRole("button", { name: "Sign up" }));
     expect(await screen.findByText("Enter an email address like name@example.com.")).toBeInTheDocument();
-
-    await user.type(screen.getByRole("textbox", { name: "Email address" }), "ada@example.com");
-    await user.click(screen.getByRole("button", { name: "Sign up" }));
-    expect(await screen.findByText(/isn't connected yet/)).toBeInTheDocument();
+    expect(subscribe).not.toHaveBeenCalled();
   });
 
-  it("calls subscribe with the address once wired", async () => {
+  it("says you're on the list only when the sign-up worked", async () => {
     const user = userEvent.setup();
-    const subscribe = vi.fn().mockResolvedValue(undefined);
+    const subscribe = vi.fn().mockResolvedValue("subscribed");
     renderWithIntl(<NewsletterForm subscribe={subscribe} />);
     await user.type(screen.getByRole("textbox", { name: "Email address" }), "ada@example.com");
     await user.click(screen.getByRole("button", { name: "Sign up" }));
-    await vi.waitFor(() => expect(subscribe).toHaveBeenCalledWith("ada@example.com"));
+    expect(await screen.findByText("You're on the list.")).toBeInTheDocument();
+    expect(subscribe).toHaveBeenCalledWith("ada@example.com", "");
+  });
+
+  it("shows a retry message when the sign-up fails", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<NewsletterForm subscribe={async () => "failed"} />);
+    await user.type(screen.getByRole("textbox", { name: "Email address" }), "ada@example.com");
+    await user.click(screen.getByRole("button", { name: "Sign up" }));
+    expect(await screen.findByText(/couldn't sign you up/)).toBeInTheDocument();
+    expect(screen.queryByText("You're on the list.")).not.toBeInTheDocument();
   });
 });

@@ -42,8 +42,16 @@ export const LATER_SCHEMA = z.object({
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: nonEmpty.optional(),
   PAYPAL_CLIENT_SECRET: nonEmpty.optional(),
   NEXT_PUBLIC_PAYPAL_CLIENT_ID: nonEmpty.optional(),
+  /** `production` for live PayPal; anything else uses the sandbox. */
+  PAYPAL_API: nonEmpty.optional(),
+  /** PayPal webhook id, for verifying webhook signatures with PayPal's API. */
+  PAYPAL_WEBHOOK_ID: nonEmpty.optional(),
   DOCUSIGN_CONNECT_HMAC_KEY: nonEmpty.optional(),
   EVENTBRITE_TOKEN: nonEmpty.optional(),
+  /** Constant Contact API v3 (02 §6): OAuth2 app id, a long-lived refresh token and the list to add sign-ups to. */
+  CONSTANT_CONTACT_CLIENT_ID: nonEmpty.optional(),
+  CONSTANT_CONTACT_REFRESH_TOKEN: nonEmpty.optional(),
+  CONSTANT_CONTACT_LIST_ID: nonEmpty.optional(),
   CONSTANT_CONTACT_API_KEY: nonEmpty.optional(),
   STAFF_EMAIL_INQUIRIES: z.email().optional(),
   DATABASE_URL: nonEmpty.optional(),
