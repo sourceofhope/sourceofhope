@@ -377,6 +377,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"reminders_sent": {
+                  Row: {
+                    "created_at": string,"id": string,"kind": string,"registration_id": string,"sent_at": string,"sent_on": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"kind": string,"registration_id": string,"sent_at"?: string,"sent_on"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"kind"?: string,"registration_id"?: string,"sent_at"?: string,"sent_on"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reminders_sent_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: false
+      referencedRelation: "volunteer_registrations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"staff_permissions": {
                   Row: {
                     "created_at": string,"granted_at": string,"granted_by": string | null,"id": string,"permission_key": string,"staff_id": string,"updated_at": string

@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./a11y";
-import { DOCUSIGN_TEST_HMAC } from "../playwright.config";
+import { CRON_TEST_SECRET, DOCUSIGN_TEST_HMAC } from "../playwright.config";
 import { adminDb, hasDatabase } from "./staff-session";
 
 /*
@@ -218,5 +218,57 @@ test.describe("agreements (6.3)", () => {
     expect(agreements?.every((a) => a.status === "completed" && a.valid_until)).toBe(true);
     const { data: after } = await db.from("volunteer_registrations").select("status").eq("id", reg!.id).single();
     expect(after!.status).toBe("confirmed");
+  });
+});
+
+test.describe("scheduled jobs (6.4)", () => {
+  test("only Vercel Cron's secret runs a job", async ({ request }) => {
+    expect((await request.get("/api/jobs/cutoff")).status()).toBe(401);
+    expect((await request.get("/api/jobs/cutoff", { headers: { authorization: "Bearer wrong" } })).status()).toBe(401);
+    expect((await request.get("/api/jobs/nope", { headers: { authorization: `Bearer ${CRON_TEST_SECRET}` } })).status()).toBe(404);
+  });
+
+  test("at the cutoff, unsigned sign-ups are removed with the minors who depended on them, and the run is recorded", async ({ request }) => {
+    const db = adminDb();
+    const tag = unique();
+    // A fresh event whose cutoff is still ahead, so the sign-up is accepted.
+    const startsAt = new Date(Date.now() + 30 * 3_600_000);
+    const { data: event } = await db
+      .from("events")
+      .insert({ slug: `cutoff-${tag}`, status: "published", published_at: new Date().toISOString(), starts_at: startsAt.toISOString(), ends_at: new Date(startsAt.getTime() + 3 * 3_600_000).toISOString(), accompany_under_age: 16 })
+      .select("id")
+      .single();
+    await db.from("event_texts").insert({ event_id: event!.id, locale: "en", title: `Cutoff test ${tag}` });
+    const { data: shift } = await db.from("event_shifts").insert({ event_id: event!.id, label: "Only shift", starts_at: startsAt.toISOString(), ends_at: new Date(startsAt.getTime() + 3_600_000).toISOString(), capacity: 10 }).select("id").single();
+    const signup = await request.post("/api/volunteer/signup", {
+      headers: { "x-forwarded-for": randomIp() },
+      data: {
+        event: `cutoff-${tag}`,
+        locale: "en",
+        attribution: {},
+        website: "",
+        members: [
+          { key: "me", firstName: "Jo", lastName: `Cut${tag}`, email: `jo-${tag}@example.org`, phone: "4695550105", age: "adult", birthYear: null, isRegistrant: true, signedForByRegistrant: false, guardianEmail: "", photoConsent: false, shiftIds: [shift!.id] },
+          { key: "kid", firstName: "Ty", lastName: `Cut${tag}`, email: "", phone: "", age: "minor", birthYear: thisYear - 12, isRegistrant: false, signedForByRegistrant: true, guardianEmail: "", photoConsent: false, shiftIds: [shift!.id] },
+        ],
+      },
+    });
+    expect(signup.status()).toBe(200);
+    // Time passes: the event now starts within its 24-hour cutoff.
+    await db.from("events").update({ starts_at: new Date(Date.now() + 2 * 3_600_000).toISOString(), ends_at: new Date(Date.now() + 5 * 3_600_000).toISOString() }).eq("id", event!.id);
+
+    const run = await request.get("/api/jobs/cutoff", { headers: { authorization: `Bearer ${CRON_TEST_SECRET}` } });
+    expect(run.status()).toBe(200);
+    expect((await run.json()).summary.removed).toBeGreaterThanOrEqual(2);
+    const { data: regs } = await db.from("volunteer_registrations").select("status").eq("event_id", event!.id);
+    expect(regs?.map((r) => r.status)).toEqual(["removed_at_cutoff", "removed_at_cutoff"]);
+    const { data: history } = await db.from("registration_status_history").select("to_status, actor_kind").in("to_status", ["removed_at_cutoff"]).eq("actor_kind", "system").limit(1);
+    expect(history?.length).toBe(1);
+
+    // Idempotent: a second run finds nothing to do for this event.
+    const again = await request.get("/api/jobs/cutoff", { headers: { authorization: `Bearer ${CRON_TEST_SECRET}` } });
+    expect(again.status()).toBe(200);
+    const { data: runs } = await db.from("job_runs").select("status").eq("job", "cutoff").order("started_at", { ascending: false }).limit(2);
+    expect(runs?.map((r) => r.status)).toEqual(["succeeded", "succeeded"]);
   });
 });

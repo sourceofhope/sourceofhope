@@ -69,9 +69,9 @@ export function resetDocuSignToken() {
   cached = null;
 }
 
-async function api<T>(config: DocuSignConfig, path: string, body: unknown, deps: Deps): Promise<T> {
+async function api<T>(config: DocuSignConfig, path: string, body: unknown, deps: Deps, method: "POST" | "PUT" = "POST"): Promise<T> {
   const response = await deps.fetch(`${config.baseUri}/restapi/v2.1/accounts/${config.accountId}${path}`, {
-    method: "POST",
+    method,
     headers: { Authorization: `Bearer ${await accessToken(config, deps)}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
     cache: "no-store",
@@ -153,6 +153,17 @@ export async function recipientView(config: DocuSignConfig, envelopeId: string, 
     deps,
   );
   return result.url;
+}
+
+/** Void an unsigned envelope at the cutoff (02 §5.4). Voiding an already-voided one is harmless. */
+export async function voidEnvelope(config: DocuSignConfig, envelopeId: string, reason: string, deps: Deps = defaultDeps): Promise<void> {
+  try {
+    await api(config, `/envelopes/${encodeURIComponent(envelopeId)}`, { status: "voided", voidedReason: reason }, deps, "PUT");
+  } catch (error) {
+    // DocuSign refuses to void an envelope that is already voided or completed; that's the state we want anyway.
+    if (error instanceof DocuSignError && error.status === 400) return;
+    throw error;
+  }
 }
 
 /** Connect's JSON payload, the parts we read. */

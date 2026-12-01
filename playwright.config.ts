@@ -10,6 +10,8 @@ const PORT = Number(process.env.E2E_PORT ?? 3200);
 
 /** A test-only Connect key, so e2e can send signed DocuSign webhooks (e2e/volunteer.spec.ts). */
 export const DOCUSIGN_TEST_HMAC = "e2e-docusign-connect-key";
+/** A test-only cron secret, so e2e can run scheduled jobs. */
+export const CRON_TEST_SECRET = "e2e-cron-secret";
 
 /*
  * The Hub reads events from the database, so the server under test talks to
@@ -45,6 +47,6 @@ export default defineConfig({
     // Tests never send real email: blank any Resend key a local .env holds
     // (process env wins over .env files), so form submissions take the
     // "couldn't send" path deterministically.
-    env: { ...(process.env as Record<string, string>), ...localDb, RESEND_API_KEY: "", MAILPIT_URL: "", EMAIL_FROM: "", DOCUSIGN_CONNECT_HMAC_KEY: DOCUSIGN_TEST_HMAC },
+    env: { ...(process.env as Record<string, string>), ...localDb, RESEND_API_KEY: "", MAILPIT_URL: "", EMAIL_FROM: "", DOCUSIGN_CONNECT_HMAC_KEY: DOCUSIGN_TEST_HMAC, CRON_SECRET: CRON_TEST_SECRET },
   },
 });
