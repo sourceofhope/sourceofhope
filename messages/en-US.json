@@ -529,6 +529,122 @@
         "platformFailed": "The platform returned an error. Check the status and retry.",
         "failed": "Something went wrong. Please try again."
       }
+    },
+    "links": {
+      "title": "Links & QR codes",
+      "lead": "Make a link or QR code for a flyer, post or email. The tracking codes are filled in for you.",
+      "destination": "Where should it go?",
+      "destinations": {
+        "eventSignUp": "Volunteer sign-up for an event",
+        "eventDetails": "An event's details",
+        "give": "Give",
+        "volunteer": "Volunteer (all events)",
+        "help": "Get Help"
+      },
+      "destinationHints": {
+        "eventSignUp": "Opens straight to choosing a shift. Events without shifts open their details."
+      },
+      "event": "Event",
+      "giveType": "Type of gift",
+      "giveTypes": {
+        "once": "One-time",
+        "monthly": "Monthly",
+        "planned": "Planned giving",
+        "business": "As a business"
+      },
+      "need": "Need",
+      "anyNeed": "Let them choose",
+      "needs": {
+        "food": "Food",
+        "health": "Health care",
+        "education": "Tutoring & school",
+        "outdoors": "Outdoor programs"
+      },
+      "placement": "Where will it be placed?",
+      "placements": {
+        "eventbrite": "Eventbrite page",
+        "website": "Another page on our site",
+        "email": "Email or newsletter",
+        "social": "Social media post",
+        "partner": "A partner's site",
+        "print": "Printed flyer or poster (QR)"
+      },
+      "network": "Network",
+      "networks": {
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "linkedin": "LinkedIn",
+        "x": "X"
+      },
+      "partnerName": "Partner name",
+      "campaignName": "Campaign name",
+      "campaignHint": "A few words, like Giving Tuesday.",
+      "month": "Month",
+      "content": "Version",
+      "contentHint": "Optional: tells two versions apart, like flyer A and flyer B.",
+      "yourLink": "Your link",
+      "needCampaign": "Add a campaign name to make the link.",
+      "url": "Link",
+      "copy": "Copy link",
+      "save": "Save to list",
+      "status": {
+        "copied": "Link copied.",
+        "saved": "Saved to the list.",
+        "saveFailed": "That didn't save. Please try again."
+      },
+      "qrAlt": "QR code for {url}",
+      "downloadSvg": "Download SVG",
+      "downloadPng": "Download PNG",
+      "saved": "Saved links",
+      "columns": {
+        "campaign": "Campaign",
+        "placement": "Placement",
+        "link": "Link",
+        "created": "Saved"
+      }
+    },
+    "integrations": {
+      "title": "Integrations",
+      "lead": "The services the site connects to. Secrets are never shown here; they live in the hosting settings.",
+      "names": {
+        "database": "Database (Supabase)",
+        "email": "Email (Resend)",
+        "stripe": "Stripe",
+        "paypal": "PayPal",
+        "eventbrite": "Eventbrite",
+        "constantContact": "Constant Contact",
+        "sanity": "Sanity (photos)",
+        "docusign": "DocuSign"
+      },
+      "uses": {
+        "database": "Events, sign-ups, gifts and staff accounts.",
+        "email": "Receipts, confirmations, reminders and sign-in links.",
+        "stripe": "Card, wallet and bank gifts, monthly gifts and sponsorships.",
+        "paypal": "One-time gifts through PayPal.",
+        "eventbrite": "Event listings with a free RSVP ticket.",
+        "constantContact": "Newsletter sign-ups.",
+        "sanity": "Uploading event photos from the portal.",
+        "docusign": "Volunteer agreements."
+      },
+      "modes": {
+        "test": "Test mode",
+        "live": "Live"
+      },
+      "connected": "Set up",
+      "notConnected": "Not connected",
+      "settings": "Settings it needs",
+      "reconnect": "To connect or reconnect, an admin updates these in the hosting settings (Vercel), then redeploys.",
+      "check": "Check connection",
+      "checkFor": "Check connection: {name}",
+      "results": {
+        "answered": "It answered.",
+        "configured": "Set up. It's checked each time it's used.",
+        "notConfigured": "Not set up yet.",
+        "noAnswer": "It didn't answer. Check the settings.",
+        "status": "It answered with an error ({code}).",
+        "denied": "You don't have access.",
+        "invalid": "Unknown service."
+      }
     }
   },
   "Home": {

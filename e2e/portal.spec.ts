@@ -150,3 +150,45 @@ test.describe("events: editor and publishing (5.3, 5.4)", () => {
     await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
   });
 });
+
+test.describe("links, QR codes and integrations (5.5, 5.6)", () => {
+  test("a generated link opens the right Hub state with the UTMs; the QR code downloads as SVG and PNG", async ({ page }) => {
+    await signInAs(page, { permissions: ["events.publish"] });
+    await page.goto("/staff/links");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("radio", { name: /Give/ }).first().check();
+    await page.getByRole("textbox", { name: "Campaign name" }).fill("Giving Tuesday");
+    const url = await page.getByRole("textbox", { name: "Link" }).inputValue();
+    expect(url).toMatch(/\/\?action=give&type=once&utm_source=print&utm_medium=flyer_qr&utm_campaign=giving_tuesday_\d{4}_\d{2}$/);
+    await expect(page.getByRole("img", { name: /QR code for/ })).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+
+    const [svg] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download SVG" }).click()]);
+    expect(svg.suggestedFilename()).toMatch(/^tsoh-giving_tuesday_\d{4}_\d{2}-print\.svg$/);
+    const [png] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PNG" }).click()]);
+    expect(png.suggestedFilename()).toMatch(/\.png$/);
+
+    await page.getByRole("button", { name: "Save to list" }).click();
+    await expect(page.getByText("Saved to the list.")).toBeVisible();
+
+    // The link itself: the Give door opens, and the visit's UTMs are kept.
+    await page.goto(new URL(url).pathname + new URL(url).search);
+    await expect(page.getByRole("dialog").getByRole("radio", { name: /One-time/ })).toBeChecked();
+    expect(new URL(page.url()).searchParams.get("utm_campaign")).toMatch(/^giving_tuesday_/);
+  });
+
+  test("integrations need two-step sign-in, check connections and never show a secret", async ({ page }) => {
+    await signInAs(page, { permissions: ["integrations.manage"] });
+    await page.goto("/staff/integrations");
+    await expect(page).toHaveURL(/\/staff\/security\?next=%2Fstaff%2Fintegrations$/);
+    await completeTwoStep(page);
+    await page.getByRole("link", { name: "Continue" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Integrations" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Check connection: Database (Supabase)" }).click();
+    await expect(page.getByText("It answered.").first()).toBeVisible();
+    const text = await page.locator("main").innerText();
+    expect(text).not.toMatch(/sk_(test|live)_|whsec_|eyJhbGci/);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+});
