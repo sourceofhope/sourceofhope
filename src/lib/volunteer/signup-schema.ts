@@ -68,5 +68,7 @@ export type SignupResult =
       /** Everyone already covered by a valid agreement. */
       confirmed: string[];
       cutoffAt: string;
+      /** DocuSign is connected, so the registrant can sign now in this browser. */
+      canSignNow: boolean;
     }
   | { ok: false; error: "invalid" | "unavailable" | "past_cutoff" | "too_many" | "failed"; issues?: SignupIssue[] };

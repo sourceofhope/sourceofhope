@@ -3,6 +3,7 @@ import { db } from "@/lib/db/client";
 import { intervalToHours } from "@/lib/db/public-events";
 import type { LinkSession } from "@/lib/links/session";
 import { cutoffAt, isPastCutoff } from "./cutoff";
+import { isDocuSignConfigured } from "./docusign-config";
 import { cascadeRemovals, type PartyMember } from "./party";
 import { canTransition, type RegistrationStatus } from "./registration";
 
@@ -27,7 +28,9 @@ export type LinkPerson = {
 export type LinkShift = { id: string; label: string; startsAt: string; endsAt: string; capacity: number; taken: number };
 
 export type LinkView = {
-  purpose: "manage" | "complete" | "guardian" | "finish";
+  purpose: "manage" | "sign" | "complete" | "guardian" | "finish";
+  /** DocuSign is connected and someone this link covers still has to sign. */
+  canSign: boolean;
   event: { slug: string; title: string; startsAt: string; endsAt: string; venueName: string | null; address: string | null; cutoffAt: string; closed: boolean };
   shifts: LinkShift[];
   people: LinkPerson[];
@@ -116,9 +119,10 @@ export async function getLinkView(session: LinkSession): Promise<LinkView> {
     shifts: [...e.event_shifts]
       .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
       .map((s) => ({ id: s.id, label: s.label, startsAt: s.starts_at, endsAt: s.ends_at, capacity: s.capacity, taken: takenMap.get(s.id) ?? 0 })),
-    // A complete or guardian link sees only its own person; manage sees the whole party.
+    canSign: isDocuSignConfigured() && party.volunteer_registrations.some((r) => r.status === "awaiting_agreement" && (session.purpose === "manage" || session.purpose === "sign" || r.id === registrationId)),
+    // A complete or guardian link sees only its own person; manage and sign see the whole party.
     people: party.volunteer_registrations
-      .filter((r) => session.purpose === "manage" || r.id === registrationId)
+      .filter((r) => session.purpose === "manage" || session.purpose === "sign" || r.id === registrationId)
       .map((r) => ({
         registrationId: r.id,
         firstName: r.person?.first_name ?? "",
@@ -178,7 +182,8 @@ export async function guardianConfirm(session: LinkSession, input: { firstName: 
  */
 export async function cancelPeople(session: LinkSession, registrationIds: string[]): Promise<{ cascaded: string[] }> {
   const { partyId, registrationId } = await partyIdFor(session);
-  if (session.purpose !== "manage" && !(registrationIds.length === 1 && registrationIds[0] === registrationId)) throw new LinkFlowError("not_allowed");
+  const ownsParty = session.purpose === "manage" || session.purpose === "sign";
+  if (!ownsParty && !(registrationIds.length === 1 && registrationIds[0] === registrationId)) throw new LinkFlowError("not_allowed");
   const party = await loadPartyData(partyId);
   const active = party.volunteer_registrations.filter((r) => ACTIVE.includes(r.status));
   const targets = active.filter((r) => registrationIds.includes(r.id));
@@ -196,7 +201,7 @@ export async function cancelPeople(session: LinkSession, registrationIds: string
   const event = { startsAt: new Date(party.events.starts_at), timezone: party.events.timezone, minAge: party.events.min_age, accompanyUnderAge: party.events.accompany_under_age };
   const cascade = cascadeRemovals(members, targets.map((t) => t.id), event);
 
-  for (const r of targets) await setStatus(r.id, r.status, "cancelled", session.purpose === "manage" ? "cancelled by the registrant" : "cancelled by the volunteer");
+  for (const r of targets) await setStatus(r.id, r.status, "cancelled", ownsParty ? "cancelled by the registrant" : "cancelled by the volunteer");
   for (const id of cascade) {
     const r = active.find((x) => x.id === id)!;
     await setStatus(r.id, r.status, "cancelled", "cancelled with the adult accompanying them");
@@ -206,7 +211,7 @@ export async function cancelPeople(session: LinkSession, registrationIds: string
 
 /** Move one person to other shifts (manage link). Capacity is re-checked in the database. */
 export async function changeShifts(session: LinkSession, registrationId: string, shiftIds: string[]) {
-  if (session.purpose !== "manage") throw new LinkFlowError("not_allowed");
+  if (session.purpose !== "manage" && session.purpose !== "sign") throw new LinkFlowError("not_allowed");
   const party = await loadPartyData(session.subjectId);
   requireOpen(party);
   if (!party.volunteer_registrations.some((r) => r.id === registrationId)) throw new LinkFlowError("not_allowed");

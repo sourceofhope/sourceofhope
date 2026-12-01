@@ -4,6 +4,7 @@ import { intervalToHours } from "@/lib/db/public-events";
 import { createLogger } from "@/lib/platform/log";
 import { missingAgreements, type Agreement, type AgreementType } from "./agreements";
 import { cutoffAt } from "./cutoff";
+import { isDocuSignConfigured } from "./docusign-config";
 import { isMinor, validateParty, type PartyEvent, type PartyMember } from "./party";
 import { initialStatus } from "./registration";
 import type { SignupIssue, SignupMember, SignupRequest, SignupResult } from "./signup-schema";
@@ -154,5 +155,6 @@ export async function signUp(request: SignupRequest): Promise<SignupOutcome> {
     emailed: plan.filter((p) => !p.signedNow).map((p) => fullName(p.m)),
     confirmed: plan.filter((p) => p.status === "confirmed").map((p) => fullName(p.m)),
     cutoffAt: cutoffAt({ startsAt: event.startsAt, cutoffOffsetHours: event.cutoffHours }).toISOString(),
+    canSignNow: isDocuSignConfigured() && plan.some((p) => p.signedNow && p.status !== "confirmed"),
   };
 }

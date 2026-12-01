@@ -8,6 +8,9 @@ import { parse } from "dotenv";
  */
 const PORT = Number(process.env.E2E_PORT ?? 3200);
 
+/** A test-only Connect key, so e2e can send signed DocuSign webhooks (e2e/volunteer.spec.ts). */
+export const DOCUSIGN_TEST_HMAC = "e2e-docusign-connect-key";
+
 /*
  * The Hub reads events from the database, so the server under test talks to
  * the local Supabase stack (`npm run db:start` locally; CI starts its own).
@@ -42,6 +45,6 @@ export default defineConfig({
     // Tests never send real email: blank any Resend key a local .env holds
     // (process env wins over .env files), so form submissions take the
     // "couldn't send" path deterministically.
-    env: { ...(process.env as Record<string, string>), ...localDb, RESEND_API_KEY: "", MAILPIT_URL: "", EMAIL_FROM: "" },
+    env: { ...(process.env as Record<string, string>), ...localDb, RESEND_API_KEY: "", MAILPIT_URL: "", EMAIL_FROM: "", DOCUSIGN_CONNECT_HMAC_KEY: DOCUSIGN_TEST_HMAC },
   },
 });

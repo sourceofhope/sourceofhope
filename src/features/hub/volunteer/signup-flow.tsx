@@ -21,6 +21,7 @@ import type { SignupIssue, SignupResult } from "@/lib/volunteer/signup-schema";
 import { useHubDraft } from "../draft";
 import { useHub } from "../hub-context";
 import { HubSheet, HubStep, HubTitle, HubActions } from "../hub-frame";
+import { SignNow } from "./sign-now";
 
 type MemberDraft = {
   key: string;
@@ -145,7 +146,8 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
       <>
         <HubSheet>
           <HubTitle intro={`${event.title} · ${e("at", { date: formatEventDate(starts, locale), time: formatTimeRange(starts, new Date(event.endsAt), locale) })}`}>{t("done.title")}</HubTitle>
-          {r.signsFor.length ? (
+          {r.signsFor.length && r.canSignNow ? <SignNow names={r.signsFor.join(", ")} /> : null}
+          {r.signsFor.length && !r.canSignNow ? (
             <Alert tone="info" title={t("done.signTitle")}>
               <p className="m-0">{t("done.sign", { names: r.signsFor.join(", "), date: formatEventDate(cutoff, locale), time: formatTime(cutoff, locale) })}</p>
             </Alert>

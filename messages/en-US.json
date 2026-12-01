@@ -1186,6 +1186,19 @@
       "link": {
         "expiredTitle": "This link isn't working",
         "expired": "Links in our emails work for a limited time. Use the newest email we sent, or call us and we'll help."
+      },
+      "sign": {
+        "title": "Sign the volunteer agreement",
+        "text": "Sign now. It takes about two minutes.",
+        "textFor": "Sign now for {names}. It takes about two minutes.",
+        "now": "Sign now",
+        "orEmail": "Or use the link in your email later.",
+        "errors": {
+          "notConfigured": "Online signing isn't available yet. We'll email you.",
+          "nothingToSign": "Nothing left to sign. You're all set.",
+          "expired": "This session ended. Use the link in your email.",
+          "failed": "Signing couldn't start. Please try again, or use the link in your email."
+        }
       }
     },
     "give": {

@@ -9,7 +9,7 @@ import { LinkSteps } from "./volunteer/link-steps";
 import { SignupFlow } from "./volunteer/signup-flow";
 import { VolunteerLanding } from "./volunteer-door";
 
-const LINK_STEPS: readonly VolunteerStep[] = ["complete", "guardian", "manage", "finish"];
+const LINK_STEPS: readonly VolunteerStep[] = ["sign", "complete", "guardian", "manage", "finish"];
 
 /** Loads the chosen event, then runs the sign-up steps (spec §9.6). */
 function EventSignup({ slug, step }: { slug: string; step: VolunteerStep }) {

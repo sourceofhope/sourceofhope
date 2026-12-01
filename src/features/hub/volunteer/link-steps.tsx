@@ -16,6 +16,7 @@ import type { LinkPerson, LinkView } from "@/lib/volunteer/link-flows";
 import { useHub } from "../hub-context";
 import { HubActions, HubLoading, HubSheet, HubTitle } from "../hub-frame";
 import { HubError } from "../hub-states";
+import { SignNow } from "./sign-now";
 import { useHubData } from "../use-hub-data";
 
 type ActionResult = { ok: true; cascaded?: string[] } | { ok: false; error: string };
@@ -166,6 +167,7 @@ function Manage({ view, reload }: { view: LinkView; reload: () => void }) {
       <HubTitle>{t("title")}</HubTitle>
       <EventHeader view={view} />
       {view.event.closed ? <Alert tone="info">{t("closed")}</Alert> : <p className="m-0 text-ink-soft">{t("cutoff", { date: formatEventDate(cutoff, locale), time: formatTime(cutoff, locale) })}</p>}
+      {view.canSign && !view.event.closed ? <SignNow /> : null}
       <div aria-live="polite">{message ? <Alert tone="info">{message}</Alert> : null}</div>
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {view.people.map((p) => (
@@ -223,7 +225,7 @@ function Confirm({ view, purpose, reload }: { view: LinkView; purpose: "complete
         <HubSheet>
           <HubTitle>{t("doneTitle")}</HubTitle>
           <EventHeader view={view} />
-          <Alert tone="info">{t("doneText", { date: formatEventDate(cutoff, locale), time: formatTime(cutoff, locale) })}</Alert>
+          {view.canSign && !view.event.closed ? <SignNow /> : <Alert tone="info">{t("doneText", { date: formatEventDate(cutoff, locale), time: formatTime(cutoff, locale) })}</Alert>}
         </HubSheet>
         <HubActions>
           <Button type="button" onClick={hub.close}>
@@ -306,7 +308,7 @@ export function LinkSteps({ step }: { step: VolunteerStep }) {
   if (fresh && fresh !== last) setLast(fresh);
   const shown = fresh ?? (data.status === "loading" ? last : null);
   if (shown) {
-    if (step === "manage" && shown.purpose === "manage") return <Manage view={shown} reload={data.retry} />;
+    if ((step === "manage" || step === "sign") && (shown.purpose === "manage" || shown.purpose === "sign")) return <Manage view={shown} reload={data.retry} />;
     if ((step === "complete" || step === "guardian" || step === "finish") && shown.purpose === step) return <Confirm view={shown} purpose={step} reload={data.retry} />;
   }
   if (data.status === "loading")

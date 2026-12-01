@@ -1,6 +1,7 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./a11y";
+import { DOCUSIGN_TEST_HMAC } from "../playwright.config";
 import { adminDb, hasDatabase } from "./staff-session";
 
 /*
@@ -176,5 +177,46 @@ test.describe("emailed links (6.2)", () => {
   test("an expired or missing link says so", async ({ page }) => {
     await page.goto("/link#t=not-a-real-token-but-long-enough-0000000000000000000");
     await expect(page.getByText("This link has expired")).toBeVisible();
+  });
+});
+
+test.describe("agreements (6.3)", () => {
+  test("a verified DocuSign Connect event completes the agreement and confirms the sign-up; a forged one is refused", async ({ request }) => {
+    const tag = unique();
+    const first = await shiftId("food-packing-night", "First shift");
+    const signup = await request.post("/api/volunteer/signup", {
+      headers: { "x-forwarded-for": randomIp() },
+      data: {
+        event: "food-packing-night",
+        locale: "en",
+        attribution: {},
+        website: "",
+        members: [{ key: "me", firstName: "Sam", lastName: `Sig${tag}`, email: `sam-${tag}@example.org`, phone: "4695550104", age: "adult", birthYear: null, isRegistrant: true, signedForByRegistrant: false, guardianEmail: "", photoConsent: true, shiftIds: [first] }],
+      },
+    });
+    expect(signup.status()).toBe(200);
+    const db = adminDb();
+    const { data: reg } = await db.from("volunteer_registrations").select("id, person_id, status, people!volunteer_registrations_person_id_fkey!inner(last_name)").eq("people.last_name", `Sig${tag}`).single();
+    expect(reg!.status).toBe("awaiting_agreement");
+    // What signing would have recorded: one sent agreement per required document.
+    const envelopeId = `env-${tag}`;
+    await db.from("agreements").insert(
+      ["general", "serving_hope_addendum"].map((type) => ({ subject_person_id: reg!.person_id, signer_person_id: reg!.person_id, type, template_id: "tpl", template_version: "tpl", envelope_id: envelopeId, status: "sent", sent_at: new Date().toISOString() })),
+    );
+
+    const body = JSON.stringify({ event: "envelope-completed", generatedDateTime: new Date().toISOString(), data: { envelopeId, envelopeSummary: { status: "completed", completedDateTime: new Date().toISOString() } } });
+    const forged = await request.post("/api/webhooks/docusign", { headers: { "content-type": "application/json", "x-docusign-signature-1": "bm90LXJlYWw=" }, data: body });
+    expect(forged.status()).toBe(401);
+
+    const signature = createHmac("sha256", DOCUSIGN_TEST_HMAC).update(body).digest("base64");
+    const delivered = await request.post("/api/webhooks/docusign", { headers: { "content-type": "application/json", "x-docusign-signature-1": signature }, data: body });
+    expect(delivered.status()).toBe(200);
+    // A repeat delivery is acknowledged and changes nothing.
+    expect((await request.post("/api/webhooks/docusign", { headers: { "content-type": "application/json", "x-docusign-signature-1": signature }, data: body })).status()).toBe(200);
+
+    const { data: agreements } = await db.from("agreements").select("status, valid_until").eq("envelope_id", envelopeId);
+    expect(agreements?.every((a) => a.status === "completed" && a.valid_until)).toBe(true);
+    const { data: after } = await db.from("volunteer_registrations").select("status").eq("id", reg!.id).single();
+    expect(after!.status).toBe("confirmed");
   });
 });
