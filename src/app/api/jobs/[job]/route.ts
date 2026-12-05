@@ -3,18 +3,20 @@ import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db/client";
 import { env } from "@/lib/env.server";
 import { runJob } from "@/lib/jobs/run";
+import { runEventbriteCapacity, runEventbriteIntake } from "@/lib/volunteer/intake";
 import { runCutoff, runReminders } from "@/lib/volunteer/jobs";
 
 /*
  * GET /api/jobs/:job — scheduled jobs (02 §11), called by Vercel Cron with
  * `Authorization: Bearer <CRON_SECRET>`. Each run is recorded in job_runs.
- * Later phases add eventbrite-intake, eventbrite-capacity, retention and
- * reconcile-payments here.
+ * Later phases add retention and reconcile-payments here.
  */
 
 const JOBS: Record<string, () => Promise<Record<string, unknown>>> = {
   cutoff: () => runCutoff(),
   reminders: () => runReminders(),
+  "eventbrite-intake": () => runEventbriteIntake(),
+  "eventbrite-capacity": () => runEventbriteCapacity(),
 };
 
 function authorized(request: Request): boolean {

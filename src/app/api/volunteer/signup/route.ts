@@ -1,14 +1,11 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db/client";
-import { env } from "@/lib/env.server";
-import { encodeLinkSession, LINK_COOKIE, LINK_SESSION_SECONDS, linkSecret } from "@/lib/links/session";
-import { isDocuSignConfigured } from "@/lib/volunteer/docusign-config";
 import { createLogger } from "@/lib/platform/log";
 import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { signupSchema } from "@/lib/volunteer/signup-schema";
 import { signUp } from "@/lib/volunteer/signup";
-import { sendSignupEmails } from "@/lib/volunteer/signup-emails";
 import { limited, unavailable } from "../../give/guard";
+import { signedUpResponse } from "../respond";
 
 const log = createLogger("volunteer.signup");
 
@@ -29,20 +26,7 @@ export async function POST(request: Request) {
   try {
     const result = await signUp(parsed.data);
     if (!result.ok) return NextResponse.json(result, { status: result.error === "failed" ? 502 : 409 });
-    try {
-      await sendSignupEmails(result.partyId);
-    } catch (error) {
-      // The sign-up stands; staff can resend from the portal.
-      log.error("signup emails failed", { error });
-    }
-    const canSignNow = isDocuSignConfigured() && result.signsFor.length > 0;
-    const response = NextResponse.json({ ok: true, signsFor: result.signsFor, emailed: result.emailed, confirmed: result.confirmed, cutoffAt: result.cutoffAt, canSignNow });
-    if (canSignNow) {
-      // The person who just signed up can sign now, in this browser, for two hours (02 §5.5).
-      const value = encodeLinkSession({ linkId: "signup", purpose: "sign", subjectType: "party", subjectId: result.partyId, expiresAt: Date.now() + LINK_SESSION_SECONDS * 1000 }, linkSecret(env()));
-      response.cookies.set(LINK_COOKIE, value, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: LINK_SESSION_SECONDS });
-    }
-    return response;
+    return await signedUpResponse(result);
   } catch (error) {
     log.error("signup failed", { error });
     return NextResponse.json({ ok: false, error: "failed" }, { status: 502 });

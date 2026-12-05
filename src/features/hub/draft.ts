@@ -27,6 +27,11 @@ function write(key: string, value: unknown) {
   }
 }
 
+/** Start a flow's draft from outside it (an Eventbrite RSVP prefills Volunteer, slice 6.5). */
+export function saveDraft(key: string, value: Record<string, unknown>) {
+  write(key, value);
+}
+
 export function clearDraft(key: string) {
   try {
     window.sessionStorage.removeItem(PREFIX + key);

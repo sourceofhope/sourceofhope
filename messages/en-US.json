@@ -1243,6 +1243,14 @@
           "expired": "This session ended. Use the link in your email.",
           "failed": "Signing couldn't start. Please try again, or use the link in your email."
         }
+      },
+      "finish": {
+        "note": "{count, plural, one {Your Eventbrite RSVP doesn't hold a shift yet. Choose one, check your details, and you're set.} other {Your Eventbrite RSVP was for # people. Choose your shifts, then add or remove people on the next step.}}",
+        "doneTitle": "This RSVP is already finished",
+        "doneText": "We emailed you a link to see and manage your sign-up. Use that one from now on.",
+        "closedTitle": "Sign-ups for this event have closed",
+        "closedText": "This event isn't taking sign-ups any more, so your RSVP has been released. Call us if you have questions.",
+        "close": "Close"
       }
     },
     "give": {

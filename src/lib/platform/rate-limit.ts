@@ -30,6 +30,8 @@ export const RATE_LIMITS = {
   paymentCreate: { name: "payment-create", limit: 10, windowSeconds: 600 },
   volunteerSignup: { name: "volunteer-signup", limit: 10, windowSeconds: 600 },
   statusLookup: { name: "status-lookup", limit: 60, windowSeconds: 600 },
+  // Eventbrite calls from a few addresses; each call only makes us fetch an order ourselves.
+  eventbriteWebhook: { name: "eventbrite-webhook", limit: 300, windowSeconds: 600 },
 } as const satisfies Record<string, RateLimitRule>;
 
 /**

@@ -163,6 +163,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"eventbrite_orders": {
+                  Row: {
+                    "cancelled_at": string | null,"created_at": string,"event_id": string,"note": string | null,"order_id": string,"outcome": string,"party_id": string | null,"ticket_count": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancelled_at"?: string | null,"created_at"?: string,"event_id": string,"note"?: string | null,"order_id": string,"outcome": string,"party_id"?: string | null,"ticket_count": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "cancelled_at"?: string | null,"created_at"?: string,"event_id"?: string,"note"?: string | null,"order_id"?: string,"outcome"?: string,"party_id"?: string | null,"ticket_count"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "eventbrite_orders_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "eventbrite_orders_party_id_fkey"
+      columns: ["party_id"]
+isOneToOne: false
+      referencedRelation: "volunteer_parties"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"events": {
                   Row: {
                     "accompany_under_age": number,"address": string | null,"created_at": string,"created_by": string | null,"cutoff_offset": string,"ends_at": string,"hero_image_asset": Json | null,"id": string,"languages": (string)[],"min_age": number | null,"need_categories": (string)[],"open_to_public": boolean,"ownership": string,"partner_name": string | null,"partner_signup_url": string | null,"program_key": string | null,"published_at": string | null,"required_agreements": (string)[],"slug": string,"starts_at": string,"status": string,"timezone": string,"updated_at": string,"venue_name": string | null
@@ -211,17 +237,29 @@ isOneToOne: false
                   ]
                 },"intake_review": {
                   Row: {
-                    "candidate_person_ids": (string)[],"created_at": string,"external_ref": string | null,"id": string,"resolved_by": string | null,"source": string,"status": string,"updated_at": string
+                    "candidate_person_ids": (string)[],"created_at": string,"event_id": string | null,"external_ref": string | null,"id": string,"person_id": string | null,"reason": string,"resolved_at": string | null,"resolved_by": string | null,"source": string,"status": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "candidate_person_ids"?: (string)[],"created_at"?: string,"external_ref"?: string | null,"id"?: string,"resolved_by"?: string | null,"source": string,"status"?: string,"updated_at"?: string
+                    "candidate_person_ids"?: (string)[],"created_at"?: string,"event_id"?: string | null,"external_ref"?: string | null,"id"?: string,"person_id"?: string | null,"reason"?: string,"resolved_at"?: string | null,"resolved_by"?: string | null,"source": string,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "candidate_person_ids"?: (string)[],"created_at"?: string,"external_ref"?: string | null,"id"?: string,"resolved_by"?: string | null,"source"?: string,"status"?: string,"updated_at"?: string
+                    "candidate_person_ids"?: (string)[],"created_at"?: string,"event_id"?: string | null,"external_ref"?: string | null,"id"?: string,"person_id"?: string | null,"reason"?: string,"resolved_at"?: string | null,"resolved_by"?: string | null,"source"?: string,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "intake_review_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "intake_review_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "intake_review_resolved_by_fkey"
       columns: ["resolved_by"]
 isOneToOne: false
@@ -507,14 +545,14 @@ isOneToOne: false
                   ]
                 },"volunteer_parties": {
                   Row: {
-                    "created_at": string,"event_id": string,"eventbrite_order_id": string | null,"id": string,"landing_path": string | null,"registrant_person_id": string,"source": string,"updated_at": string,"utm_campaign": string | null,"utm_content": string | null,"utm_medium": string | null,"utm_source": string | null
+                    "created_at": string,"event_id": string,"eventbrite_order_id": string | null,"id": string,"intake_finished_at": string | null,"intake_party_size": number | null,"landing_path": string | null,"registrant_person_id": string,"source": string,"updated_at": string,"utm_campaign": string | null,"utm_content": string | null,"utm_medium": string | null,"utm_source": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"event_id": string,"eventbrite_order_id"?: string | null,"id"?: string,"landing_path"?: string | null,"registrant_person_id": string,"source"?: string,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
+                    "created_at"?: string,"event_id": string,"eventbrite_order_id"?: string | null,"id"?: string,"intake_finished_at"?: string | null,"intake_party_size"?: number | null,"landing_path"?: string | null,"registrant_person_id": string,"source"?: string,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"event_id"?: string,"eventbrite_order_id"?: string | null,"id"?: string,"landing_path"?: string | null,"registrant_person_id"?: string,"source"?: string,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
+                    "created_at"?: string,"event_id"?: string,"eventbrite_order_id"?: string | null,"id"?: string,"intake_finished_at"?: string | null,"intake_party_size"?: number | null,"landing_path"?: string | null,"registrant_person_id"?: string,"source"?: string,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
                   }
                   Relationships: [
                     {
@@ -580,6 +618,12 @@ isOneToOne: false
                            },
 "create_volunteer_party":
 { Args: { "p": Json }; Returns: Json
+                           },
+"import_eventbrite_order":
+{ Args: { "p": Json }; Returns: Json
+                           },
+"intake_match_person":
+{ Args: { "p_email": string,"p_first": string,"p_last": string,"p_locale": string }; Returns: Record<string, unknown>
                            },
 "rate_limit_hit":
 { Args: { "p_key": string,"p_window_seconds": number,"p_window_start": string }; Returns: number

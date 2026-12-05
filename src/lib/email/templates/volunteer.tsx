@@ -87,6 +87,20 @@ export function CompleteSignupEmail({ firstName, addedBy, event, shifts, url, cu
   );
 }
 
+/** After an Eventbrite RSVP (slice 6.5): the RSVP holds no shift, so finish here. */
+export function FinishRsvpEmail({ firstName, event, partySize, url, cutoff }: { firstName: string; event: EventLine; partySize: number; url: string; cutoff: string }) {
+  return (
+    <EmailLayout lang="en-US" preview={`Thanks for your RSVP. Choose your shift by ${cutoff} to keep your place.`} reason="You RSVP'd on Eventbrite to volunteer with The Source of Hope.">
+      <EmailHeading>Thanks for your RSVP, {firstName}</EmailHeading>
+      <EmailText>Your RSVP on Eventbrite doesn&apos;t hold a shift yet. Choose your shift{partySize > 1 ? `, tell us who's coming with you (${partySize} in your group)` : ""} and sign the volunteer agreement here.</EmailText>
+      <EventSummary event={event} shifts={[]} />
+      <EmailText>Please finish by {cutoff}. If you don&apos;t, the RSVP is released.</EmailText>
+      <EmailButton href={url}>Finish your sign-up</EmailButton>
+      <EmailText>Or open this link: {url}</EmailText>
+    </EmailLayout>
+  );
+}
+
 /** To a parent or guardian outside the group: review the minor's sign-up and sign for them. */
 export function GuardianSignupEmail({ minorName, addedBy, event, shifts, url, cutoff }: { minorName: string; addedBy: string; event: EventLine; shifts: string[]; url: string; cutoff: string }) {
   return (

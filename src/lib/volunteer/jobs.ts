@@ -31,7 +31,7 @@ type Row = {
   person: { id: string; first_name: string; last_name: string; email: string | null; birth_year: number | null } | null;
   guardian: { id: string; email: string | null } | null;
   registration_shifts: { shift_id: string }[];
-  volunteer_parties: { registrant_person_id: string };
+  volunteer_parties: { registrant_person_id: string; source: string; intake_finished_at: string | null };
 };
 
 type EventRow = {
@@ -66,7 +66,7 @@ async function registrationsFor(eventId: string): Promise<Row[]> {
   const { data, error } = await db()
     .from("volunteer_registrations")
     .select(
-      "id, status, is_minor, party_id, created_at, person:people!volunteer_registrations_person_id_fkey (id, first_name, last_name, email, birth_year), guardian:people!volunteer_registrations_guardian_person_id_fkey (id, email), registration_shifts (shift_id), volunteer_parties!inner (registrant_person_id)",
+      "id, status, is_minor, party_id, created_at, person:people!volunteer_registrations_person_id_fkey (id, first_name, last_name, email, birth_year), guardian:people!volunteer_registrations_guardian_person_id_fkey (id, email), registration_shifts (shift_id), volunteer_parties!inner (registrant_person_id, source, intake_finished_at)",
     )
     .eq("event_id", eventId)
     .in("status", ACTIVE);
@@ -173,7 +173,7 @@ export async function runReminders(now = new Date()) {
     const { data: history } = await db().from("reminders_sent").select("registration_id, kind, sent_at").in("registration_id", waiting.map((r) => r.id));
 
     // One email per recipient and action: the registrant signs for themselves and their minors.
-    const batches = new Map<string, { to: string; action: "sign" | "finish" | "guardian"; subject: { type: string; id: string }; regs: Row[]; kind: "weekly" | "final" }>();
+    const batches = new Map<string, { to: string; action: "sign" | "finish" | "guardian"; purpose: "sign" | "guardian" | "complete" | "finish"; subject: { type: string; id: string }; regs: Row[]; kind: "weekly" | "final" }>();
     for (const r of waiting) {
       const sentForThis = (history ?? []).filter((h) => h.registration_id === r.id);
       const lastSentAt = sentForThis.length ? new Date(Math.max(...sentForThis.map((h) => new Date(h.sent_at).getTime()))) : null;
@@ -181,22 +181,27 @@ export async function runReminders(now = new Date()) {
       if (!kind) continue;
       const registrantId = r.volunteer_parties.registrant_person_id;
       const isRegistrantSide = r.person?.id === registrantId || (r.is_minor && r.guardian?.id === registrantId);
-      let batch: { key: string; to: string | null | undefined; action: "sign" | "finish" | "guardian"; subject: { type: string; id: string } };
-      if (isRegistrantSide) {
+      let batch: { key: string; to: string | null | undefined; action: "sign" | "finish" | "guardian"; purpose: "sign" | "guardian" | "complete" | "finish"; subject: { type: string; id: string } };
+      // An Eventbrite RSVP not yet finished (6.5): the buyer gets the finish link; their guests wait for them.
+      const unfinishedRsvp = r.volunteer_parties.source === "eventbrite_intake" && !r.volunteer_parties.intake_finished_at;
+      if (unfinishedRsvp) {
+        if (r.person?.id !== registrantId) continue;
+        batch = { key: `${r.party_id}:finish-rsvp`, to: r.person?.email, action: "finish", purpose: "finish", subject: { type: "party", id: r.party_id } };
+      } else if (isRegistrantSide) {
         if (r.status === "awaiting_agreement" && !signingAvailable) continue;
         const registrant = (await db().from("people").select("email").eq("id", registrantId).single()).data;
-        batch = { key: `${r.party_id}:sign`, to: registrant?.email, action: "sign", subject: { type: "party", id: r.party_id } };
+        batch = { key: `${r.party_id}:sign`, to: registrant?.email, action: "sign", purpose: "sign", subject: { type: "party", id: r.party_id } };
       } else if (r.is_minor) {
         if (r.status === "awaiting_agreement" && !signingAvailable) continue;
-        batch = { key: `${r.id}:guardian`, to: r.guardian?.email, action: "guardian", subject: { type: "registration", id: r.id } };
+        batch = { key: `${r.id}:guardian`, to: r.guardian?.email, action: "guardian", purpose: "guardian", subject: { type: "registration", id: r.id } };
       } else {
         if (r.status === "awaiting_agreement" && !signingAvailable) continue;
-        batch = { key: `${r.id}:finish`, to: r.person?.email, action: "finish", subject: { type: "registration", id: r.id } };
+        batch = { key: `${r.id}:finish`, to: r.person?.email, action: "finish", purpose: "complete", subject: { type: "registration", id: r.id } };
       }
       if (!batch.to) continue;
       const existing = batches.get(batch.key);
       if (existing) existing.regs.push(r);
-      else batches.set(batch.key, { to: batch.to, action: batch.action, subject: batch.subject, regs: [r], kind });
+      else batches.set(batch.key, { to: batch.to, action: batch.action, purpose: batch.purpose, subject: batch.subject, regs: [r], kind });
     }
 
     const line = eventLine(event as never);
@@ -204,7 +209,7 @@ export async function runReminders(now = new Date()) {
       // Claim first: a second run the same day hits the unique key and sends nothing.
       const { error } = await db().from("reminders_sent").insert(batch.regs.map((r) => ({ registration_id: r.id, kind: batch.kind })));
       if (error) continue;
-      const purpose = batch.action === "sign" ? "sign" : batch.action === "guardian" ? "guardian" : "complete";
+      const purpose = batch.purpose;
       const url = await issueLink({ purpose, subjectType: batch.subject.type, subjectId: batch.subject.id, expiresAt: linkExpiresAt(purpose, { issuedAt: now, event: timing }) });
       try {
         await sendEmail({

@@ -37,6 +37,15 @@ export type LinkView = {
   /** complete/guardian: the one registration this link is for. */
   subjectRegistrationId: string | null;
   registrantName: string;
+  /** finish links for an Eventbrite RSVP (6.5): who was imported, to prefill the normal sign-up. */
+  intake: LinkIntake | null;
+};
+
+export type LinkIntake = {
+  /** Tickets on the RSVP, named or not: the group size to fill in. */
+  partySize: number;
+  finished: boolean;
+  people: { registrationId: string; firstName: string; lastName: string; email: string; isRegistrant: boolean }[];
 };
 
 export class LinkFlowError extends Error {
@@ -58,6 +67,9 @@ async function partyIdFor(session: LinkSession): Promise<{ partyId: string; regi
 type PartyData = {
   id: string;
   registrant_person_id: string;
+  source: string;
+  intake_party_size: number | null;
+  intake_finished_at: string | null;
   events: {
     id: string;
     slug: string;
@@ -85,7 +97,7 @@ async function loadPartyData(partyId: string): Promise<PartyData> {
   const { data, error } = await db()
     .from("volunteer_parties")
     .select(
-      "id, registrant_person_id, events (id, slug, starts_at, ends_at, timezone, cutoff_offset, venue_name, address, accompany_under_age, min_age, event_texts (locale, title), event_shifts (id, label, starts_at, ends_at, capacity)), volunteer_registrations (id, status, is_minor, person:people!volunteer_registrations_person_id_fkey (id, first_name, last_name, email, birth_year), registration_shifts (shift_id))",
+      "id, registrant_person_id, source, intake_party_size, intake_finished_at, events (id, slug, starts_at, ends_at, timezone, cutoff_offset, venue_name, address, accompany_under_age, min_age, event_texts (locale, title), event_shifts (id, label, starts_at, ends_at, capacity)), volunteer_registrations (id, status, is_minor, person:people!volunteer_registrations_person_id_fkey (id, first_name, last_name, email, birth_year), registration_shifts (shift_id))",
     )
     .eq("id", partyId)
     .single();
@@ -104,6 +116,17 @@ export async function getLinkView(session: LinkSession): Promise<LinkView> {
   const { data: taken } = await db().rpc("shift_spots_taken", { p_event_ids: [e.id] });
   const takenMap = new Map((taken ?? []).map((r) => [r.shift_id, r.taken]));
   const registrant = party.volunteer_registrations.find((r) => r.person?.id === party.registrant_person_id);
+  const rsvp = session.purpose === "finish" && session.subjectType === "party" && party.source === "eventbrite_intake";
+  const intake: LinkIntake | null = rsvp
+    ? {
+        partySize: party.intake_party_size ?? 1,
+        finished: party.intake_finished_at !== null,
+        people: party.volunteer_registrations
+          .filter((r) => ACTIVE.includes(r.status) && r.person)
+          .map((r) => ({ registrationId: r.id, firstName: r.person!.first_name, lastName: r.person!.last_name, email: r.person!.email ?? "", isRegistrant: r.person!.id === party.registrant_person_id }))
+          .sort((a, b) => Number(b.isRegistrant) - Number(a.isRegistrant)),
+      }
+    : null;
   return {
     purpose: session.purpose as LinkView["purpose"],
     event: {
@@ -134,6 +157,7 @@ export async function getLinkView(session: LinkSession): Promise<LinkView> {
       })),
     subjectRegistrationId: registrationId,
     registrantName: registrant?.person ? `${registrant.person.first_name} ${registrant.person.last_name}` : "",
+    intake,
   };
 }
 

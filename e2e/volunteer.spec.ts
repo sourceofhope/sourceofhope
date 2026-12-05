@@ -272,3 +272,69 @@ test.describe("scheduled jobs (6.4)", () => {
     expect(runs?.map((r) => r.status)).toEqual(["succeeded", "succeeded"]);
   });
 });
+
+test.describe("Eventbrite intake (6.5)", () => {
+  test("an RSVP's finish link opens the normal sign-up prefilled, and finishing completes the imported group", async ({ page }) => {
+    test.setTimeout(60_000);
+    const db = adminDb();
+    const tag = unique();
+    const { data: event } = await db.from("events").select("id").eq("slug", "food-packing-night").single();
+    // What the 15-minute job imports from Eventbrite: the buyer, one named guest and one unnamed ticket.
+    const orderId = String(Date.now()) + String(Math.floor(Math.random() * 1000));
+    const { data: imported } = await db.rpc("import_eventbrite_order", {
+      p: {
+        event_id: event!.id,
+        order_id: orderId,
+        ticket_count: 3,
+        buyer: { first_name: "Rosa", last_name: `Rsvp${tag}`, email: `rosa-${tag}@example.org`, attendee_id: `${orderId}-1` },
+        attendees: [{ attendee_id: `${orderId}-2`, first_name: "Tom", last_name: `Rsvp${tag}`, email: "" }],
+      },
+    });
+    const partyId = (imported as { party_id: string }).party_id;
+    const token = randomBytes(32).toString("base64url");
+    await db.from("link_tokens").insert({ purpose: "finish", subject_type: "party", subject_id: partyId, token_hash: createHash("sha256").update(token).digest("hex"), expires_at: new Date(Date.now() + 3_600_000).toISOString() });
+
+    await page.goto(`/link#t=${token}`);
+    await expect(title(page)).toHaveText("Choose your shifts");
+    await expect(hub(page).getByText("Your Eventbrite RSVP was for 3 people.", { exact: false })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await hub(page).getByRole("checkbox", { name: /First shift/ }).check();
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+
+    await expect(title(page)).toHaveText("Who's coming?");
+    const you = hub(page).getByRole("group", { name: "You" });
+    await expect(you.getByRole("textbox", { name: "First name" })).toHaveValue("Rosa");
+    await expect(you.getByRole("textbox", { name: "Email" })).toHaveValue(`rosa-${tag}@example.org`);
+    await you.getByRole("textbox", { name: "Phone" }).fill("(469) 555-0111");
+    const tom = hub(page).getByRole("group", { name: "Person 1" });
+    await expect(tom.getByRole("textbox", { name: "First name" })).toHaveValue("Tom");
+    await tom.getByRole("textbox", { name: "Email" }).fill(`tom-${tag}@example.org`);
+    // The unnamed ticket isn't coming after all.
+    await hub(page).getByRole("button", { name: "Remove Person 2" }).click();
+    expect(await axeViolations(page)).toEqual([]);
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+
+    await expect(title(page)).toHaveText("Review and sign up");
+    await hub(page).getByRole("button", { name: "Sign up" }).click();
+    await expect(title(page)).toHaveText("You're signed up!");
+
+    const { data: regs } = await db.from("volunteer_registrations").select("party_id, status, people!volunteer_registrations_person_id_fkey!inner(first_name, last_name)").eq("people.last_name", `Rsvp${tag}`);
+    expect(regs?.map((r) => [(r.people as unknown as { first_name: string }).first_name, r.status, r.party_id === partyId]).sort()).toEqual([
+      ["Rosa", "awaiting_agreement", true],
+      ["Tom", "incomplete", true],
+    ]);
+    const { data: party } = await db.from("volunteer_parties").select("intake_finished_at").eq("id", partyId).single();
+    expect(party?.intake_finished_at).not.toBeNull();
+  });
+
+  test("the webhook only acts on Eventbrite order URLs, and the jobs wait for a connection", async ({ request }) => {
+    const ignored = await request.post("/api/webhooks/eventbrite", { data: { api_url: "https://evil.example/v3/orders/1/" } });
+    expect(await ignored.json()).toEqual({ ok: true, ignored: true });
+    const order = await request.post("/api/webhooks/eventbrite", { data: { api_url: "https://www.eventbriteapi.com/v3/orders/123/" } });
+    expect(await order.json()).toEqual({ ok: true, outcome: "not_connected" });
+    for (const job of ["eventbrite-intake", "eventbrite-capacity"]) {
+      const run = await request.get(`/api/jobs/${job}`, { headers: { authorization: `Bearer ${CRON_TEST_SECRET}` } });
+      expect(await run.json()).toMatchObject({ ok: true, summary: { skipped: "not_connected" } });
+    }
+  });
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { formatEventDate, formatTime, formatTimeRange } from "@/i18n/format";
 import type { AppLocale } from "@/i18n/locales";
 import type { VolunteerStep } from "@/lib/hub-url";
 import type { LinkPerson, LinkView } from "@/lib/volunteer/link-flows";
+import { saveDraft } from "../draft";
 import { useHub } from "../hub-context";
 import { HubActions, HubLoading, HubSheet, HubTitle } from "../hub-frame";
 import { HubError } from "../hub-states";
@@ -298,6 +299,56 @@ function Confirm({ view, purpose, reload }: { view: LinkView; purpose: "complete
   );
 }
 
+/**
+ * Finishing an Eventbrite RSVP (slice 6.5, 02 §5.6): the normal sign-up,
+ * prefilled with the people Eventbrite gave us and a blank place for each
+ * unnamed ticket. The registrant chooses shifts, fixes names, removes
+ * anyone not coming, and the server finishes the imported party.
+ */
+function FinishRsvp({ view }: { view: LinkView }) {
+  const t = useTranslations("Hub.volunteer.finish");
+  const hub = useHub();
+  const intake = view.intake!;
+  const ready = !intake.finished && !view.event.closed;
+
+  useEffect(() => {
+    if (!ready) return;
+    const blank = { phone: "", age: "adult", birthYear: "", signedForByRegistrant: false, guardianEmail: "", photoConsent: false, shiftIds: [] as string[] };
+    const named = intake.people.map((p, i) => ({ ...blank, key: p.isRegistrant ? "me" : `rsvp-${i}`, firstName: p.firstName, lastName: p.lastName, email: p.email, isRegistrant: p.isRegistrant }));
+    const unnamed = Array.from({ length: Math.max(0, intake.partySize - named.length) }, (_, i) => ({ ...blank, key: `guest-${i}`, firstName: "", lastName: "", email: "", isRegistrant: false }));
+    const members = [...named, ...unnamed];
+    saveDraft(`volunteer:${view.event.slug}`, {
+      shiftIds: [],
+      group: members.length > 1,
+      members,
+      result: null,
+      intake: { registrationIds: Object.fromEntries(intake.people.map((p, i) => [p.isRegistrant ? "me" : `rsvp-${i}`, p.registrationId])) },
+    });
+    hub.replace({ action: "volunteer", event: view.event.slug, step: "shift" });
+  }, [ready, intake, view.event.slug, hub]);
+
+  if (ready)
+    return (
+      <HubSheet>
+        <HubLoading />
+      </HubSheet>
+    );
+  return (
+    <>
+      <HubSheet>
+        <HubTitle>{intake.finished ? t("doneTitle") : t("closedTitle")}</HubTitle>
+        <EventHeader view={view} />
+        <p className="m-0 text-ink-soft">{intake.finished ? t("doneText") : t("closedText")}</p>
+      </HubSheet>
+      <HubActions>
+        <Button type="button" onClick={hub.close}>
+          {t("close")}
+        </Button>
+      </HubActions>
+    </>
+  );
+}
+
 /** The emailed-link steps (spec §9.6): manage, complete, guardian, finish. Data comes from the link session. */
 export function LinkSteps({ step }: { step: VolunteerStep }) {
   const t = useTranslations("Hub.volunteer.link");
@@ -309,6 +360,7 @@ export function LinkSteps({ step }: { step: VolunteerStep }) {
   const shown = fresh ?? (data.status === "loading" ? last : null);
   if (shown) {
     if ((step === "manage" || step === "sign") && (shown.purpose === "manage" || shown.purpose === "sign")) return <Manage view={shown} reload={data.retry} />;
+    if (step === "finish" && shown.purpose === "finish" && shown.intake) return <FinishRsvp view={shown} />;
     if ((step === "complete" || step === "guardian" || step === "finish") && shown.purpose === step) return <Confirm view={shown} purpose={step} reload={data.retry} />;
   }
   if (data.status === "loading")

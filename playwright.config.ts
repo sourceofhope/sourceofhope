@@ -47,6 +47,6 @@ export default defineConfig({
     // Tests never send real email: blank any Resend key a local .env holds
     // (process env wins over .env files), so form submissions take the
     // "couldn't send" path deterministically.
-    env: { ...(process.env as Record<string, string>), ...localDb, RESEND_API_KEY: "", MAILPIT_URL: "", EMAIL_FROM: "", DOCUSIGN_CONNECT_HMAC_KEY: DOCUSIGN_TEST_HMAC, CRON_SECRET: CRON_TEST_SECRET },
+    env: { ...(process.env as Record<string, string>), ...localDb, RESEND_API_KEY: "", MAILPIT_URL: "", EMAIL_FROM: "", EVENTBRITE_TOKEN: "", EVENTBRITE_ORGANIZATION_ID: "", DOCUSIGN_CONNECT_HMAC_KEY: DOCUSIGN_TEST_HMAC, CRON_SECRET: CRON_TEST_SECRET },
   },
 });

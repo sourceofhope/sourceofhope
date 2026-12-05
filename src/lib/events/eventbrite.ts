@@ -34,9 +34,9 @@ export class EventbriteError extends Error {
 
 type Fetcher = typeof fetch;
 
-async function call<T>(config: EventbriteConfig, path: string, body: unknown, fetcher: Fetcher): Promise<T> {
+async function call<T>(config: EventbriteConfig, path: string, body: unknown, fetcher: Fetcher, method: "GET" | "POST" = "POST"): Promise<T> {
   const response = await fetcher(`${API}${path}`, {
-    method: "POST",
+    method,
     headers: { Authorization: `Bearer ${config.token}`, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
@@ -114,4 +114,109 @@ export function eventbriteDescription(parts: { summary: string; description: str
     ? `<p><strong>Volunteers:</strong> sign up and sign the volunteer agreement at <a href="${escape(parts.signUpUrl)}">${escape(parts.signUpUrl)}</a>. An RSVP here doesn't reserve a shift.</p>`
     : `<p>Details: <a href="${escape(parts.detailsUrl)}">${escape(parts.detailsUrl)}</a></p>`;
   return [...paragraphs, link].join("");
+}
+
+/* ---- Intake (slice 6.5, 02 §5.6) ---------------------------------------- */
+
+type EventbriteAttendee = {
+  id: string;
+  cancelled?: boolean;
+  refunded?: boolean;
+  status?: string;
+  profile?: { first_name?: string; last_name?: string; email?: string };
+};
+
+export type EventbriteOrder = {
+  id: string;
+  event_id: string;
+  status?: string;
+  first_name?: string;
+  last_name?: string;
+  email?: string;
+  attendees?: EventbriteAttendee[];
+};
+
+/** One order, ready for import_eventbrite_order. */
+export type IntakeOrder = {
+  orderId: string;
+  eventbriteEventId: string;
+  /** Tickets still active on the order: the party size the registrant fills in. */
+  ticketCount: number;
+  buyer: { firstName: string; lastName: string; email: string; attendeeId: string | null };
+  /** Other people named on the order. Unnamed tickets are counted, not listed. */
+  attendees: { attendeeId: string; firstName: string; lastName: string; email: string }[];
+  /** Cancelled or refunded on Eventbrite: a note for staff, never a cancellation here. */
+  cancelled: boolean;
+};
+
+const clean = (value: string | undefined) => (value ?? "").trim();
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+// Eventbrite's stand-in when it doesn't ask each guest for their name.
+const PLACEHOLDER = /^info requested$/i;
+
+/**
+ * Map an Eventbrite order to intake. When Eventbrite doesn't collect each
+ * guest's details it copies the buyer's onto every ticket; those tickets
+ * count toward the party size but aren't people yet. A guest's email is
+ * kept only if it isn't the buyer's, so two people never share a record.
+ */
+export function orderToIntake(order: EventbriteOrder): IntakeOrder {
+  const buyer = { firstName: clean(order.first_name), lastName: clean(order.last_name), email: clean(order.email) };
+  const active = (order.attendees ?? []).filter((a) => !a.cancelled && !a.refunded && a.status !== "Not Attending");
+  const looksLikeBuyer = (a: EventbriteAttendee) => same(clean(a.profile?.first_name), buyer.firstName) && same(clean(a.profile?.last_name), buyer.lastName);
+  const own = active.find(looksLikeBuyer) ?? null;
+  const attendees = active
+    .filter((a) => a !== own && !looksLikeBuyer(a))
+    .map((a) => ({ attendeeId: a.id, firstName: clean(a.profile?.first_name), lastName: clean(a.profile?.last_name), email: clean(a.profile?.email) }))
+    .filter((a) => a.firstName && a.lastName && !PLACEHOLDER.test(a.firstName) && !PLACEHOLDER.test(`${a.firstName} ${a.lastName}`))
+    .map((a) => ({ ...a, email: same(a.email, buyer.email) ? "" : a.email }));
+  const status = (order.status ?? "").toLowerCase();
+  return {
+    orderId: order.id,
+    eventbriteEventId: order.event_id,
+    ticketCount: active.length,
+    buyer: { ...buyer, attendeeId: own?.id ?? null },
+    attendees,
+    cancelled: status === "refunded" || status === "cancelled" || status === "deleted" || active.length === 0,
+  };
+}
+
+/** Every order on an event, with its attendees, following Eventbrite's continuation pages. */
+export async function listEventOrders(config: EventbriteConfig, eventId: string, fetcher: Fetcher = fetch): Promise<EventbriteOrder[]> {
+  const orders: EventbriteOrder[] = [];
+  let continuation: string | null = null;
+  for (let page = 0; page < 50; page++) {
+    const query = new URLSearchParams({ expand: "attendees" });
+    if (continuation) query.set("continuation", continuation);
+    const data: { orders?: EventbriteOrder[]; pagination?: { has_more_items?: boolean; continuation?: string } } = await call(config, `/events/${eventId}/orders/?${query}`, undefined, fetcher, "GET");
+    orders.push(...(data.orders ?? []));
+    continuation = data.pagination?.has_more_items ? (data.pagination.continuation ?? null) : null;
+    if (!continuation) break;
+  }
+  return orders;
+}
+
+/** Eventbrite webhooks carry only an api_url; we accept order URLs alone and fetch them with our own token. */
+export function orderIdFromWebhook(apiUrl: unknown): string | null {
+  if (typeof apiUrl !== "string") return null;
+  return /^https:\/\/www\.eventbriteapi\.com\/v3\/orders\/(\d{1,30})\/?$/.exec(apiUrl)?.[1] ?? null;
+}
+
+export async function getOrder(config: EventbriteConfig, orderId: string, fetcher: Fetcher = fetch): Promise<EventbriteOrder> {
+  return call(config, `/orders/${orderId}/?expand=attendees`, undefined, fetcher, "GET");
+}
+
+/**
+ * Keep the RSVP ticket at our remaining capacity (02 §5.6): Eventbrite's
+ * quantity_total counts tickets already taken, so it becomes taken +
+ * remaining. Writes only when the number changes.
+ */
+export async function syncTicketCapacity(config: EventbriteConfig, eventId: string, remaining: number, fetcher: Fetcher = fetch): Promise<{ quantityTotal: number; changed: boolean }> {
+  const data: { ticket_classes?: { id: string; quantity_total?: number; quantity_sold?: number }[] } = await call(config, `/events/${eventId}/ticket_classes/`, undefined, fetcher, "GET");
+  const ticket = data.ticket_classes?.[0];
+  if (!ticket) throw new EventbriteError("Eventbrite: the event has no RSVP ticket", 404);
+  const quantityTotal = Math.max((ticket.quantity_sold ?? 0) + Math.max(0, remaining), 1);
+  if (ticket.quantity_total === quantityTotal) return { quantityTotal, changed: false };
+  await call(config, `/events/${eventId}/ticket_classes/${ticket.id}/`, { ticket_class: { quantity_total: quantityTotal } }, fetcher);
+  return { quantityTotal, changed: true };
 }

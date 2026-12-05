@@ -38,7 +38,10 @@ type MemberDraft = {
   shiftIds: string[];
 };
 
-type Draft = { shiftIds: string[]; group: boolean; members: MemberDraft[]; result: Extract<SignupResult, { ok: true }> | null };
+/** Set when finishing an Eventbrite RSVP (slice 6.5): which form entry is which imported person. */
+type IntakeDraft = { registrationIds: Record<string, string> };
+
+type Draft = { shiftIds: string[]; group: boolean; members: MemberDraft[]; result: Extract<SignupResult, { ok: true }> | null; intake?: IntakeDraft | null };
 
 const blankMember = (key: string, isRegistrant: boolean, shiftIds: string[]): MemberDraft => ({
   key,
@@ -103,7 +106,7 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
   const hub = useHub();
   const locale = useLocale() as AppLocale;
   const issueText = useIssueText();
-  const { draft, update, clear } = useHubDraft<Draft>(`volunteer:${event.slug}`, { shiftIds: [], group: false, members: [], result: null });
+  const { draft, update, clear } = useHubDraft<Draft>(`volunteer:${event.slug}`, { shiftIds: [], group: false, members: [], result: null, intake: null });
   const [submitting, setSubmitting] = useState(false);
   const [serverIssues, setServerIssues] = useState<SignupIssue[] | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -198,6 +201,7 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
         }
       >
         <HubTitle intro={`${event.title} · ${formatEventDate(new Date(event.startsAt), locale)}`}>{t("shiftTitle")}</HubTitle>
+        {draft.intake ? <Alert tone="info">{t("finish.note", { count: members.length })}</Alert> : null}
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
           <legend className="mb-2 font-semibold text-ink">{t("shiftLabel")}</legend>
           {event.shifts.map((shift) => {
@@ -385,7 +389,8 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
           onClick={async () => {
             setSubmitting(true);
             setFailure(null);
-            const response = await fetch("/api/volunteer/signup", {
+            // An Eventbrite RSVP finishes its imported party; anyone else signs up anew.
+            const response = await fetch(draft.intake ? "/api/volunteer/finish" : "/api/volunteer/signup", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -394,6 +399,7 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
                 attribution: currentAttribution(),
                 locale: locale.startsWith("es") ? "es" : "en",
                 website: "",
+                ...(draft.intake ? { registrationIds: Object.fromEntries(Object.entries(draft.intake.registrationIds).filter(([key]) => members.some((m) => m.key === key))) } : {}),
               }),
             }).catch(() => null);
             setSubmitting(false);

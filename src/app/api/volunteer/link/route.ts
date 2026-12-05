@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isDatabaseConfigured } from "@/lib/db/client";
 import { createLogger } from "@/lib/platform/log";
+import { syncCapacityLater } from "@/lib/volunteer/intake";
 import { cancelPeople, changeShifts, completeDetails, getLinkView, guardianConfirm, LinkFlowError } from "@/lib/volunteer/link-flows";
 import { unavailable } from "../../give/guard";
 import { linkSession } from "./session";
@@ -51,8 +52,14 @@ export async function POST(request: Request) {
   try {
     if (input.action === "complete") await completeDetails(session, input);
     else if (input.action === "guardian") await guardianConfirm(session, input);
-    else if (input.action === "cancel") return NextResponse.json({ ok: true, ...(await cancelPeople(session, input.registrationIds)) });
-    else await changeShifts(session, input.registrationId, input.shiftIds);
+    else if (input.action === "cancel") {
+      const result = await cancelPeople(session, input.registrationIds);
+      syncCapacityLater(session.subjectType === "party" ? { partyId: session.subjectId } : { registrationId: session.subjectId });
+      return NextResponse.json({ ok: true, ...result });
+    } else {
+      await changeShifts(session, input.registrationId, input.shiftIds);
+      syncCapacityLater({ registrationId: input.registrationId });
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     return fail(error);

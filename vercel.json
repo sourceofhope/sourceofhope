@@ -2,6 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
     { "path": "/api/jobs/cutoff", "schedule": "*/15 * * * *" },
-    { "path": "/api/jobs/reminders", "schedule": "5 * * * *" }
+    { "path": "/api/jobs/reminders", "schedule": "5 * * * *" },
+    { "path": "/api/jobs/eventbrite-intake", "schedule": "2,17,32,47 * * * *" },
+    { "path": "/api/jobs/eventbrite-capacity", "schedule": "9,24,39,54 * * * *" }
   ]
 }

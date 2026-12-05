@@ -5,6 +5,7 @@ import { createLogger } from "@/lib/platform/log";
 import { missingAgreements, type Agreement, type AgreementType } from "./agreements";
 import { cutoffAt } from "./cutoff";
 import { isDocuSignConfigured } from "./docusign-config";
+import { samePerson } from "./intake-rules";
 import { isMinor, validateParty, type PartyEvent, type PartyMember } from "./party";
 import { initialStatus } from "./registration";
 import type { SignupIssue, SignupMember, SignupRequest, SignupResult } from "./signup-schema";
@@ -91,7 +92,33 @@ async function agreementsFor(members: readonly SignupMember[]): Promise<Map<stri
 /** The public result plus the party id, which only the server uses (for emails). */
 export type SignupOutcome = (Extract<SignupResult, { ok: true }> & { partyId: string }) | Extract<SignupResult, { ok: false }>;
 
-export async function signUp(request: SignupRequest): Promise<SignupOutcome> {
+/** Finishing an Eventbrite RSVP (slice 6.5): the party to finish, and which form entry is which imported person. */
+export type IntakeFinish = { partyId: string; registrationIds: Record<string, string> };
+
+/**
+ * Which imported registration each form entry keeps. Someone renamed, or
+ * given a different email, is treated as a new person (and the imported
+ * place is released), so no one's record is overwritten. Null when the
+ * party can't be finished: another event, not from Eventbrite, or done.
+ */
+async function intakeRegistrations(intake: IntakeFinish, eventId: string, members: readonly SignupMember[]): Promise<Map<string, string> | null> {
+  const { data: party } = await db()
+    .from("volunteer_parties")
+    .select("event_id, source, intake_finished_at, volunteer_registrations (id, status, person:people!volunteer_registrations_person_id_fkey (first_name, last_name, email))")
+    .eq("id", intake.partyId)
+    .maybeSingle();
+  if (!party || party.event_id !== eventId || party.source !== "eventbrite_intake" || party.intake_finished_at) return null;
+  const regs = party.volunteer_registrations as unknown as { id: string; status: string; person: { first_name: string; last_name: string; email: string | null } | null }[];
+  const kept = new Map<string, string>();
+  for (const m of members) {
+    const reg = regs.find((r) => r.id === intake.registrationIds[m.key] && r.person && ["incomplete", "awaiting_agreement", "confirmed"].includes(r.status));
+    if (!reg?.person || [...kept.values()].includes(reg.id)) continue;
+    if (samePerson({ firstName: reg.person.first_name, lastName: reg.person.last_name, email: reg.person.email }, { firstName: m.firstName, lastName: m.lastName, email: m.email })) kept.set(m.key, reg.id);
+  }
+  return kept;
+}
+
+export async function signUp(request: SignupRequest, intake?: IntakeFinish): Promise<SignupOutcome> {
   const event = await loadSignupEvent(request.event);
   if (!event) return { ok: false, error: "unavailable" };
   if (new Date() >= cutoffAt({ startsAt: event.startsAt, cutoffOffsetHours: event.cutoffHours })) return { ok: false, error: "past_cutoff" };
@@ -115,13 +142,18 @@ export async function signUp(request: SignupRequest): Promise<SignupOutcome> {
     return { m, minor, signedNow, status: initialStatus({ confirmedByPerson: signedNow, hasValidAgreements: covered(m.key) }) };
   });
 
+  const kept = intake ? await intakeRegistrations(intake, event.id, request.members) : null;
+  if (intake && !kept) return { ok: false, error: "unavailable" };
+
   const { data, error } = await db().rpc("create_volunteer_party", {
     p: {
       event_id: event.id,
+      ...(intake ? { intake_party_id: intake.partyId } : {}),
       locale: request.locale,
       ...request.attribution,
       members: plan.map(({ m, minor, status }) => ({
         key: m.key,
+        ...(kept?.has(m.key) ? { registration_id: kept.get(m.key) } : {}),
         first_name: m.firstName,
         last_name: m.lastName,
         email: m.email,
@@ -142,7 +174,7 @@ export async function signUp(request: SignupRequest): Promise<SignupOutcome> {
     if (code === "shift_full") return { ok: false, error: "invalid", issues: [{ code: "shift_full", shiftId: detail }] };
     if (code === "already_registered") return { ok: false, error: "invalid", issues: [{ code: "already_registered", key: detail }] };
     if (code === "past_cutoff") return { ok: false, error: "past_cutoff" };
-    if (code === "event_unavailable") return { ok: false, error: "unavailable" };
+    if (code === "event_unavailable" || code === "intake_unavailable") return { ok: false, error: "unavailable" };
     log.error("signup failed", { error: error.message });
     return { ok: false, error: "failed" };
   }
