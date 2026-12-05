@@ -11,7 +11,14 @@ const hub = (page: Page) => page.getByRole("dialog");
 const title = (page: Page) => hub(page).locator("#hub-title");
 
 async function openFromHeader(page: Page, name: "Give" | "Get Help") {
-  await page.getByRole("banner").getByRole("link", { name, exact: true }).click();
+  const inBar = page.getByRole("banner").getByRole("link", { name, exact: true });
+  if (await inBar.isVisible()) {
+    await inBar.click();
+  } else {
+    // Phones keep Get Help in the menu (design review 2026-12-01).
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await page.getByRole("dialog").getByRole("link", { name, exact: true }).click();
+  }
   await expect(hub(page)).toBeVisible();
 }
 

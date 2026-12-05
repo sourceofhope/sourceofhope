@@ -2,13 +2,13 @@ import { expect, test } from "@playwright/test";
 import { axeViolations } from "./a11y";
 
 /* Slices 3.2 and 3.3: Programs and Events (spec §10.2–10.4). */
-const PROGRAMS = ["servingHope", "educationHope", "wellnessHope", "outdoorHope", "internationalHope"];
+const PROGRAMS = ["servingHope", "sharingHope", "educationHope", "wellnessHope", "outdoorHope", "internationalHope"];
 
 test.describe("programs", () => {
-  test("the index lists five programs, one h1, no WCAG A/AA violations", async ({ page }) => {
+  test("the index lists six programs, one h1, no WCAG A/AA violations", async ({ page }) => {
     await page.goto("/programs");
     await expect(page.getByRole("heading", { level: 1, name: "Our programs" })).toBeVisible();
-    await expect(page.getByRole("main").getByRole("listitem").getByRole("link")).toHaveCount(5);
+    await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveCount(6);
     expect(await axeViolations(page)).toEqual([]);
   });
 

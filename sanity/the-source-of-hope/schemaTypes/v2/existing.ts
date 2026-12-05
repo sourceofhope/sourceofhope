@@ -34,6 +34,13 @@ export const teamMember = defineType({
     localizedRichText({name: 'bio', title: 'Bio', required: false}),
     defineField({name: 'image', title: 'Photo', type: 'accessibleImage'}),
     defineField({name: 'order', title: 'Order within the group', type: 'number'}),
+    defineField({
+      name: 'showOnTeamPage',
+      title: 'Show on the team page',
+      type: 'boolean',
+      description: 'On for current team members. Turn off when someone leaves; their profile stays reachable by link.',
+      initialValue: true,
+    }),
   ],
   preview: {select: {title: 'name', media: 'image'}},
 })

@@ -127,9 +127,9 @@
 
   /* Sponsor strip (spec §5.8): constant speed, one loop per duration. */
   --animate-marquee: marquee var(--marquee-duration, 40s) linear infinite;
-  --spacing-section-sm: 3rem; /* 48px */
-  --spacing-section: 4.5rem; /* 72px */
-  --spacing-section-lg: 6rem; /* 96px */
+  --spacing-section-sm: 2.5rem; /* 40px */
+  --spacing-section: 3.5rem; /* 56px */
+  --spacing-section-lg: 5rem; /* 80px */
 
   /* ── Radius (spec §5.4): only these three plus rounded-full ───────────── */
   --radius-sm: 0.25rem; /* inputs, badges */
@@ -176,6 +176,10 @@
 
 @media (max-width: 47.99rem) {
   :root {
+    /* Phones: tighter bands, so content isn't separated by a screenful of space. */
+    --spacing-section-sm: 2rem;
+    --spacing-section: 2.5rem;
+    --spacing-section-lg: 3.5rem;
     --header-height: 3.75rem; /* 60px on phones */
     --hero-min-height: min(100svh, 37.5rem); /* 600px on phones */
   }

@@ -18,7 +18,7 @@ export type SectionHeadingProps = {
 /** SectionHeading: eyebrow, h2 and lead for a page section (spec §7). */
 export function SectionHeading({ title, eyebrow, lead, action, surface = "default", id }: SectionHeadingProps) {
   return (
-    <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
       <div className="flex max-w-prose flex-col gap-2">
         {eyebrow ? <Eyebrow surface={surface}>{eyebrow}</Eyebrow> : null}
         <Heading level={2} id={id} surface={surface}>

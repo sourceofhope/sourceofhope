@@ -66,7 +66,9 @@ test.describe("site shell", () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     await expect(page.getByRole("banner").getByRole("link", { name: "Give" })).toBeVisible();
-    await expect(page.getByRole("banner").getByRole("link", { name: "Get Help" })).toBeVisible();
+    // Phones keep Get Help in the menu, so the bar has room (design review 2026-12-01).
+    await expect(page.getByRole("banner").getByRole("link", { name: "Get Help" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
   });
 
   test("focus is never hidden under the sticky header", async ({ page }) => {

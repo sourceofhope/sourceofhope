@@ -151,7 +151,7 @@ export function TokensSection() {
                 <code>{t.cls}</code> · {t.label} · {t.heading ? "Urbanist (font-heading)" : "Inter (font-sans)"}
               </span>
               <span className={`${t.cls} ${t.heading ? "font-heading font-bold" : ""}`}>
-                Serving and Sharing Hope
+                Serving Hope
               </span>
             </li>
           ))}

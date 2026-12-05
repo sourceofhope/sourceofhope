@@ -46,6 +46,13 @@ export default async function OurStoryPage() {
       }
     >
       <Section>
+        <figure aria-labelledby="principle" className="m-0 mb-10 flex flex-col gap-3">
+          <Heading level={2} size="2xl" id="principle">
+            {t("principle")}
+          </Heading>
+          <blockquote className="m-0 max-w-3xl font-heading text-2xl text-ink">{t("principleQuote")}</blockquote>
+          <figcaption className="text-ink-soft">{t("principleBy")}</figcaption>
+        </figure>
         <div className="grid gap-10 md:grid-cols-2">
           <section aria-labelledby="mission" className="flex flex-col gap-3 border-l-4 border-action pl-6">
             <Heading level={2} size="2xl" id="mission">

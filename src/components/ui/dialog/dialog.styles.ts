@@ -47,7 +47,9 @@ export const dialogStyles = tv({
       fullscreen: {
         content: [
           "inset-0 h-dvh max-h-none w-full max-w-none rounded-none",
-          "data-starting-style:opacity-0 data-ending-style:opacity-0",
+          // The phone menu slides in from the side it opens from.
+          "data-starting-style:translate-x-6 data-starting-style:opacity-0 data-ending-style:translate-x-6 data-ending-style:opacity-0",
+          "motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0",
         ],
       },
     },

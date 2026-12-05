@@ -5,6 +5,7 @@
 
 export const PROGRAM_LINKS = [
   { key: "servingHope", href: "/programs/servingHope" },
+  { key: "sharingHope", href: "/programs/sharingHope" },
   { key: "educationHope", href: "/programs/educationHope" },
   { key: "wellnessHope", href: "/programs/wellnessHope" },
   { key: "outdoorHope", href: "/programs/outdoorHope" },

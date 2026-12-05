@@ -7,14 +7,16 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { TextLink } from "@/components/ui/link";
 import { Stat, StatList } from "@/components/ui/stat";
 import { EventCard } from "@/features/events/event-card";
+import { GetInvolved } from "@/features/home/get-involved";
 import { HomeHero } from "@/features/home/home-hero";
 import { SponsorStrip } from "@/features/home/sponsor-strip";
+import { WhoWeAre } from "@/features/home/who-we-are";
 import { ProgramCard } from "@/features/programs/program-card";
 import { StoryCard } from "@/features/stories/story-card";
 import { formatDate, formatNumber } from "@/i18n/format";
 import type { AppLocale } from "@/i18n/locales";
 import { localeAlternates } from "@/i18n/metadata";
-import { eventImage, getImpactStats, getPrograms, getStories } from "@/lib/content/loaders";
+import { eventImage, getImpactStats, getOurStory, getPrograms, getStories } from "@/lib/content/loaders";
 import { getUpcomingEvents } from "@/lib/db/events";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,20 +25,23 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: { absolute: t("metaTitle") }, description: t("metaDescription"), alternates: localeAlternates("/", locale) };
 }
 
-/* Home (spec §10.1): hero, sponsors, impact, upcoming events, programs, latest story. */
+/* Home (spec §10.1, design review 2026-12-01): hero, who we are, sponsors, impact, events, programs, get involved, latest story. */
 export default async function HomePage() {
   const locale = (await getLocale()) as AppLocale;
   const t = await getTranslations("Home");
-  const [stats, events, programs, stories] = await Promise.all([
+  const [stats, events, programs, stories, ourStory] = await Promise.all([
     getImpactStats(locale),
     getUpcomingEvents({ locale: locale.slice(0, 2), limit: 3 }),
     getPrograms(locale),
     getStories(1, locale),
+    getOurStory(locale),
   ]);
   const asOf = stats.map((s) => s.asOf).filter(Boolean).sort().pop();
 
   return (
     <LandingTemplate hero={<HomeHero />}>
+      <WhoWeAre mission={ourStory.mission} story={ourStory.story[0] ?? ""} />
+
       <SponsorStrip />
 
       <Section title={t("impact")} lead={asOf ? t("impactAsOf", { date: formatDate(new Date(`${asOf}T12:00:00Z`), locale, "long") }) : undefined}>
@@ -77,8 +82,12 @@ export default async function HomePage() {
         </ul>
       </Section>
 
+      <Section title={t("involved.title")} lead={t("involved.lead")} tone="muted">
+        <GetInvolved />
+      </Section>
+
       {stories[0] ? (
-        <Section title={t("story")} tone="muted" action={<TextLink href="/media">{t("storyMore")}</TextLink>}>
+        <Section title={t("story")} action={<TextLink href="/media">{t("storyMore")}</TextLink>}>
           <ul className="m-0 grid list-none gap-6 p-0 md:grid-cols-2">
             <StoryCard story={stories[0]} />
           </ul>

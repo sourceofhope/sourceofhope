@@ -63,7 +63,7 @@ describe("SiteHeader", () => {
       expect(within(sheet).getByRole("link", { name })).toBeInTheDocument();
     }
     await user.click(within(sheet).getByRole("button", { name: "Programs" }));
-    expect(within(sheet).getByRole("link", { name: "Serving and Sharing Hope" })).toHaveAttribute("href", "/programs/servingHope");
+    expect(within(sheet).getByRole("link", { name: "Serving Hope" })).toHaveAttribute("href", "/programs/servingHope");
 
     await user.click(within(sheet).getByRole("link", { name: "Events" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

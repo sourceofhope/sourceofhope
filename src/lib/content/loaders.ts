@@ -7,6 +7,7 @@ import { FALLBACK_IMPACT, type ImpactStat } from "@/content/site";
 import type { PublicEvent } from "@/lib/db/public-events";
 import { IMAGE_PROJECTION, sanityAssetUrl, toContentImage, type ContentImage } from "./image";
 import { paragraphs, text } from "./localized";
+import { arrangeTeam } from "./team";
 import { fetchContent, sanityConfig } from "./sanity";
 
 /*
@@ -82,7 +83,8 @@ export async function getStories(limit = 12, locale = "en"): Promise<Story[]> {
     .filter((s) => s.title && /^https?:\/\//.test(s.url));
 }
 
-const DEFAULT_EVENT_IMAGE: ContentImage = { src: "/v2/core/TSOH-Group.webp", alt: "", width: 1200, height: 800 };
+// The team photo now sits beside the quote on Home, so events without a photo use a service photo.
+const DEFAULT_EVENT_IMAGE: ContentImage = { src: "/v2/core/TSOH-Service.webp", alt: "", width: 1200, height: 800 };
 
 /**
  * An event's card and hero image: its Sanity asset when consent is
@@ -135,10 +137,10 @@ export async function getOurStory(locale = "en"): Promise<OurStory> {
 export type TeamMember = { slug: string; name: string; title: string | null; shortBio: string | null; bio: string[]; image: ContentImage | null; groupSlug: string };
 export type TeamGroup = { slug: string; name: string; description: string | null; members: TeamMember[] };
 
-type RawMember = { name: string; slug?: string; title: unknown; shortBio: unknown; bio: unknown; image: Parameters<typeof toContentImage>[0]; group?: string };
+type RawMember = { name: string; slug?: string; title: unknown; shortBio: unknown; bio: unknown; image: Parameters<typeof toContentImage>[0]; group?: string; current?: boolean | null };
 type RawGroup = { name: unknown; internalName?: string; slug?: string; description: unknown; members: RawMember[] };
 
-const MEMBER_PROJECTION = `{ name, "slug": slug.current, title, shortBio, bio, "image": image ${IMAGE_PROJECTION}, "group": teamGroup->slug.current }`;
+const MEMBER_PROJECTION = `{ name, "slug": slug.current, title, shortBio, bio, "image": image ${IMAGE_PROJECTION}, "group": teamGroup->slug.current, "current": showOnTeamPage }`;
 
 const toMember = (m: RawMember, locale: string): TeamMember => ({
   slug: m.slug ?? "",
@@ -150,33 +152,16 @@ const toMember = (m: RawMember, locale: string): TeamMember => ({
   groupSlug: m.group ?? "",
 });
 
-/**
- * Leadership groups first, then cohorts newest first ("EPP Summer 2026"
- * before "EPP Spring 2026"). Empty groups are hidden.
- */
-export function sortTeamGroups<T extends { name: string }>(groups: T[]): T[] {
-  const SEASON: Record<string, number> = { fall: 3, summer: 2, spring: 1, winter: 0 };
-  const rank = (name: string) => {
-    const year = /\b(20\d{2})\b/.exec(name)?.[1];
-    if (!year) return [0, 0, 0] as const;
-    const season = Object.entries(SEASON).find(([k]) => name.toLowerCase().includes(k))?.[1] ?? 0;
-    return [1, -Number(year), -season] as const;
-  };
-  return [...groups].sort((a, b) => {
-    const [ra, rb] = [rank(a.name), rank(b.name)];
-    for (let i = 0; i < 3; i += 1) if (ra[i] !== rb[i]) return ra[i] - rb[i];
-    return a.name.localeCompare(b.name);
-  });
-}
-
-export async function getTeam(locale = "en"): Promise<TeamGroup[]> {
+/** The team page: current people only, leadership first (src/lib/content/team.ts). */
+export async function getTeam(locale = "en", now = new Date()): Promise<TeamGroup[]> {
   const raw = await fetchContent<RawGroup[]>(
     `*[_type == "teamGroup"]{ name, internalName, "slug": slug.current, description, "members": *[_type == "teamMember" && references(^._id) && defined(slug.current)] | order(coalesce(order, 99) asc, name asc) ${MEMBER_PROJECTION} }`,
   );
   const groups = (raw ?? [])
-    .map((g) => ({ slug: g.slug ?? "", name: text(g.name, locale) ?? g.internalName ?? "", description: text(g.description, locale), members: g.members.map((m) => toMember(m, locale)) }))
-    .filter((g) => g.name && g.members.length > 0);
-  return sortTeamGroups(groups);
+    .map((g) => ({ slug: g.slug ?? "", name: text(g.name, locale) ?? g.internalName ?? "", description: text(g.description, locale), members: g.members.map((m) => ({ ...toMember(m, locale), current: m.current })) }))
+    .filter((g) => g.name);
+  // `current` decides who shows; pages don't need it.
+  return arrangeTeam(groups, now).map((g) => ({ ...g, members: g.members.map(({ slug, name, title, shortBio, bio, image, groupSlug }) => ({ slug, name, title, shortBio, bio, image, groupSlug })) }));
 }
 
 export async function getTeamMember(slug: string, locale = "en"): Promise<{ member: TeamMember; groupName: string | null; colleagues: TeamMember[] } | null> {

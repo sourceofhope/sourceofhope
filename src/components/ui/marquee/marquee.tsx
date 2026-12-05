@@ -8,9 +8,10 @@ import { tv } from "../lib/tv";
 
 const marqueeStyles = tv({
   slots: {
-    root: "group/marquee relative flex items-center gap-2",
+    root: "relative flex items-center gap-2",
     window: [
-      "flex-1 overflow-hidden",
+      // Hovering or focusing the logos pauses them; the toggle sits outside, so it never holds the strip paused.
+      "group/marquee flex-1 overflow-hidden",
       "mask-x-from-90% mask-x-to-100%",
       // Reduced motion: no animation; the row scrolls by hand instead.
       "motion-reduce:overflow-x-auto motion-reduce:mask-none",
@@ -41,7 +42,8 @@ export type MarqueeProps = {
 
 /**
  * Marquee: a row of logos that drifts at a constant speed (the sponsor strip,
- * spec §9.1). It stops on hover and focus, has a pause button (WCAG 2.2.2),
+ * spec §9.1). It stops while the logos are hovered or focused, has its own
+ * pause button (WCAG 2.2.2) independent of any other on the page,
  * and stands still and scrolls by hand for reduced motion. The list is drawn
  * twice for a seamless loop; the copy is hidden from screen readers and keys.
  */

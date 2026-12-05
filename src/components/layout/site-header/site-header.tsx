@@ -121,9 +121,12 @@ export function SiteHeader({ overlay: overlayProp }: SiteHeaderProps) {
               <LanguageSelect />
             </div>
             <CartIndicator surface={surface} />
-            <HubLinkButton hub={{ action: "help" }} variant="tertiary" surface={surface} withIcon className="max-sm:px-2">
-              {t("actions.help")}
-            </HubLinkButton>
+            {/* Phones: Get Help lives in the menu, so the bar keeps room for Give and ☰. */}
+            <div className="hidden sm:block">
+              <HubLinkButton hub={{ action: "help" }} variant="tertiary" surface={surface} withIcon>
+                {t("actions.help")}
+              </HubLinkButton>
+            </div>
             <div className="hidden lg:block">
               <HubLinkButton hub={{ action: "volunteer" }} variant="secondary" surface={surface}>
                 {t("actions.volunteer")}

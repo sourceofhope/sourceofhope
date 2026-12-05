@@ -1,13 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { axeViolations } from "./a11y";
 
-/* Slice 3.1: Home (spec §10.1). */
+/* Slice 3.1: Home (spec §10.1), as revised in the design review of 2026-12-01. */
 test.describe("home", () => {
   test("one h1, the sections in order, and no WCAG A/AA violations", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Empowering and providing hope through education, health, and wellness");
     const h2s = await page.locator("main h2").allTextContents();
-    expect(h2s.slice(0, 4)).toEqual(["Our sponsors", "Our impact", "Upcoming events", "Our programs"]);
+    expect(h2s.slice(0, 6)).toEqual(["Who we are", "Our sponsors", "Our impact", "Upcoming events", "Our programs", "Get involved"]);
+    // The co-founder's words beside the team photo, right under the hero.
+    await expect(page.getByRole("region", { name: "Who we are" }).locator("blockquote")).toContainText("Bringing hope and healing");
     expect(await axeViolations(page)).toEqual([]);
   });
 
@@ -17,10 +19,10 @@ test.describe("home", () => {
     expect(html).toContain("Free meals served");
   });
 
-  test("links to all five programs and opens the Hub from the hero", async ({ page }) => {
+  test("links to all six programs and opens the Hub from the hero", async ({ page }) => {
     await page.goto("/");
     const programs = page.getByRole("region", { name: "Our programs" }).getByRole("listitem").getByRole("link");
-    await expect(programs).toHaveCount(5);
+    await expect(programs).toHaveCount(6);
     await expect(page.getByRole("main").getByRole("link", { name: "Give" }).first()).toHaveAttribute("href", "/?action=give");
   });
 

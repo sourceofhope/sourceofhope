@@ -11,7 +11,8 @@ import {defineField, defineType, type Rule} from 'sanity'
 export const LANGUAGES = [{id: 'en', title: 'English'}]
 
 export const PROGRAM_KEYS = [
-  {title: 'Serving and Sharing Hope', value: 'servingHope'},
+  {title: 'Serving Hope', value: 'servingHope'},
+  {title: 'Sharing Hope', value: 'sharingHope'},
   {title: 'Education for Hope', value: 'educationHope'},
   {title: 'Wellness of Hope', value: 'wellnessHope'},
   {title: 'Hope for the Outdoors', value: 'outdoorHope'},

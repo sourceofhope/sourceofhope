@@ -5,7 +5,7 @@
  * fill them). English only; Sanity carries translations.
  */
 
-export const PROGRAM_KEYS = ["servingHope", "educationHope", "wellnessHope", "outdoorHope", "internationalHope"] as const;
+export const PROGRAM_KEYS = ["servingHope", "sharingHope", "educationHope", "wellnessHope", "outdoorHope", "internationalHope"] as const;
 export type ProgramKey = (typeof PROGRAM_KEYS)[number];
 export type NeedKey = "food" | "health" | "education" | "outdoors";
 
@@ -26,18 +26,32 @@ const photo = (src: string, alt: string) => ({ src, alt, width: 1200, height: 80
 export const FALLBACK_PROGRAMS: readonly ProgramContent[] = [
   {
     key: "servingHope",
-    name: "Serving and Sharing Hope",
-    summary: "Hot meals, groceries and support for neighbors in need across Dallas–Fort Worth.",
+    name: "Serving Hope",
+    summary: "Hot, home-cooked meals served with dignity to neighbors in need across Dallas–Fort Worth.",
     about: [
-      "Serving Hope and Sharing Hope bring volunteers together to fight hunger across the Dallas–Fort Worth area.",
-      "At Serving Hope events, volunteers prepare and serve fresh meals to people experiencing homelessness, veterans, nursing home residents and families who need support. Events also offer clothing, haircuts and hygiene services.",
-      "Through Sharing Hope, we pass donated food on to partner organizations. Today we work with more than fifty nonprofits.",
+      "Serving Hope is a volunteer-driven program that brings fresh, home-cooked meals to people who need them across the Dallas–Fort Worth area.",
+      "Every fourth Friday and Saturday, volunteers gather to cook, package and serve hot meals to people experiencing homelessness, veterans, seniors, nursing home residents, students and families who need support.",
+      "Events also offer free haircuts, showers and clothing. It's more than food: we serve dignity, compassion and connection.",
     ],
     audience: "Anyone who needs a meal. Food is given out at our events, and no sign-up is needed.",
-    schedule: "Every fourth Friday and Saturday of the month.",
+    schedule: "Every fourth Friday and Saturday of the month, 2627 South Ervay, Dallas.",
     image: photo("/v2/servingHope/Carousel-5.webp", "Volunteers serving hot meals"),
     gallery: [1, 2, 3, 4].map((n) => photo(`/v2/servingHope/Carousel-${n}.webp`, `Serving Hope event photo ${n}`)),
     participantNeed: "food",
+  },
+  {
+    key: "sharingHope",
+    name: "Sharing Hope",
+    summary: "Surplus food and supplies passed on to more than fifty partner nonprofits across North Texas.",
+    about: [
+      "Sharing Hope turns donated and surplus food into community impact. We distribute meals, hygiene kits and essential supplies to shelters, missions and other nonprofits across North Texas.",
+      "Partnering with more than fifty organizations multiplies what every donation can do. It reduces food waste and makes sure each meal reaches the hands of the people who need it most.",
+    ],
+    audience: "Nonprofits, shelters and outreach centers serving families facing food insecurity.",
+    schedule: null,
+    image: photo("/v2/sharingHope/SH-ResourceTile.webp", "Boxes of donated food ready to share"),
+    gallery: [photo("/v2/serve/SH-Banner2.webp", "Volunteers sorting donated food")],
+    participantNeed: null,
   },
   {
     key: "educationHope",
