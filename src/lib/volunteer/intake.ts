@@ -16,7 +16,7 @@ import { cutoffText, eventLine, loadParty } from "./signup-emails";
  * Eventbrite intake (slice 6.5, 02 §5.6, ADR-0006). Eventbrite only lists;
  * an RSVP becomes an unfinished party here and the buyer is emailed a
  * `finish` link to choose shifts, name their group and sign. Orders are
- * recorded once (eventbrite_orders), so the 15-minute job and the webhook
+ * recorded once (eventbrite_orders), so the daily job and the webhook
  * can both run without importing anything twice. A cancellation on
  * Eventbrite becomes a note for staff and never cancels anything here.
  */
@@ -92,7 +92,7 @@ async function processOrder(eventId: string, intake: IntakeOrder, known: { cance
     try {
       await sendFinishEmail(result.party_id);
     } catch (emailError) {
-      // The party stands; the hourly reminders send the finish link again.
+      // The party stands; the daily reminders send the finish link again.
       log.error("finish email failed", { error: emailError });
     }
   }
@@ -105,7 +105,7 @@ async function knownOrders(eventId: string): Promise<Map<string, { cancelled_at:
   return new Map((data ?? []).map((o) => [o.order_id, { cancelled_at: o.cancelled_at }]));
 }
 
-/** The `eventbrite-intake` job (every 15 minutes): import new RSVPs, note cancellations, then resync capacity. */
+/** The `eventbrite-intake` job (daily; the webhook brings orders sooner): import new RSVPs, note cancellations, then resync capacity. */
 export async function runEventbriteIntake(now = new Date(), fetcher: Fetcher = fetch) {
   const config = eventbriteConfig();
   if (!config) return { skipped: "not_connected" };
@@ -171,7 +171,7 @@ export async function syncEventCapacity(eventId: string, now = new Date(), fetch
   return { remaining, ...result };
 }
 
-/** The `eventbrite-capacity` job (every 15 minutes): every listed event, so nothing drifts. */
+/** The `eventbrite-capacity` job (daily): every listed event, so nothing drifts between changes. */
 export async function runEventbriteCapacity(now = new Date(), fetcher: Fetcher = fetch) {
   if (!eventbriteConfig()) return { skipped: "not_connected" };
   let synced = 0;
@@ -194,7 +194,7 @@ export async function runEventbriteCapacity(now = new Date(), fetcher: Fetcher =
 
 /**
  * After a registration change, resync that event's Eventbrite capacity
- * once the response has gone out. Best effort: the 15-minute job catches
+ * once the response has gone out. Best effort: the daily job catches
  * anything this misses.
  */
 export function syncCapacityLater(subject: { partyId: string } | { registrationId: string }): void {

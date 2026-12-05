@@ -21,11 +21,12 @@ describe("reminderDue (time travel, Central time)", () => {
     expect(reminderDue(sent, at("2027-03-15T15:00:00Z"))).toBe("weekly");
   });
 
-  it("sends the final reminder 24 hours before the cutoff, once", () => {
-    // Cutoff is Friday 9:00 a.m. CDT; the final window opens Thursday 9:00 a.m. CDT (14:00Z).
+  it("sends the final reminder in the last 26 hours before the cutoff, once", () => {
+    // Cutoff is Friday 9:00 a.m. CDT; the final window opens Thursday 7:00 a.m. CDT (12:00Z),
+    // wide enough that a once-a-day run fired anywhere in its hour can't miss it.
     expect(cutoff.toISOString()).toBe("2027-03-19T14:00:00.000Z");
-    expect(reminderDue(base, at("2027-03-18T13:59:00Z"))).toBe("weekly");
-    expect(reminderDue(base, at("2027-03-18T14:00:00Z"))).toBe("final");
+    expect(reminderDue(base, at("2027-03-18T11:59:00Z"))).toBe("weekly");
+    expect(reminderDue(base, at("2027-03-18T12:00:00Z"))).toBe("final");
     expect(reminderDue({ ...base, finalSent: true }, at("2027-03-18T20:00:00Z"))).toBeNull();
   });
 

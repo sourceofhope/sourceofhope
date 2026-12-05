@@ -12,7 +12,7 @@ const log = createLogger("webhooks.eventbrite");
  * POST /api/webhooks/eventbrite — order.placed and order.updated (slice
  * 6.5). Eventbrite doesn't sign webhooks, so the body is only a hint: we
  * accept an order API URL, fetch that order with our own token, and import
- * it only if it's for one of our listed events. The 15-minute job imports
+ * it only if it's for one of our listed events. The daily job imports
  * anything a webhook misses.
  */
 export async function POST(request: Request) {

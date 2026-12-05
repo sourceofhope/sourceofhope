@@ -20,6 +20,8 @@ export type EventbriteListing = {
   venueName: string | null;
   address: string | null;
   capacity: number;
+  /** Our sign-up cutoff: Eventbrite stops RSVPs then by itself, without waiting for a job. */
+  salesEndUtc: string | null;
 };
 
 export class EventbriteError extends Error {
@@ -91,12 +93,19 @@ export async function publishToEventbrite(config: EventbriteConfig, listing: Eve
     venueId = venue.id;
   }
 
+  const salesEnd = listing.salesEndUtc ? { sales_end: eventbriteTime(listing.salesEndUtc) } : {};
   let event: { id: string; url: string };
   if (listing.externalId) {
     event = await call(config, `/events/${listing.externalId}/`, eventBody(listing, venueId), fetcher);
+    // The date or cutoff may have moved: keep the RSVP ticket's sales end with it.
+    if (listing.salesEndUtc) {
+      const data: { ticket_classes?: { id: string }[] } = await call(config, `/events/${event.id}/ticket_classes/`, undefined, fetcher, "GET");
+      const ticket = data.ticket_classes?.[0];
+      if (ticket) await call(config, `/events/${event.id}/ticket_classes/${ticket.id}/`, { ticket_class: salesEnd }, fetcher);
+    }
   } else {
     event = await call(config, `/organizations/${config.organizationId}/events/`, eventBody(listing, venueId), fetcher);
-    await call(config, `/events/${event.id}/ticket_classes/`, { ticket_class: { name: "RSVP", free: true, quantity_total: Math.max(1, listing.capacity) } }, fetcher);
+    await call(config, `/events/${event.id}/ticket_classes/`, { ticket_class: { name: "RSVP", free: true, quantity_total: Math.max(1, listing.capacity), ...salesEnd } }, fetcher);
   }
   await call(config, `/events/${event.id}/publish/`, undefined, fetcher);
   return { id: event.id, url: event.url };

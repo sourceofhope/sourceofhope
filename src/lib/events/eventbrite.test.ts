@@ -13,6 +13,7 @@ const listing: EventbriteListing = {
   venueName: "The Source of Hope",
   address: "1108 W Parker Rd, Plano, TX",
   capacity: 30,
+  salesEndUtc: "2026-12-24T15:00:00.000Z",
 };
 
 function fakeFetch(responses: Record<string, unknown>, failOn?: string) {
@@ -33,12 +34,23 @@ describe("publishToEventbrite", () => {
     expect(await publishToEventbrite(config, listing, fn)).toEqual({ id: "e1", url: "https://eventbrite.com/e/e1" });
     expect(calls.map((c) => c.url)).toEqual(["/organizations/org1/venues/", "/organizations/org1/events/", "/events/e1/ticket_classes/", "/events/e1/publish/"]);
     expect(calls[1].body).toMatchObject({ event: { name: { html: listing.title }, start: { utc: "2026-12-25T15:00:00Z", timezone: "America/Chicago" }, venue_id: "v1", currency: "USD" } });
-    expect(calls[2].body).toEqual({ ticket_class: { name: "RSVP", free: true, quantity_total: 30 } });
+    expect(calls[2].body).toEqual({ ticket_class: { name: "RSVP", free: true, quantity_total: 30, sales_end: "2026-12-24T15:00:00Z" } });
   });
 
-  it("updates an existing listing without adding another ticket", async () => {
-    const { fn, calls } = fakeFetch({ "/organizations/org1/venues/": { id: "v1" }, "/events/e9/": { id: "e9", url: "https://eventbrite.com/e/e9" } });
+  it("updates an existing listing without adding another ticket, moving the RSVP's sales end with the cutoff", async () => {
+    const { fn, calls } = fakeFetch({
+      "/organizations/org1/venues/": { id: "v1" },
+      "/events/e9/ticket_classes/": { id: "t1", ticket_classes: [{ id: "t1" }] },
+      "/events/e9/": { id: "e9", url: "https://eventbrite.com/e/e9" },
+    });
     await publishToEventbrite(config, { ...listing, externalId: "e9" }, fn);
+    expect(calls.map((c) => c.url)).toEqual(["/organizations/org1/venues/", "/events/e9/", "/events/e9/ticket_classes/", "/events/e9/ticket_classes/t1/", "/events/e9/publish/"]);
+    expect(calls[3].body).toEqual({ ticket_class: { sales_end: "2026-12-24T15:00:00Z" } });
+  });
+
+  it("leaves the ticket alone for an event without shifts", async () => {
+    const { fn, calls } = fakeFetch({ "/organizations/org1/venues/": { id: "v1" }, "/events/e9/": { id: "e9", url: "https://eventbrite.com/e/e9" } });
+    await publishToEventbrite(config, { ...listing, externalId: "e9", salesEndUtc: null }, fn);
     expect(calls.map((c) => c.url)).toEqual(["/organizations/org1/venues/", "/events/e9/", "/events/e9/publish/"]);
   });
 

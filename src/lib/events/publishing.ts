@@ -127,6 +127,8 @@ export async function publishEventbrite(eventId: string) {
       venueName: f.venueName || null,
       address: f.address || null,
       capacity: f.shifts.reduce((sum, s) => sum + s.capacity, 0) || 500,
+      // RSVPs close at our cutoff, like our own sign-up.
+      salesEndUtc: f.shifts.length ? new Date(new Date(zonedToUtc(f.date, f.startTime)).getTime() - f.cutoffHours * 3_600_000).toISOString() : null,
     });
     await setPublication(eventId, "eventbrite", { status: "published", external_id: result.id, external_url: result.url, last_error: null, last_published_at: new Date().toISOString() });
     await audit({ actorStaffId: staff.id, action: "event.publish", targetType: "event", targetId: eventId, after: { platform: "eventbrite", externalId: result.id } });

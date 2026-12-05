@@ -337,4 +337,13 @@ test.describe("Eventbrite intake (6.5)", () => {
       expect(await run.json()).toMatchObject({ ok: true, summary: { skipped: "not_connected" } });
     }
   });
+
+  test("Vercel's one daily cron runs every job in turn, each recorded on its own", async ({ request }) => {
+    const run = await request.get("/api/jobs/daily", { headers: { authorization: `Bearer ${CRON_TEST_SECRET}` } });
+    expect(run.status()).toBe(200);
+    const body = (await run.json()) as { ok: boolean; results: Record<string, { ok: boolean }> };
+    expect(Object.keys(body.results)).toEqual(["eventbrite-intake", "cutoff", "reminders", "eventbrite-capacity"]);
+    expect(Object.values(body.results).every((r) => r.ok)).toBe(true);
+    expect((await request.get("/api/jobs/daily")).status()).toBe(401);
+  });
 });
