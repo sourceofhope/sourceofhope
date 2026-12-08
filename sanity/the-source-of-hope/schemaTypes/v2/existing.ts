@@ -106,7 +106,7 @@ export const recurringProgram = defineType({
     defineField({name: 'location', title: 'Location', type: 'string'}),
     localizedText({name: 'summary', title: 'Summary'}),
     defineField({name: 'image', title: 'Image', type: 'accessibleImage'}),
-    defineField({name: 'programKey', title: 'Program', description: 'The card on the Events page opens this program's page.', type: 'string', options: {list: PROGRAM_KEYS}}),
+    defineField({name: 'programKey', title: 'Program', description: "The card on the Events page opens this program's page.", type: 'string', options: {list: PROGRAM_KEYS}}),
     defineField({name: 'order', title: 'Order', type: 'number'}),
   ],
   preview: {select: {title: 'internalName', media: 'image'}},
