@@ -7,7 +7,7 @@ import { tv } from "../lib/tv";
 const errorSummaryStyles = tv({
   slots: {
     root: "rounded-md border-2 border-danger bg-danger-subtle p-4 text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2",
-    title: "m-0 font-heading text-lg font-bold",
+    title: "m-0 text-lg font-bold",
     list: "mt-2 flex list-disc flex-col gap-1 pl-5",
     link: "font-semibold text-danger underline underline-offset-4",
   },

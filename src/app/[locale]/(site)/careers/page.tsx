@@ -35,7 +35,7 @@ export default async function CareersPage() {
     },
   ];
   return (
-    <ContentTemplate header={{ title: t("title"), lead: t("lead"), image: { src: "/v2/educationHope/Carousel-3.webp", alt: "", width: 1200, height: 800 } }}>
+    <ContentTemplate header={{ title: t("title"), lead: t("lead"), image: { src: "/v2/educationHope/Carousel-3.webp", alt: "", width: 1284, height: 1703 } }}>
       <Section>
         <ul className="m-0 grid list-none gap-6 p-0 md:grid-cols-3">
           {blocks.map((b) => (

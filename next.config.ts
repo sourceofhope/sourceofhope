@@ -71,6 +71,8 @@ const nextConfig: NextConfig = {
       ["/media/press", "/media#press"],
       ["/media/podcast", "/media#podcast"],
       ["/awards", "/media/awards"],
+      // Partners and sponsors are back on the Store page (design review 2026-12-05).
+      ["/about/partners", "/store#partners"],
     ];
     return [
       ...pairs.flatMap(([source, destination]) =>

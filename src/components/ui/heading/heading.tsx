@@ -2,14 +2,16 @@ import type { ComponentProps } from "react";
 import { tv, type VariantProps } from "../lib/tv";
 
 const headingStyles = tv({
-  base: "font-heading font-bold text-balance",
+  base: "font-bold text-balance",
   variants: {
+    /* The display face only at display sizes; smaller headings stay in the
+       body face so a page doesn't switch fonts at every card (review 2026-12-05). */
     size: {
-      "5xl": "text-5xl",
-      "4xl": "text-4xl",
-      "3xl": "text-3xl",
-      "2xl": "text-2xl",
-      xl: "text-xl",
+      "5xl": "font-heading text-5xl",
+      "4xl": "font-heading text-4xl",
+      "3xl": "font-heading text-3xl",
+      "2xl": "text-2xl tracking-tight",
+      xl: "text-xl tracking-tight",
     },
     surface: { default: "text-ink", inverse: "text-on-inverse" },
   },

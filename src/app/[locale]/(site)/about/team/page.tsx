@@ -10,6 +10,7 @@ import type { AppLocale } from "@/i18n/locales";
 import { localeAlternates } from "@/i18n/metadata";
 import { getTeam } from "@/lib/content/loaders";
 import { cohortTerm } from "@/lib/content/team";
+import { PAGE_IMAGES } from "@/content/page-images";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("About");
@@ -31,7 +32,7 @@ export default async function TeamPage() {
   const cohorts = groups.filter((g) => cohortTerm(g.name) !== null);
 
   return (
-    <ListingTemplate header={{ title: t("teamTitle"), lead: t("teamLead") }}>
+    <ListingTemplate header={{ title: t("teamTitle"), lead: t("teamLead"), image: PAGE_IMAGES.family }}>
       {groups.length ? (
         <div className="flex flex-col gap-section-sm">
           {leadership.map((group) => (

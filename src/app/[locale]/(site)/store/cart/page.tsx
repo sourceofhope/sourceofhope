@@ -8,11 +8,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("cartTitle"), robots: { index: false } };
 }
 
-/* Cart (spec §10.9): Utility template. */
+/* Cart (spec §10.9): Utility template at page width, items beside the summary on desktop. */
 export default async function CartPage() {
   const t = await getTranslations("Store");
   return (
-    <UtilityTemplate title={t("cartTitle")}>
+    <UtilityTemplate title={t("cartTitle")} width="page">
       <CartView />
     </UtilityTemplate>
   );

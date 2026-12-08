@@ -7,7 +7,11 @@
 
 export const PROGRAM_KEYS = ["servingHope", "sharingHope", "educationHope", "wellnessHope", "outdoorHope", "internationalHope"] as const;
 export type ProgramKey = (typeof PROGRAM_KEYS)[number];
+/** The original site's order on the Programs index (serving and sharing share a photo, so they sit apart). */
+export const PROGRAM_INDEX_ORDER: readonly ProgramKey[] = ["servingHope", "educationHope", "wellnessHope", "sharingHope", "outdoorHope", "internationalHope"];
 export type NeedKey = "food" | "health" | "education" | "outdoors";
+
+type Photo = { src: string; alt: string; width: number; height: number; /** CSS object-position when cropped. */ position?: string };
 
 export type ProgramContent = {
   key: ProgramKey;
@@ -16,12 +20,27 @@ export type ProgramContent = {
   about: string[];
   audience: string | null;
   schedule: string | null;
-  image: { src: string; alt: string; width: number; height: number };
-  gallery: { src: string; alt: string; width: number; height: number }[];
+  /** The program page's hero. */
+  image: Photo;
+  gallery: Photo[];
+  /** The card photo on Home (the original resource tiles). */
+  tile: Photo;
+  /** The wide photo behind the program's card on the Programs index. */
+  banner: Photo;
+  /** One line under the name on the Programs index. */
+  caption: string;
+  /** Where it happens, when it has one place. */
+  address: string | null;
   participantNeed: NeedKey | null;
 };
 
-const photo = (src: string, alt: string) => ({ src, alt, width: 1200, height: 800 });
+/* The original site's photos for each program, at their real sizes. */
+const photo = (src: string, width: number, height: number, alt = ""): Photo => ({ src: `/v2/${src}.webp`, alt, width, height });
+const series = (name: string, prefix: string, sizes: [number, number][], from = 1) =>
+  sizes.map(([w, h], i) => photo(`${prefix}${i + 1}`, w, h, `${name} photo ${i + from}`));
+const same = (n: number, w: number, h: number) => Array.from({ length: n }, (): [number, number] => [w, h]);
+
+const SH_BANNER = photo("serve/SH-Banner2", 6000, 4000, "Volunteers serving meals at a Serving Hope event");
 
 export const FALLBACK_PROGRAMS: readonly ProgramContent[] = [
   {
@@ -35,8 +54,12 @@ export const FALLBACK_PROGRAMS: readonly ProgramContent[] = [
     ],
     audience: "Anyone who needs a meal. Food is given out at our events, and no sign-up is needed.",
     schedule: "Every fourth Friday and Saturday of the month, 2627 South Ervay, Dallas.",
-    image: photo("/v2/servingHope/Carousel-5.webp", "Volunteers serving hot meals"),
-    gallery: [1, 2, 3, 4].map((n) => photo(`/v2/servingHope/Carousel-${n}.webp`, `Serving Hope event photo ${n}`)),
+    image: photo("serve/SH-Banner", 6000, 4000, "Volunteers serving hot meals"),
+    gallery: series("Serving Hope", "servingHope/Carousel-", same(9, 6000, 4000)),
+    tile: photo("servingHope/SH-ResourceTile", 6000, 4000),
+    banner: SH_BANNER,
+    caption: "Every meal served. Every smile shared. Together.",
+    address: "2627 South Ervay, Dallas, TX",
     participantNeed: "food",
   },
   {
@@ -49,8 +72,12 @@ export const FALLBACK_PROGRAMS: readonly ProgramContent[] = [
     ],
     audience: "Nonprofits, shelters and outreach centers serving families facing food insecurity.",
     schedule: null,
-    image: photo("/v2/sharingHope/SH-ResourceTile.webp", "Boxes of donated food ready to share"),
-    gallery: [photo("/v2/serve/SH-Banner2.webp", "Volunteers sorting donated food")],
+    image: photo("sharingHope/SH-ResourceTile", 6000, 4000, "Boxes of donated food ready to share"),
+    gallery: [photo("serve/SH-Banner2", 6000, 4000, "Volunteers sorting donated food")],
+    tile: photo("sharingHope/SH-ResourceTile", 6000, 4000),
+    banner: SH_BANNER,
+    caption: "Extending love beyond borders.",
+    address: "2627 South Ervay, Dallas, TX",
     participantNeed: null,
   },
   {
@@ -63,8 +90,23 @@ export const FALLBACK_PROGRAMS: readonly ProgramContent[] = [
     ],
     audience: "Students who want extra help with reading and writing, and students looking for work experience.",
     schedule: null,
-    image: photo("/v2/educationHope/Carousel-1.webp", "A student working with a tutor"),
-    gallery: [2, 3, 4, 5].map((n) => photo(`/v2/educationHope/Carousel-${n}.webp`, `Education for Hope photo ${n}`)),
+    image: photo("serve/EH-Banner", 3264, 2448, "A student working with a tutor"),
+    gallery: series("Education for Hope", "educationHope/Carousel-", [
+      [800, 588],
+      [1284, 947],
+      [1284, 1703],
+      [1284, 783],
+      [1125, 1102],
+      [1284, 1703],
+      [960, 720],
+      [630, 630],
+      [720, 720],
+      [1080, 1080],
+    ]),
+    tile: photo("educationHope/EH-ResourceTile", 400, 400),
+    banner: { ...photo("serve/EH-Banner", 3264, 2448, "Education for Hope students and mentors outside the Source Institute"), position: "50% 80%" },
+    caption: "Empowering through mentorship.",
+    address: null,
     participantNeed: "education",
   },
   {
@@ -77,8 +119,19 @@ export const FALLBACK_PROGRAMS: readonly ProgramContent[] = [
     ],
     audience: "Low-income individuals, seniors, teachers, first responders and families.",
     schedule: null,
-    image: photo("/v2/wellnessHope/Wellness-1.webp", "A wellness treatment room"),
-    gallery: [2, 3].map((n) => photo(`/v2/wellnessHope/Wellness-${n}.webp`, `Wellness of Hope photo ${n}`)),
+    image: photo("serve/WH-Banner", 1024, 712, "A wellness treatment room"),
+    gallery: [
+      ...series("Wellness of Hope", "wellnessHope/Wellness-", [
+        [2048, 1365],
+        [2048, 1365],
+        [800, 800],
+      ]),
+      photo("wellnessHope/WH-ResourceTile", 768, 594, "Wellness of Hope photo 4"),
+    ],
+    tile: photo("wellnessHope/WH-ResourceTile", 768, 594),
+    banner: photo("serve/WH-Banner", 1024, 712, "A wellness treatment"),
+    caption: "Healing body and spirit.",
+    address: "1108 W Parker Rd, Plano, TX",
     participantNeed: "health",
   },
   {
@@ -91,8 +144,18 @@ export const FALLBACK_PROGRAMS: readonly ProgramContent[] = [
     ],
     audience: "Youth and families, especially those new to the outdoors.",
     schedule: null,
-    image: photo("/v2/outdoorHope/OH-Carousel-1.webp", "Families at an outdoor program"),
-    gallery: [2, 3, 4, 5].map((n) => photo(`/v2/outdoorHope/OH-Carousel-${n}.webp`, `Hope for the Outdoors photo ${n}`)),
+    image: photo("outdoorHope/OH-Carousel-1", 960, 720, "Families at an outdoor program"),
+    gallery: series("Hope for the Outdoors", "outdoorHope/OH-Carousel-", [
+      [960, 720],
+      [960, 720],
+      [828, 1792],
+      [540, 720],
+      [720, 540],
+    ]),
+    tile: photo("outdoorHope/OH-ResourceTile", 750, 563),
+    banner: photo("serve/OH-Banner", 650, 432, "An outdoor camping trip"),
+    caption: "Connecting people to nature and purpose.",
+    address: null,
     participantNeed: "outdoors",
   },
   {
@@ -105,8 +168,24 @@ export const FALLBACK_PROGRAMS: readonly ProgramContent[] = [
     ],
     audience: null,
     schedule: null,
-    image: photo("/v2/internationalHope/nicaragua/Carousel-1.webp", "A community event abroad"),
-    gallery: [2, 3, 4, 5].map((n) => photo(`/v2/internationalHope/nicaragua/Carousel-${n}.webp`, `Hope Beyond Borders photo ${n}`)),
+    image: photo("serve/IH-Banner", 1024, 768, "A community event abroad"),
+    gallery: [
+      ...series("Hope Beyond Borders", "internationalHope/southeastasia/Carousel-", [
+        [1408, 1392],
+        [2048, 1536],
+        [960, 720],
+        [1707, 2560],
+        [756, 1008],
+        [720, 960],
+        [1280, 720],
+        [600, 600],
+      ]),
+      ...series("Hope Beyond Borders", "internationalHope/nicaragua/Carousel-", same(5, 1600, 1600), 9),
+    ],
+    tile: photo("internationalHope/IH-ResourceTile", 640, 960),
+    banner: photo("serve/IH-Banner", 1024, 768, "A community event abroad"),
+    caption: "Global compassion in action.",
+    address: null,
     participantNeed: null,
   },
 ];

@@ -127,9 +127,11 @@
 
   /* Sponsor strip (spec §5.8): constant speed, one loop per duration. */
   --animate-marquee: marquee var(--marquee-duration, 40s) linear infinite;
-  --spacing-section-sm: 2.5rem; /* 40px */
-  --spacing-section: 3.5rem; /* 56px */
-  --spacing-section-lg: 5rem; /* 80px */
+  /* Hub door change: the new door's content settles in. */
+  --animate-tab-in: tab-in 220ms ease-out;
+  --spacing-section-sm: 2rem; /* 32px */
+  --spacing-section: 3rem; /* 48px */
+  --spacing-section-lg: 4.5rem; /* 72px */
 
   /* ── Radius (spec §5.4): only these three plus rounded-full ───────────── */
   --radius-sm: 0.25rem; /* inputs, badges */
@@ -203,6 +205,13 @@ body {
   font-family: var(--font-sans);
 }
 
+@keyframes tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
+  }
+}
+
 @keyframes marquee {
   from {
     transform: translateX(0);
@@ -224,6 +233,20 @@ body {
 
 /* Phone takeovers (the Hub) keep their header and action bar clear of the
    notch and home indicator (spec §9.3). */
+/* Programs index scroll cards (review 2026-12-05): ProgramStack writes
+   --stack-inset (1 → 0 as the list reaches the top) and each panel's
+   --panel-dim; these read them. */
+@utility stack-inset-x {
+  padding-inline: calc(var(--stack-inset, 1) * 5rem);
+}
+@utility panel-dim {
+  filter: brightness(var(--panel-dim, 1));
+}
+/* A full screen under the sticky header. */
+@utility h-below-header {
+  height: calc(100dvh - var(--header-height));
+}
+
 @utility pt-safe {
   padding-top: max(0.75rem, env(safe-area-inset-top));
 }

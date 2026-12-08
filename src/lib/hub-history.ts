@@ -40,8 +40,41 @@ function hubBase(): "url" | "page" {
  */
 function leaveTagsBehind(state: HubState): boolean {
   if (state.action !== "help" || !googleTagsLoaded()) return false;
+  // Come back to the same spot: the fresh page puts itself where the visitor was.
+  try {
+    window.sessionStorage.setItem(RETURN_KEY, JSON.stringify({ path: window.location.pathname, y: Math.round(window.scrollY) }));
+  } catch {
+    // No storage: the page just opens at the top.
+  }
   window.location.assign(urlFor(state));
   return true;
+}
+
+const RETURN_KEY = "tsoh:hub:return";
+
+/**
+ * After Get Help's fresh page load, scroll the page behind the Hub back to
+ * where the visitor was, so it reads as opening in place. The page may still
+ * be streaming in, so wait (up to two seconds) until it's tall enough.
+ */
+export function restoreScrollAfterReload() {
+  let target: { path: string; y: number } | null = null;
+  try {
+    const raw = window.sessionStorage.getItem(RETURN_KEY);
+    window.sessionStorage.removeItem(RETURN_KEY);
+    target = raw ? (JSON.parse(raw) as { path: string; y: number }) : null;
+  } catch {
+    return;
+  }
+  if (!target || target.path !== window.location.pathname || !Number.isFinite(target.y) || target.y <= 0) return;
+  const y = target.y;
+  const started = performance.now();
+  const attempt = () => {
+    const room = document.documentElement.scrollHeight - window.innerHeight;
+    if (room >= y || performance.now() - started > 2000) window.scrollTo({ top: Math.min(y, room), behavior: "instant" });
+    else requestAnimationFrame(attempt);
+  };
+  requestAnimationFrame(attempt);
 }
 
 function urlFor(state: HubState | null): string {

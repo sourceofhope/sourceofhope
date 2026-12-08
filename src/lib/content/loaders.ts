@@ -45,6 +45,10 @@ export async function getPrograms(locale = "en"): Promise<ProgramContent[]> {
         schedule: text(p.schedule, locale) ?? fallback.schedule,
         image: image ?? fallback.image,
         gallery: (p.gallery ?? []).map((g) => toContentImage(g, locale)).filter((g): g is ContentImage => g !== null),
+        tile: fallback.tile,
+        banner: fallback.banner,
+        caption: fallback.caption,
+        address: fallback.address,
         participantNeed: p.participantNeed ?? fallback.participantNeed,
       };
       if (program.gallery.length === 0) program.gallery = fallback.gallery;
@@ -84,7 +88,7 @@ export async function getStories(limit = 12, locale = "en"): Promise<Story[]> {
 }
 
 // The team photo now sits beside the quote on Home, so events without a photo use a service photo.
-const DEFAULT_EVENT_IMAGE: ContentImage = { src: "/v2/core/TSOH-Service.webp", alt: "", width: 1200, height: 800 };
+const DEFAULT_EVENT_IMAGE: ContentImage = { src: "/v2/core/TSOH-Service.webp", alt: "", width: 6000, height: 4000 };
 
 /**
  * An event's card and hero image: its Sanity asset when consent is
@@ -102,9 +106,25 @@ export function eventImage(event: PublicEvent): ContentImage {
   return program ? { ...program.image, alt: "" } : DEFAULT_EVENT_IMAGE;
 }
 
-export type RecurringProgram = { id: string; title: string; cadence: string | null; location: string | null; summary: string | null; image: ContentImage | null };
+export type RecurringProgram = {
+  id: string;
+  title: string;
+  cadence: string | null;
+  location: string | null;
+  summary: string | null;
+  image: ContentImage | null;
+  /** Where the card opens: its program's page, else the event's own page. */
+  href: string | null;
+};
 
-type RawRecurring = { _id: string; title: unknown; cadence?: unknown; location?: string; summary: unknown; image: Parameters<typeof toContentImage>[0] };
+type RawRecurring = { _id: string; title: unknown; cadence?: unknown; location?: string; summary: unknown; image: Parameters<typeof toContentImage>[0]; programKey?: string; url?: string };
+
+/** "December Serving Hope" belongs to Serving Hope: the program whose name the title contains. */
+function recurringHref(title: string, raw: RawRecurring): string | null {
+  const named = FALLBACK_PROGRAMS.find((p) => p.key === raw.programKey) ?? [...FALLBACK_PROGRAMS].sort((a, b) => b.name.length - a.name.length).find((p) => title.toLowerCase().includes(p.name.toLowerCase()));
+  if (named) return `/programs/${named.key}`;
+  return raw.url && /^https:\/\//.test(raw.url) ? raw.url : null;
+}
 
 /**
  * "Every month" on the Events page. v2 `recurringProgram` documents when
@@ -112,11 +132,14 @@ type RawRecurring = { _id: string; title: unknown; cadence?: unknown; location?:
  * same program, so only the newest one stands in until editors create them.
  */
 export async function getRecurringPrograms(locale = "en"): Promise<RecurringProgram[]> {
-  const projection = `{ _id, title, cadence, location, summary, "image": image ${IMAGE_PROJECTION} }`;
+  const projection = `{ _id, title, cadence, location, summary, programKey, "url": eventPage.url, "image": image ${IMAGE_PROJECTION} }`;
   const v2 = await fetchContent<RawRecurring[]>(`*[_type == "recurringProgram"] | order(coalesce(order, 99) asc, internalName asc) [0...8] ${projection}`);
   const raw = v2?.length ? v2 : await fetchContent<RawRecurring[]>(`*[_type == "recurringEvent"] | order(date desc) [0...1] ${projection}`);
   return (raw ?? [])
-    .map((r) => ({ id: r._id, title: text(r.title, locale) ?? "", cadence: text(r.cadence, locale), location: r.location ?? null, summary: text(r.summary, locale), image: toContentImage(r.image, locale) }))
+    .map((r) => {
+      const title = text(r.title, locale) ?? "";
+      return { id: r._id, title, cadence: text(r.cadence, locale), location: r.location ?? null, summary: text(r.summary, locale), image: toContentImage(r.image, locale), href: recurringHref(title, r) };
+    })
     .filter((r) => r.title);
 }
 

@@ -25,7 +25,7 @@ export function Card({ as: Tag = "article", interactive, tone, className, ...pro
 
 const cardLinkStyles = tv({
   base: [
-    "font-heading font-bold text-ink no-underline hover:text-action",
+    "font-bold text-ink no-underline hover:text-action",
     // Stretch the link over the whole card; the focus ring follows the card's shape.
     "after:absolute after:inset-0 after:rounded-md",
     "outline-none focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-offset-2",

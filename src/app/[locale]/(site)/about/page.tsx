@@ -6,11 +6,13 @@ import { Prose } from "@/components/layout/prose";
 import { Section } from "@/components/layout/section";
 import { ContentTemplate } from "@/components/layout/templates";
 import { Heading } from "@/components/ui/heading";
+import { Image } from "@/components/ui/image";
 import { ExternalLink, TextLink } from "@/components/ui/link";
 import { ORGANIZATION } from "@/content/organization";
 import type { AppLocale } from "@/i18n/locales";
 import { localeAlternates } from "@/i18n/metadata";
 import { getOurStory } from "@/lib/content/loaders";
+import { PAGE_IMAGES } from "@/content/page-images";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("About");
@@ -27,7 +29,7 @@ export default async function OurStoryPage() {
 
   return (
     <ContentTemplate
-      header={{ title: t("storyTitle"), lead: t("storyLead"), image: { src: "/v2/core/TSOH-Group.webp", alt: "", width: 1200, height: 800 } }}
+      header={{ title: t("storyTitle"), lead: t("storyLead"), image: PAGE_IMAGES.family }}
       cta={
         <CtaBand
           title={t("ctaTitle")}
@@ -50,10 +52,12 @@ export default async function OurStoryPage() {
           <Heading level={2} size="2xl" id="principle">
             {t("principle")}
           </Heading>
-          <blockquote className="m-0 max-w-3xl font-heading text-2xl text-ink">{t("principleQuote")}</blockquote>
+          <blockquote className="m-0 max-w-3xl text-2xl font-medium text-ink">{t("principleQuote")}</blockquote>
           <figcaption className="text-ink-soft">{t("principleBy")}</figcaption>
         </figure>
-        <div className="grid gap-10 md:grid-cols-2">
+        <div className="grid items-center gap-8 md:grid-cols-2 lg:gap-12">
+          <Image src="/v2/servingHope/SH-ResourceTile.webp" alt={t("missionImageAlt")} width={6000} height={4000} radius="lg" sizes="(min-width: 768px) 50vw, 100vw" className="h-auto w-full" />
+          <div className="flex flex-col gap-8">
           <section aria-labelledby="mission" className="flex flex-col gap-3 border-l-4 border-action pl-6">
             <Heading level={2} size="2xl" id="mission">
               {t("mission")}
@@ -66,6 +70,7 @@ export default async function OurStoryPage() {
             </Heading>
             <p className="text-xl text-ink-soft">{story.vision}</p>
           </section>
+          </div>
         </div>
       </Section>
       <Section title={t("story")} tone="muted" width="prose">

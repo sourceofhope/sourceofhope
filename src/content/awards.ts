@@ -3,7 +3,16 @@
  * verbatim from the old page.
  */
 export type Award = { year: string; title: string; description?: string; tag?: string; major?: boolean };
-export type AwardPhoto = { src: string; alt: string; caption: string; title: string };
+export type AwardPhoto = {
+  src: string;
+  alt: string;
+  caption: string;
+  title: string;
+  /** CSS object-position, so faces stay in frame. */
+  position?: string;
+  /** A second photo of the same award, shown when the card flips. */
+  back?: { src: string; alt: string; caption?: string; title: string; position?: string; contain?: boolean };
+};
 
 export const AWARDS: readonly Award[] = [
   {
@@ -157,6 +166,8 @@ export const AWARD_PHOTOS: readonly AwardPhoto[] = [
     alt: "Quynh Chau Stone at the Each Moment Matters Award",
     caption: "2020 · Each Moment Matters Award",
     title: "Recognized with the Each Moment Matters Award",
+    position: "42% 20%",
+    back: { src: "/v2/core/awards-2020-each-moment-2.webp", alt: "Celebrating the Each Moment Matters Award", title: "Celebrating the Each Moment Matters Award", position: "62% 40%" },
   },
   {
     src: "/v2/core/awards-2019-spirit.webp",
@@ -169,6 +180,8 @@ export const AWARD_PHOTOS: readonly AwardPhoto[] = [
     alt: "Accepting the Against The Grain Groundbreaker Award on stage",
     caption: "2018 · Against The Grain",
     title: "Groundbreaker Award - accepting on stage",
+    position: "50% 20%",
+    back: { src: "/v2/core/awards-2018-groundbreaker-2.webp", alt: "With fellow Groundbreaker Award honorees", caption: "2018 · Groundbreaker Award", title: "Presented alongside fellow honorees", position: "50% 30%" },
   },
   {
     src: "/v2/core/awards-2018-migrant-women.webp",
@@ -181,12 +194,16 @@ export const AWARD_PHOTOS: readonly AwardPhoto[] = [
     alt: "Quynh Chau Stone at the Inspirique Circle of Light Awards red carpet",
     caption: "2018 · Inspirique Circle of Light",
     title: "Honored in Beverly Hills, California",
+    position: "50% 20%",
+    back: { src: "/v2/core/awards-2018-inspirique-2.webp", alt: "The Inspirique Circle of Light Award", title: "For her dedication to philanthropy and community service", contain: true },
   },
   {
     src: "/v2/core/awards-2017-beyond-boundaries-1.webp",
     alt: "Beyond Boundaries Award at GDAACC Annual Awards 2017 with Governor Greg Abbott",
     caption: "2017 · GDAACC Annual Awards",
     title: "Beyond Boundaries Award - presented alongside Governor Greg Abbott",
+    position: "50% 42%",
+    back: { src: "/v2/core/awards-2017-beyond-boundaries-2.webp", alt: "With Governor Greg Abbott and the State of Texas recognition", caption: "2017 · Beyond Boundaries", title: "With Governor Greg Abbott and the State of Texas recognition", position: "50% 2%" },
   },
   {
     src: "/v2/core/awards-2016-women-that-soar.webp",

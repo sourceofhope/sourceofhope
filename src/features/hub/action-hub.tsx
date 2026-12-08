@@ -6,7 +6,7 @@ import { useLocale } from "next-intl";
 import { Dialog } from "@/components/ui/dialog";
 import { trackEvent } from "@/lib/analytics";
 import { captureFirstTouch } from "@/lib/attribution";
-import { closeHub, completeHub, hubDepth, pushHub, replaceHub, takeOpener } from "@/lib/hub-history";
+import { closeHub, completeHub, hubDepth, pushHub, replaceHub, restoreScrollAfterReload, takeOpener } from "@/lib/hub-history";
 import { hubSearch, parseHub, type HubState } from "@/lib/hub-url";
 import { EventDetails } from "./event-details";
 import { HelpFlow } from "./help-flow";
@@ -85,6 +85,7 @@ function HubController() {
 
   useEffect(() => {
     captureFirstTouch();
+    restoreScrollAfterReload();
   }, []);
 
   // Analytics: opens and steps; no personal data (spec §13).

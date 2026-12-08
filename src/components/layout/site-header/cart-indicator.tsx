@@ -24,11 +24,15 @@ function readCount(): number {
   }
 }
 
-/** The header cart (spec §8.2): shown only when the cart has items, with the count. */
+/**
+ * The header cart (spec §8.2): shown only when the cart has items, with the
+ * count. Its space is always kept, so adding the first item doesn't shift
+ * the header (design review 2026-12-05).
+ */
 export function CartIndicator({ surface }: { surface: "default" | "inverse" }) {
   const t = useTranslations("Shell");
   const count = useSyncExternalStore(subscribe, readCount, () => 0);
-  if (count === 0) return null;
+  if (count === 0) return <span aria-hidden="true" className="inline-block size-11 shrink-0" />;
   return (
     <Link
       href="/store/cart"

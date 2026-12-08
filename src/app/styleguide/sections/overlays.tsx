@@ -107,14 +107,14 @@ export function OverlaysSection() {
             </TabsPanel>
           </Tabs>
           <Tabs defaultValue="help">
-            <TabsList aria-label="Action Hub doors (pill)" look="pill">
-              <Tab value="help" look="pill">
+            <TabsList aria-label="Action Hub doors (folder)" look="folder" className="bg-surface-muted px-2 pt-2">
+              <Tab value="help" look="folder">
                 Get Help
               </Tab>
-              <Tab value="volunteer" look="pill">
+              <Tab value="volunteer" look="folder">
                 Volunteer
               </Tab>
-              <Tab value="give" look="pill">
+              <Tab value="give" look="folder">
                 Give
               </Tab>
             </TabsList>

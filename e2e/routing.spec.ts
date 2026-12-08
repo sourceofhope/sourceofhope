@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
 const PAGES = [
   "/", "/about", "/about/team", "/programs", "/programs/servingHope", "/programs/educationHope",
   "/programs/wellnessHope", "/programs/outdoorHope", "/programs/internationalHope", "/events", "/media",
-  "/media/awards", "/about/partners", "/careers", "/contact", "/privacy", "/terms",
+  "/media/awards", "/careers", "/contact", "/privacy", "/terms",
   "/store", "/store/cart", "/store/checkout",
 ];
 

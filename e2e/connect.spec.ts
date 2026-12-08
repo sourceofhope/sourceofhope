@@ -3,7 +3,7 @@ import { axeViolations } from "./a11y";
 
 /* Slice 3.5: Contact, Careers, Partners & Sponsors (spec §10.8). */
 test.describe("contact, careers, partners", () => {
-  for (const [path, h1] of [["/contact", "Contact"], ["/careers", "Careers"], ["/about/partners", "Partners & Sponsors"]] as const) {
+  for (const [path, h1] of [["/contact", "Contact"], ["/careers", "Careers"]] as const) {
     test(`${path}: one h1 and no WCAG A/AA violations`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);

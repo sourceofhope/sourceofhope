@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     title: "The Source of Hope",
     description: "Empowering communities through food, wellness, and education.",
     siteName: "The Source of Hope",
-    images: [{ url: "/v2/core/TSOH-Group.webp", width: 1200, height: 800, alt: "Volunteers and families at a Source of Hope event" }],
+    images: [{ url: "/v2/core/TSOH-Group.webp", width: 1536, height: 1024, alt: "Volunteers and families at a Source of Hope event" }],
   },
   twitter: {
     card: "summary_large_image",

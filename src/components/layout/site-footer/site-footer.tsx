@@ -16,7 +16,7 @@ const ORGANIZATION_KEYS = ["story", "team", "awards", "media", "careers", "conta
 function Column({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="font-heading text-base font-bold text-on-inverse">{title}</h2>
+      <h2 className="text-base font-bold text-on-inverse">{title}</h2>
       {children}
     </div>
   );
@@ -107,7 +107,7 @@ export function SiteFooter({ subscribe }: NewsletterFormProps) {
 
         <div className="grid gap-6 rounded-lg bg-surface p-6 text-ink md:grid-cols-2 md:items-center md:p-8">
           <div className="flex flex-col gap-1">
-            <h2 className="font-heading text-xl font-bold">{t("footer.newsletter")}</h2>
+            <h2 className="text-xl font-bold">{t("footer.newsletter")}</h2>
             <p className="text-muted">{t("footer.newsletterText")}</p>
           </div>
           <NewsletterForm subscribe={subscribe} />

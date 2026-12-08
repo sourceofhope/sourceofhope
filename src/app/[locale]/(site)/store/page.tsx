@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { HubLinkButton } from "@/components/layout/hub-link";
 import { ListingTemplate } from "@/components/layout/templates";
 import { EmptyState } from "@/components/ui/empty-state";
+import { CommunityPartners } from "@/features/store/community-partners";
 import { ProductCard } from "@/features/store/product-card";
 import type { AppLocale } from "@/i18n/locales";
 import { localeAlternates } from "@/i18n/metadata";
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title"), description: t("meta"), alternates: localeAlternates("/store", locale) };
 }
 
-/* Store (spec §10.9): the product grid on the Listing template. */
+/* Store (spec §10.9): the product grid, then our community partners and sponsors (design review 2026-12-05). */
 export default async function StorePage() {
   const locale = (await getLocale()) as AppLocale;
   const t = await getTranslations("Store");
@@ -40,6 +41,9 @@ export default async function StorePage() {
           {t("emptyText")}
         </EmptyState>
       )}
+      <div className="mt-section border-t border-line pt-section">
+        <CommunityPartners />
+      </div>
     </ListingTemplate>
   );
 }

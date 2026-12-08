@@ -33,7 +33,7 @@ describe("SiteHeader", () => {
     expect(screen.getByRole("link", { name: "The Source of Hope" })).toHaveAttribute("href", "/");
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Events" })).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("link", { name: "Programs" })).not.toHaveAttribute("aria-current");
+    expect(within(nav).getByRole("button", { name: "Programs" })).toBeInTheDocument();
     expect(within(nav).getByRole("button", { name: "About" })).toBeInTheDocument();
   });
 

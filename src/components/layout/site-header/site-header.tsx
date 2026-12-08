@@ -11,7 +11,7 @@ import { CartIndicator } from "./cart-indicator";
 import { LanguageSelect } from "./language-select";
 import { Logo } from "./logo";
 import { MobileMenu } from "./mobile-menu";
-import { ABOUT_LINKS, ALL_NAV_HREFS, currentHref, NAV_HREFS } from "./nav";
+import { ABOUT_LINKS, ALL_NAV_HREFS, currentHref, NAV_HREFS, PROGRAM_LINKS } from "./nav";
 
 /** Where a page's hero ends (the homepage puts it where the video settles into its card). */
 export const HEADER_SOLID_SENTINEL_ID = "header-solid-sentinel";
@@ -90,9 +90,17 @@ export function SiteHeader({ overlay: overlayProp }: SiteHeaderProps) {
           <nav aria-label={t("mainNav")} className="hidden lg:block">
             <ul className="m-0 flex list-none items-center gap-5 p-0">
               <li>
-                <NavLink href={NAV_HREFS.programs} surface={surface} current={current?.startsWith(NAV_HREFS.programs)}>
-                  {t("nav.programs")}
-                </NavLink>
+                {/* Every program page is one click away on desktop too (design review 2026-12-05). */}
+                <Menu label={t("nav.programs")} surface={surface} current={current?.startsWith(NAV_HREFS.programs)}>
+                  <MenuLink href={NAV_HREFS.programs} current={current === NAV_HREFS.programs}>
+                    {t("nav.allPrograms")}
+                  </MenuLink>
+                  {PROGRAM_LINKS.map((link) => (
+                    <MenuLink key={link.key} href={link.href} current={current === link.href}>
+                      {t(`programs.${link.key}`)}
+                    </MenuLink>
+                  ))}
+                </Menu>
               </li>
               <li>
                 <NavLink href={NAV_HREFS.events} surface={surface} current={current === NAV_HREFS.events}>

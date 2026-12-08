@@ -56,7 +56,6 @@
       "team": "Team",
       "awards": "Awards",
       "media": "News & Media",
-      "partners": "Partners & Sponsors",
       "careers": "Careers",
       "contact": "Contact"
     },
@@ -724,7 +723,6 @@
     "emptyText": "We post events about a month ahead. Try another filter, or check back soon.",
     "showAll": "Show all events",
     "everyMonth": "Every month",
-    "everyMonthLead": "Programs that run on a regular schedule.",
     "recent": "Recent events",
     "recentToggle": "Show the last {count} events"
   },
@@ -750,6 +748,7 @@
     "storyLead": "We meet people where they are, and walk with them toward a life of purpose.",
     "storyMeta": "The mission, vision and story of The Source of Hope, a Plano, Texas nonprofit.",
     "mission": "Our mission",
+    "missionImageAlt": "Volunteers serving meals at a Serving Hope event",
     "vision": "Our vision",
     "story": "Who we are",
     "howWeWork": "How we work",
@@ -768,6 +767,14 @@
     "awardsTitle": "Awards & Recognition",
     "awardsLead": "A legacy of leadership and service, recognized by community, business and civic organizations.",
     "awardsMeta": "Awards and recognition for The Source of Hope and its founder.",
+    "awardsIntroTitle": "A legacy of leadership",
+    "awardsIntro1": "For more than a decade, The Source of Hope and our president, Quynh Chau Stone, have been recognized by national, state and community organizations for leadership, innovation, diversity and service.",
+    "awardsIntro2": "Every honor here stands for the same thing: lives changed through hope, education, wellness and community.",
+    "awardsSeeAll": "See every award",
+    "awardsHeroAlt": "Quynh Chau Stone holding her 2020 Presidential Volunteer Service Award medal beside the framed certificate",
+    "awardsHeroCaption": "2020 Presidential Volunteer Service Award",
+    "awardsFlipHint": "2 photos",
+    "awardsFlip": "show the other photo",
     "highlights": "Highlights",
     "timeline": "Every award",
     "eppTitle": "Emerging Professionals",
@@ -830,18 +837,6 @@
     "volunteerTitle": "Volunteer",
     "volunteerText": "Not looking for a role? Volunteer at an upcoming event.",
     "volunteer": "Volunteer"
-  },
-  "Partners": {
-    "title": "Partners & Sponsors",
-    "lead": "The businesses and organizations who make our programs possible.",
-    "meta": "The sponsors and partners of The Source of Hope, and how to become a Community Sponsor.",
-    "sponsorsTitle": "Our sponsors",
-    "becomeTitle": "Become a Community Sponsor",
-    "becomeText": "Businesses support our programs with a monthly sponsorship. Sponsors are listed here and in our sponsor strip.",
-    "become": "Become a sponsor",
-    "talk": "Talk to us first",
-    "partnerEventsTitle": "Partner events",
-    "partnerEventsText": "Some events on our calendar are run by partner organizations. We list them so you can find them, and sign-up happens on the partner's site."
   },
   "Media": {
     "title": "News & Media",
@@ -909,7 +904,22 @@
     "errorText": "You weren't charged. Please try again, or contact us.",
     "checking": "Checking your order…",
     "noOrderTitle": "No order to show",
-    "noOrderText": "This page shows your order after checkout."
+    "noOrderText": "This page shows your order after checkout.",
+    "partners": {
+      "title": "Shop beyond our store",
+      "lead": "Community businesses who believe in our mission give back when you shop or book with them. A portion of your purchase funds our programs: feeding families, supporting students and strengthening our community.",
+      "howTitle": "How it works",
+      "step1": "Choose one of our community partners below.",
+      "step2": "Use the HOPE promo code shown.",
+      "step3": "You get a discount, and we receive a donation.",
+      "featured": "Featured community partners",
+      "useCode": "Use code",
+      "mentionUs": "Mention The Source of Hope when you book.",
+      "becomeTitle": "Become a partner or sponsor",
+      "becomeText": "Partners and sponsors get meaningful visibility and a direct part in the lives of the families we serve. Sponsor us monthly as a business, or talk with us about partnering.",
+      "sponsor": "Become a sponsor",
+      "talk": "Talk with us"
+    }
   },
   "Legal": {
     "privacyTitle": "Privacy Policy",

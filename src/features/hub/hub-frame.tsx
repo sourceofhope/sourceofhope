@@ -51,24 +51,26 @@ export function HubLanding({ door, children, actions, after }: { door: HubAction
       }}
       className="flex min-h-0 flex-1 flex-col"
     >
-      <div className={HEADER}>
-        <TabsList look="pill" aria-label={t("doors")} className="flex-1 flex-nowrap">
+      <div className="flex shrink-0 items-end gap-2 bg-surface-muted px-2 pt-2 max-md:pt-safe md:px-4">
+        <TabsList look="folder" aria-label={t("doors")} className="flex-1">
           {HUB_ACTIONS.map((action) => {
             const Icon = HUB_ICONS[action];
             return (
-              <Tab key={action} value={action} look="pill">
+              <Tab key={action} value={action} look="folder">
                 <Icon aria-hidden="true" className="mr-1.5 size-5 max-sm:hidden" />
                 {t(`door.${action}`)}
               </Tab>
             );
           })}
         </TabsList>
-        <DialogCloseButton />
+        <div className="self-center pb-2">
+          <DialogCloseButton />
+        </div>
       </div>
       <div className={BODY}>
         {HUB_ACTIONS.map((action) => (
           <TabsPanel key={action} value={action}>
-            {action === door ? <div className="flex flex-col gap-6">{children}</div> : null}
+            {action === door ? <div className="flex animate-tab-in flex-col gap-6 motion-reduce:animate-none">{children}</div> : null}
           </TabsPanel>
         ))}
       </div>

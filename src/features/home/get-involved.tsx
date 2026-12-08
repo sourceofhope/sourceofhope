@@ -23,7 +23,7 @@ function WayCard({ way }: { way: Way }) {
   const Icon = way.icon;
   return (
     <Card as="li" interactive>
-      <div className="flex items-start gap-4 p-5">
+      <div className="flex items-start gap-4 p-4">
         <span className="grid size-11 shrink-0 place-items-center rounded-md bg-surface-muted text-action [&_svg]:size-6" aria-hidden="true">
           <Icon />
         </span>
@@ -39,7 +39,7 @@ function WayCard({ way }: { way: Way }) {
 /** Get involved (from the original site's "next steps"): every way to help, one tap each. */
 export function GetInvolved() {
   return (
-    <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-1">
       {WAYS.map((way) => (
         <WayCard key={way.key} way={way} />
       ))}

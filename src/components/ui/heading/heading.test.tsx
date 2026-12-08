@@ -10,6 +10,11 @@ describe("Heading", () => {
     expect(h.className).toContain("font-heading");
   });
 
+  it("keeps small headings in the body face", () => {
+    renderWithIntl(<Heading level={3}>A card</Heading>);
+    expect(screen.getByRole("heading", { level: 3 }).className).not.toContain("font-heading");
+  });
+
   it("keeps level and visual size independent", () => {
     renderWithIntl(
       <Heading level={1} size="5xl">

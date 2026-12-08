@@ -116,12 +116,22 @@ export function ListingTemplate({
   filters,
   children,
   footer,
+  bleed = false,
 }: {
   header: PageHeaderProps;
   filters?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  /** Children span the full width with no section padding (the Programs scroll cards). */
+  bleed?: boolean;
 }) {
+  if (bleed)
+    return (
+      <Main>
+        <PageHeader {...header} />
+        {children}
+      </Main>
+    );
   return (
     <Main>
       <PageHeader {...header} />

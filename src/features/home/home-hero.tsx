@@ -62,14 +62,16 @@ export function HomeHero() {
             {t("title")}
           </Heading>
           <p className="hidden max-w-prose text-lg text-on-inverse-muted md:block">{t("intro")}</p>
-          <div className="flex flex-wrap gap-3 pt-2">
-            <HubLinkButton hub={{ action: "give" }} surface="inverse" size="lg">
+          {/* Phones: Give and Volunteer share a row, Get Help sits under them, and
+              the right edge stays clear for the pause button in the corner. */}
+          <div className="grid grid-cols-2 gap-3 pt-2 pr-14 md:flex md:flex-wrap md:items-center md:pr-16">
+            <HubLinkButton hub={{ action: "give" }} surface="inverse" size="lg" className="max-md:min-h-11 max-md:px-4 max-md:text-base">
               {actions("give")}
             </HubLinkButton>
-            <HubLinkButton hub={{ action: "volunteer" }} variant="secondary" surface="inverse" size="lg">
+            <HubLinkButton hub={{ action: "volunteer" }} variant="secondary" surface="inverse" size="lg" className="max-md:min-h-11 max-md:px-4 max-md:text-base">
               {actions("volunteer")}
             </HubLinkButton>
-            <HubLinkButton hub={{ action: "help" }} variant="tertiary" surface="inverse" size="lg" withIcon>
+            <HubLinkButton hub={{ action: "help" }} variant="tertiary" surface="inverse" size="lg" withIcon className="col-span-2 justify-self-start max-md:min-h-11 max-md:px-2 max-md:text-base">
               {actions("help")}
             </HubLinkButton>
           </div>

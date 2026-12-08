@@ -17,7 +17,6 @@ export const ABOUT_LINKS = [
   { key: "team", href: "/about/team" },
   { key: "awards", href: "/media/awards" },
   { key: "media", href: "/media" },
-  { key: "partners", href: "/about/partners" },
   { key: "careers", href: "/careers" },
   { key: "contact", href: "/contact" },
 ] as const;

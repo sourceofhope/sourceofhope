@@ -9,6 +9,7 @@ import { ORGANIZATION } from "@/content/organization";
 import { ContactForm } from "@/features/contact/contact-form";
 import type { AppLocale } from "@/i18n/locales";
 import { localeAlternates } from "@/i18n/metadata";
+import { PAGE_IMAGES } from "@/content/page-images";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Contact");
@@ -22,7 +23,7 @@ const DIRECTIONS = `https://www.google.com/maps/dir/?api=1&destination=${encodeU
 export default async function ContactPage() {
   const t = await getTranslations("Contact");
   return (
-    <ContentTemplate header={{ title: t("title"), lead: t("lead") }}>
+    <ContentTemplate header={{ title: t("title"), lead: t("lead"), image: PAGE_IMAGES.family }}>
       <Section>
         <div className="grid gap-12 lg:grid-cols-12">
           <section aria-labelledby="contact-form" className="flex flex-col gap-6 lg:col-span-7">

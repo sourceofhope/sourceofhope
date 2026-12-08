@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { FaPaypal, FaStripeS } from "react-icons/fa";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -11,6 +12,9 @@ import type { CartItem } from "@/context/StoreCartContext";
 import type { CheckoutTotals } from "./checkout-summary";
 
 type Provider = { id: string; name: string; enabled: boolean };
+
+/** The providers' marks, as on the original checkout (design review 2026-12-05); the label is for screen readers. */
+const ICONS: Record<string, typeof FaPaypal> = { PayPal: FaPaypal, Stripe: FaStripeS };
 
 /**
  * Express checkout with Stripe Checkout or PayPal (slice 3.7). Same endpoints
@@ -74,12 +78,15 @@ export function ExpressCheckout({ cart, shippingMethod, totals }: { cart: CartIt
             {t("loadingProviders")}
           </p>
         ) : (
-          <div className="flex flex-col gap-3">
-            {(providers ?? []).map((p) => (
-              <Button key={p.id} type="button" variant="secondary" fullWidth loading={busy === p.name} disabled={busy !== null} onClick={() => start(p.name)}>
-                {t("payWith", { provider: p.name })}
-              </Button>
-            ))}
+          <div className="grid grid-cols-2 gap-3">
+            {(providers ?? []).map((p) => {
+              const Icon = ICONS[p.name];
+              return (
+                <Button key={p.id} type="button" variant="secondary" size="lg" fullWidth className="[&_svg]:size-7" aria-label={t("payWith", { provider: p.name })} title={t("payWith", { provider: p.name })} loading={busy === p.name} disabled={busy !== null} onClick={() => start(p.name)}>
+                  {Icon ? <Icon aria-hidden="true" /> : p.name}
+                </Button>
+              );
+            })}
           </div>
         )}
         <p className="text-sm text-muted">{t("secure")}</p>

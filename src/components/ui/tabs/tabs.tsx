@@ -16,10 +16,19 @@ const tabsStyles = tv({
   },
   variants: {
     /**
-     * `pill`: the Hub's door tabs (spec §9.2).
+     * `folder`: the Hub's door tabs (spec §9.2; review 2026-12-05). Real
+     *   tabs: the selected one takes the panel's background and joins it.
+     * `pill`: a compact segmented choice.
      * `underline`: event details' guest/volunteer toggle (spec §9.4).
      */
     look: {
+      folder: {
+        list: "flex-nowrap items-end gap-1",
+        tab: [
+          "rounded-t-lg rounded-b-none px-3 text-muted sm:px-4",
+          "hover:bg-surface/60 hover:text-ink data-selected:bg-surface data-selected:text-ink",
+        ],
+      },
       pill: {
         tab: "text-ink hover:bg-surface-muted data-selected:bg-action data-selected:text-on-inverse",
       },

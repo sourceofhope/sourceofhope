@@ -17,7 +17,7 @@ export function LegalPage({ title, sections }: { title: string; sections: readon
         <div className="flex flex-col gap-10">
           {LEGAL_APPROVED ? null : <Alert tone="warning">{t("pending")}</Alert>}
           <nav aria-labelledby="legal-contents">
-            <h2 id="legal-contents" className="mb-3 font-heading text-xl font-bold text-ink">
+            <h2 id="legal-contents" className="mb-3 text-xl font-bold text-ink">
               {t("contents")}
             </h2>
             <ol className="m-0 flex list-decimal flex-col gap-1 pl-6 text-action">

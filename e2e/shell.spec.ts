@@ -118,7 +118,7 @@ test.describe("header on desktop", () => {
       await page.keyboard.press("ArrowDown");
       await expect(page.getByRole("menuitem", { name: "Our Story" })).toBeFocused({ timeout: 1000 });
     }).toPass({ timeout: 15_000 });
-    await expect(page.getByRole("menuitem")).toHaveCount(7);
+    await expect(page.getByRole("menuitem")).toHaveCount(6);
     await page.keyboard.press("Escape");
     await expect(about).toBeFocused();
   });

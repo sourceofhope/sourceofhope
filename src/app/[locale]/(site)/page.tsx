@@ -4,6 +4,7 @@ import { Section } from "@/components/layout/section";
 import { LandingTemplate } from "@/components/layout/templates";
 import { LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Image } from "@/components/ui/image";
 import { TextLink } from "@/components/ui/link";
 import { Stat, StatList } from "@/components/ui/stat";
 import { EventCard } from "@/features/events/event-card";
@@ -45,11 +46,14 @@ export default async function HomePage() {
       <SponsorStrip />
 
       <Section title={t("impact")} lead={asOf ? t("impactAsOf", { date: formatDate(new Date(`${asOf}T12:00:00Z`), locale, "long") }) : undefined}>
-        <StatList>
-          {stats.map((s) => (
-            <Stat key={s.label} value={`${formatNumber(s.value, locale)}${s.suffix}`} label={s.label} />
-          ))}
-        </StatList>
+        <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
+          <StatList className="md:grid-cols-2 lg:gap-y-10">
+            {stats.map((s) => (
+              <Stat key={s.label} value={`${formatNumber(s.value, locale)}${s.suffix}`} label={s.label} />
+            ))}
+          </StatList>
+          <Image src="/v2/core/TSOH-Poster.webp" alt="" width={1728} height={1152} radius="lg" sizes="(min-width: 1024px) 50vw, 100vw" className="h-auto w-full" />
+        </div>
       </Section>
 
       <Section title={t("events")} tone="muted" action={<TextLink href="/events">{t("eventsAll")}</TextLink>}>
@@ -83,7 +87,10 @@ export default async function HomePage() {
       </Section>
 
       <Section title={t("involved.title")} lead={t("involved.lead")} tone="muted">
-        <GetInvolved />
+        <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
+          <Image src="/v2/core/TSOH-Service.webp" alt="" width={6000} height={4000} radius="lg" sizes="(min-width: 1024px) 50vw, 100vw" className="h-auto w-full" />
+          <GetInvolved />
+        </div>
       </Section>
 
       {stories[0] ? (

@@ -65,7 +65,7 @@ export function PageHeader({ title, eyebrow, lead, image, actions, back, size = 
               radius="lg"
               priority
               sizes="(min-width: 768px) 50vw, 100vw"
-              className="order-first aspect-4/3 w-full object-cover md:order-last"
+              className="order-first h-auto max-h-120 w-full object-cover md:order-last"
             />
           ) : null}
         </div>

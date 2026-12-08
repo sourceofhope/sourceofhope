@@ -9,10 +9,11 @@ import { Link } from "@/i18n/navigation";
  * video and on the navy footer. `compact` hides the name on small phones;
  * it stays the link's accessible name.
  */
-export function Logo({ surface = "default", compact }: { surface?: "default" | "inverse"; compact?: boolean }) {
+export function Logo({ surface = "default", compact, onNavigate }: { surface?: "default" | "inverse"; compact?: boolean; onNavigate?: () => void }) {
   return (
     <Link
       href="/"
+      onClick={onNavigate}
       className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-sm transition-colors duration-(--duration-base) motion-reduce:transition-none ${surface === "inverse" ? `text-on-inverse ${focusRing.inverse}` : `text-ink ${focusRing.default}`}`}
     >
       <Image src="/v2/core/TSOH-Favicon.webp" alt="" width={40} height={40} className="size-10 object-contain" />

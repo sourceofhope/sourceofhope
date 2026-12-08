@@ -10,6 +10,7 @@ import { ExternalLink, NavLink } from "@/components/ui/link";
 import { ORGANIZATION } from "@/content/organization";
 import { HubTile } from "../hub-link";
 import { LanguageSelect } from "./language-select";
+import { Logo } from "./logo";
 import { ABOUT_LINKS, NAV_HREFS, PROGRAM_LINKS } from "./nav";
 
 /**
@@ -26,7 +27,8 @@ export function MobileMenu({ surface, current }: { surface: "default" | "inverse
   return (
     <>
       <IconButton label={t("openMenu")} icon={<Bars3Icon />} surface={surface} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(true)} />
-      <Sheet title={t("mainNav")} hideTitle open={open} onOpenChange={setOpen} header={<LanguageSelect />}>
+      {/* The logo and name stay at the top while the menu is open (design review 2026-12-05). */}
+      <Sheet title={t("mainNav")} hideTitle open={open} onOpenChange={setOpen} header={<Logo onNavigate={close} />}>
         <div className="flex flex-col gap-8 pb-8">
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {(["help", "volunteer", "give"] as const).map((action) => (
@@ -79,6 +81,8 @@ export function MobileMenu({ surface, current }: { surface: "default" | "inverse
               </li>
             </ul>
           </nav>
+
+          <LanguageSelect />
 
           <div className="flex flex-col gap-1">
             <ExternalLink href={ORGANIZATION.phone.href} quiet>

@@ -1,5 +1,5 @@
 import {defineArrayMember, defineField, defineType} from 'sanity'
-import {localizedRichText, localizedString, localizedText, slugField} from './shared'
+import {localizedRichText, localizedString, localizedText, PROGRAM_KEYS, slugField} from './shared'
 
 /*
  * The types that already exist in `production`, in the v2 localized shape
@@ -106,6 +106,7 @@ export const recurringProgram = defineType({
     defineField({name: 'location', title: 'Location', type: 'string'}),
     localizedText({name: 'summary', title: 'Summary'}),
     defineField({name: 'image', title: 'Image', type: 'accessibleImage'}),
+    defineField({name: 'programKey', title: 'Program', description: 'The card on the Events page opens this program's page.', type: 'string', options: {list: PROGRAM_KEYS}}),
     defineField({name: 'order', title: 'Order', type: 'number'}),
   ],
   preview: {select: {title: 'internalName', media: 'image'}},

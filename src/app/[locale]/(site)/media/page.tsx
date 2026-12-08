@@ -14,6 +14,7 @@ import { formatDate } from "@/i18n/format";
 import type { AppLocale } from "@/i18n/locales";
 import { localeAlternates } from "@/i18n/metadata";
 import { getNewsletters, getStories } from "@/lib/content/loaders";
+import { PAGE_IMAGES } from "@/content/page-images";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Media");
@@ -28,7 +29,7 @@ export default async function MediaPage() {
   const [stories, newsletters] = await Promise.all([getStories(12, locale), getNewsletters(12, locale)]);
 
   return (
-    <ListingTemplate header={{ title: t("title"), lead: t("lead") }}>
+    <ListingTemplate header={{ title: t("title"), lead: t("lead"), image: PAGE_IMAGES.family }}>
       <div className="flex flex-col gap-section">
         <section id="stories" aria-labelledby="stories-title" className="flex scroll-mt-24 flex-col gap-6">
           <Heading level={2} size="2xl" id="stories-title">

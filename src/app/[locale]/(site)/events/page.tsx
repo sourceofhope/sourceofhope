@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ListingTemplate } from "@/components/layout/templates";
 import { Disclosure } from "@/components/ui/accordion";
 import { LinkButton } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardLink } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Heading } from "@/components/ui/heading";
 import { Image } from "@/components/ui/image";
@@ -14,6 +14,7 @@ import type { AppLocale } from "@/i18n/locales";
 import { localeAlternates, SITE_URL } from "@/i18n/metadata";
 import { eventImage, getRecurringPrograms } from "@/lib/content/loaders";
 import { getRecentEvents, getUpcomingEvents } from "@/lib/db/events";
+import { PAGE_IMAGES } from "@/content/page-images";
 
 type Props = { searchParams: Promise<{ show?: string | string[] }> };
 
@@ -36,7 +37,7 @@ export default async function EventsPage({ searchParams }: Props) {
 
   return (
     <ListingTemplate
-      header={{ title: t("title"), lead: t("lead") }}
+      header={{ title: t("title"), lead: t("lead"), image: PAGE_IMAGES.events }}
       filters={
         <nav aria-label={t("filterLabel")}>
           <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-1 border-b border-line p-0">
@@ -89,19 +90,16 @@ export default async function EventsPage({ searchParams }: Props) {
       {recurring.length ? (
         <div className="mt-section">
           <section aria-labelledby="every-month" className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-              <Heading level={2} size="2xl" id="every-month">
-                {t("everyMonth")}
-              </Heading>
-              <p className="text-lg text-muted">{t("everyMonthLead")}</p>
-            </div>
+            <Heading level={2} size="2xl" id="every-month">
+              {t("everyMonth")}
+            </Heading>
             <ul className="m-0 grid list-none gap-6 p-0 sm:grid-cols-2 lg:grid-cols-3">
               {recurring.map((r) => (
-                <Card key={r.id} as="li">
+                <Card key={r.id} as="li" interactive={r.href !== null}>
                   {r.image ? <Image src={r.image.src} alt={r.image.alt} width={r.image.width} height={r.image.height} sizes="(min-width: 1024px) 33vw, 100vw" className="aspect-video w-full object-cover" /> : null}
                   <div className="flex flex-col gap-2 p-5">
                     <Heading level={3} size="xl">
-                      {r.title}
+                      {r.href ? <CardLink href={r.href}>{r.title}</CardLink> : r.title}
                     </Heading>
                     {r.cadence ? <p className="font-semibold text-ink-soft">{r.cadence}</p> : null}
                     {r.location ? <p className="text-sm text-muted">{r.location}</p> : null}

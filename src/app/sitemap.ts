@@ -6,7 +6,7 @@ import { getProducts, getTeam } from "@/lib/content/loaders";
 
 /* sitemap.xml (slice 3.9): every public page, in each enabled language. */
 
-const STATIC_PAGES = ["/", "/programs", "/events", "/about", "/about/team", "/about/partners", "/media", "/media/awards", "/careers", "/contact", "/store", "/privacy", "/terms"];
+const STATIC_PAGES = ["/", "/programs", "/events", "/about", "/about/team", "/media", "/media/awards", "/careers", "/contact", "/store", "/privacy", "/terms"];
 
 export const revalidate = 3600;
 

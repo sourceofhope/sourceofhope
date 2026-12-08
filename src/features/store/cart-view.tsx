@@ -40,8 +40,8 @@ export function CartView() {
   }
 
   return (
-    <div className="grid gap-10 lg:grid-cols-12">
-      <section aria-labelledby="cart-items" className="flex flex-col gap-6 lg:col-span-7">
+    <div className="grid gap-10 lg:grid-cols-3">
+      <section aria-labelledby="cart-items" className="flex flex-col gap-6 lg:col-span-2">
         <Heading level={2} size="2xl" id="cart-items" className="sr-only">
           {t("cartTitle")}
         </Heading>
@@ -88,7 +88,7 @@ export function CartView() {
         <Checkbox label={t("fee")} description={t("feeHint")} checked={processingFee} onCheckedChange={(checked) => updateProcessingFee(checked === true)} />
       </section>
 
-      <aside aria-labelledby="cart-summary" className="lg:col-span-5">
+      <aside aria-labelledby="cart-summary" className="lg:sticky lg:top-24 lg:self-start">
         <Card>
           <div className="flex flex-col gap-4 p-6">
             <Heading level={2} size="xl" id="cart-summary">
