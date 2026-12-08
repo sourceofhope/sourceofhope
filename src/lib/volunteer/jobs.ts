@@ -160,6 +160,41 @@ export async function runCutoff(now = new Date()) {
   return { removed, cascaded, voided, notices };
 }
 
+type ReminderTarget = {
+  /** Groups reminders into one email per recipient and action. */
+  key: string;
+  to: string | null | undefined;
+  action: "sign" | "finish" | "guardian";
+  purpose: "sign" | "guardian" | "complete" | "finish";
+  subject: { type: string; id: string };
+};
+
+/**
+ * Who a waiting registration's reminder goes to, and which link it carries.
+ * The registrant signs for themselves and the minors they sign for; other
+ * adults finish their own sign-up; a minor's guardian reviews and signs; an
+ * unfinished Eventbrite RSVP goes to its buyer. Null when nothing can be
+ * sent (signing isn't connected, or a guest waits on their buyer).
+ * Shared by the reminder job and the portal's Resend (slice 6.6).
+ */
+async function reminderTarget(r: Row, signingAvailable: boolean): Promise<ReminderTarget | null> {
+  const registrantId = r.volunteer_parties.registrant_person_id;
+  const isRegistrantSide = r.person?.id === registrantId || (r.is_minor && r.guardian?.id === registrantId);
+  // An Eventbrite RSVP not yet finished (6.5): the buyer gets the finish link; their guests wait for them.
+  const unfinishedRsvp = r.volunteer_parties.source === "eventbrite_intake" && !r.volunteer_parties.intake_finished_at;
+  if (unfinishedRsvp) {
+    if (r.person?.id !== registrantId) return null;
+    return { key: `${r.party_id}:finish-rsvp`, to: r.person?.email, action: "finish", purpose: "finish", subject: { type: "party", id: r.party_id } };
+  }
+  if (r.status === "awaiting_agreement" && !signingAvailable) return null;
+  if (isRegistrantSide) {
+    const registrant = (await db().from("people").select("email").eq("id", registrantId).single()).data;
+    return { key: `${r.party_id}:sign`, to: registrant?.email, action: "sign", purpose: "sign", subject: { type: "party", id: r.party_id } };
+  }
+  if (r.is_minor) return { key: `${r.id}:guardian`, to: r.guardian?.email, action: "guardian", purpose: "guardian", subject: { type: "registration", id: r.id } };
+  return { key: `${r.id}:finish`, to: r.person?.email, action: "finish", purpose: "complete", subject: { type: "registration", id: r.id } };
+}
+
 /** Weekly and final reminders that are due (02 §5.4). Each is claimed in reminders_sent before it's sent. */
 export async function runReminders(now = new Date()) {
   let sent = 0;
@@ -179,26 +214,8 @@ export async function runReminders(now = new Date()) {
       const lastSentAt = sentForThis.length ? new Date(Math.max(...sentForThis.map((h) => new Date(h.sent_at).getTime()))) : null;
       const kind = reminderDue({ status: r.status, createdAt: new Date(r.created_at), lastSentAt, finalSent: sentForThis.some((h) => h.kind === "final"), cutoffAt: cutoff }, now);
       if (!kind) continue;
-      const registrantId = r.volunteer_parties.registrant_person_id;
-      const isRegistrantSide = r.person?.id === registrantId || (r.is_minor && r.guardian?.id === registrantId);
-      let batch: { key: string; to: string | null | undefined; action: "sign" | "finish" | "guardian"; purpose: "sign" | "guardian" | "complete" | "finish"; subject: { type: string; id: string } };
-      // An Eventbrite RSVP not yet finished (6.5): the buyer gets the finish link; their guests wait for them.
-      const unfinishedRsvp = r.volunteer_parties.source === "eventbrite_intake" && !r.volunteer_parties.intake_finished_at;
-      if (unfinishedRsvp) {
-        if (r.person?.id !== registrantId) continue;
-        batch = { key: `${r.party_id}:finish-rsvp`, to: r.person?.email, action: "finish", purpose: "finish", subject: { type: "party", id: r.party_id } };
-      } else if (isRegistrantSide) {
-        if (r.status === "awaiting_agreement" && !signingAvailable) continue;
-        const registrant = (await db().from("people").select("email").eq("id", registrantId).single()).data;
-        batch = { key: `${r.party_id}:sign`, to: registrant?.email, action: "sign", purpose: "sign", subject: { type: "party", id: r.party_id } };
-      } else if (r.is_minor) {
-        if (r.status === "awaiting_agreement" && !signingAvailable) continue;
-        batch = { key: `${r.id}:guardian`, to: r.guardian?.email, action: "guardian", purpose: "guardian", subject: { type: "registration", id: r.id } };
-      } else {
-        if (r.status === "awaiting_agreement" && !signingAvailable) continue;
-        batch = { key: `${r.id}:finish`, to: r.person?.email, action: "finish", purpose: "complete", subject: { type: "registration", id: r.id } };
-      }
-      if (!batch.to) continue;
+      const batch = await reminderTarget(r, signingAvailable);
+      if (!batch?.to) continue;
       const existing = batches.get(batch.key);
       if (existing) existing.regs.push(r);
       else batches.set(batch.key, { to: batch.to, action: batch.action, purpose: batch.purpose, subject: batch.subject, regs: [r], kind });
@@ -227,4 +244,46 @@ export async function runReminders(now = new Date()) {
     }
   }
   return { sent };
+}
+
+export type ResendFailure = "not_waiting" | "closed" | "no_recipient";
+
+export class ResendError extends Error {
+  constructor(readonly code: ResendFailure) {
+    super(code);
+  }
+}
+
+/**
+ * The portal's Resend (slice 6.6): the same email and link the next
+ * reminder would send, now. Not recorded in reminders_sent, so the weekly
+ * schedule carries on. Returns who it went to (a role, not an address) for
+ * the audit log.
+ */
+export async function resendReminder(registrationId: string, now = new Date()): Promise<{ action: ReminderTarget["action"]; recipient: "registrant" | "guardian" | "volunteer" }> {
+  const { data: reg, error } = await db().from("volunteer_registrations").select("event_id").eq("id", registrationId).maybeSingle();
+  if (error) throw new Error(`registration: ${error.message}`);
+  if (!reg) throw new ResendError("not_waiting");
+  const { data: event, error: eventError } = await db()
+    .from("events")
+    .select("id, starts_at, ends_at, timezone, cutoff_offset, venue_name, address, accompany_under_age, min_age, event_texts (locale, title)")
+    .eq("id", reg.event_id)
+    .single();
+  if (eventError || !event) throw new Error(`event: ${eventError?.message}`);
+  const timing = { startsAt: new Date(event.starts_at), endsAt: new Date(event.ends_at), cutoffOffsetHours: intervalToHours(event.cutoff_offset) };
+  if (now >= cutoffAt(timing)) throw new ResendError("closed");
+  const r = (await registrationsFor(event.id)).find((x) => x.id === registrationId);
+  if (!r || (r.status !== "incomplete" && r.status !== "awaiting_agreement")) throw new ResendError("not_waiting");
+  const target = await reminderTarget(r, isDocuSignConfigured());
+  if (!target?.to) throw new ResendError("no_recipient");
+  const url = await issueLink({ purpose: target.purpose, subjectType: target.subject.type, subjectId: target.subject.id, expiresAt: linkExpiresAt(target.purpose, { issuedAt: now, event: timing }) });
+  const line = eventLine(event as never);
+  await sendEmail({
+    to: target.to,
+    subject: `Reminder: ${line.title}`,
+    tag: "volunteer-reminder",
+    body: AgreementReminderEmail({ kind: "weekly", names: name(r), event: line, url, cutoff: cutoffText(event as never), action: target.action }),
+  });
+  const recipient = target.action === "guardian" ? "guardian" : target.subject.type === "party" ? "registrant" : "volunteer";
+  return { action: target.action, recipient };
 }

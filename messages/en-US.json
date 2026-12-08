@@ -134,7 +134,8 @@
       "nothingYet": "Nothing here yet. An admin can give you access to the areas you work in.",
       "actions": {
         "createEvent": "Create event",
-        "links": "Links & QR codes"
+        "links": "Links & QR codes",
+        "pendingAgreements": "Review pending agreements"
       },
       "attention": {
         "title": "Needs attention",
@@ -183,6 +184,7 @@
     "sections": {
       "overview": "Overview",
       "events": "Events",
+      "volunteers": "Volunteers",
       "links": "Links & QR codes",
       "people": "People & Access",
       "audit": "Audit log",
@@ -644,6 +646,127 @@
         "status": "It answered with an error ({code}).",
         "denied": "You don't have access.",
         "invalid": "Unknown service."
+      }
+    },
+    "volunteers": {
+      "title": "Volunteers",
+      "lead": "Who's signed up for each event, where their agreements stand, and what still needs doing.",
+      "filters": {
+        "event": "Event",
+        "shift": "Shift",
+        "status": "Status",
+        "allShifts": "All shifts",
+        "allStatuses": "Everyone",
+        "eventOption": "{title} · {date}"
+      },
+      "statusFilter": {
+        "waiting": "Waiting (details or agreement)",
+        "incomplete": "Details not finished",
+        "awaiting_agreement": "Waiting on agreement",
+        "confirmed": "Confirmed",
+        "removed_at_cutoff": "Removed at cutoff",
+        "cancelled": "Cancelled",
+        "checked_in": "Checked in",
+        "no_show": "No-show"
+      },
+      "status": {
+        "incomplete": "Details not finished",
+        "awaiting_agreement": "Waiting on agreement",
+        "confirmed": "Confirmed",
+        "removed_at_cutoff": "Removed at cutoff",
+        "cancelled": "Cancelled",
+        "checked_in": "Checked in",
+        "no_show": "No-show"
+      },
+      "agreement": {
+        "on_file": "On file",
+        "pending": "Sent",
+        "declined": "Declined",
+        "none": "Not signed"
+      },
+      "noEvents": "No events to show yet. Published events appear here.",
+      "summary": "{count, plural, one {# person} other {# people}} · sign-up closes {cutoff}",
+      "summaryClosed": "{count, plural, one {# person} other {# people}} · sign-up closed {cutoff}",
+      "caption": "Volunteers for {event}",
+      "empty": "Nobody matches these filters.",
+      "columns": {
+        "name": "Name",
+        "party": "Group",
+        "shifts": "Shifts",
+        "status": "Status",
+        "agreement": "Agreement",
+        "contact": "Contact",
+        "actions": "Actions"
+      },
+      "minor": "Minor",
+      "registrant": "Signed up the group",
+      "partyOf": "With {name}",
+      "rsvp": "Eventbrite RSVP, not finished",
+      "exception": "Exception: {reason}",
+      "noShift": "No shift yet",
+      "guardianContact": "Guardian",
+      "intakeLink": "{count, plural, =0 {Eventbrite review queue} one {Eventbrite review queue (# open)} other {Eventbrite review queue (# open)}}",
+      "resend": {
+        "button": "Resend",
+        "sent": "Reminder sent to {name}."
+      },
+      "cancel": {
+        "button": "Cancel",
+        "title": "Cancel {name}'s sign-up?",
+        "text": "Their place goes back to others and the person who signed up the group gets an email. Minors who needed them as their adult are cancelled too. Nothing changes on Eventbrite.",
+        "reason": "Reason (optional)",
+        "keep": "Keep sign-up",
+        "confirm": "Cancel {name}",
+        "done": "{name} was cancelled.",
+        "doneCascade": "{name} was cancelled, and so were {others}, who needed them as their adult."
+      },
+      "restore": {
+        "button": "Restore",
+        "title": "Restore {name}?",
+        "text": "An exception to the sign-up deadline. They go back to confirmed. Your reason is saved on their sign-up and in the audit log.",
+        "reason": "Reason",
+        "reasonHint": "For example: signed the paper agreement on site.",
+        "keep": "Don't restore",
+        "confirm": "Restore {name}",
+        "done": "{name} is confirmed again."
+      },
+      "errors": {
+        "denied": "You don't have access to do that.",
+        "invalid": "Something in the request wasn't right. Reload the page and try again.",
+        "failed": "That didn't work. Try again in a moment.",
+        "not_found": "That sign-up no longer exists.",
+        "not_allowed": "Their status changed in the meantime. Reload the page.",
+        "reason_required": "Give a reason of at least a few words.",
+        "shift_full": "One of their shifts has filled up since, so they can't be restored.",
+        "review_closed": "Someone already resolved this.",
+        "already_registered": "Both are signed up for the same event. Cancel one sign-up first, then merge.",
+        "not_a_candidate": "That person isn't one of the possible matches.",
+        "not_waiting": "They aren't waiting on anything, so there's nothing to resend.",
+        "closed": "Sign-up has closed for this event.",
+        "no_recipient": "There's no email address to send it to."
+      },
+      "intake": {
+        "title": "Eventbrite review queue",
+        "lead": "People from Eventbrite RSVPs who might already be on file, and orders cancelled on Eventbrite.",
+        "back": "All volunteers",
+        "reviewsTitle": "Possible matches",
+        "reviewsLead": "These RSVPs used an email we already have, with a different name. Nothing was merged automatically.",
+        "reviewsEmpty": "No matches to review.",
+        "imported": "From the RSVP",
+        "onFile": "Already on file",
+        "order": "Order {order} · {event}",
+        "upcoming": "{count, plural, =0 {No upcoming sign-ups} one {# upcoming sign-up} other {# upcoming sign-ups}}",
+        "merge": "Same person as {name}",
+        "separate": "Different people",
+        "merged": "Merged.",
+        "keptSeparate": "Kept as different people.",
+        "cancelledTitle": "Cancelled on Eventbrite",
+        "cancelledLead": "Cancelling on Eventbrite never cancels here. Check each group on the roster, then mark it handled.",
+        "cancelledEmpty": "No cancelled orders waiting.",
+        "cancelledRow": "Order {order} · {event} · {tickets, plural, one {# ticket} other {# tickets}}",
+        "cancelledWho": "{name}: {count, plural, =0 {nobody still signed up} one {# person still signed up} other {# people still signed up}}",
+        "handled": "Mark handled",
+        "handledDone": "Marked handled."
       }
     }
   },

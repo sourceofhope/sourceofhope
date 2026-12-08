@@ -6,6 +6,7 @@ import { requireStaffPage } from "@/lib/auth/guard";
 const ICONS: Record<PortalSectionKey, PortalNavItem["icon"]> = {
   overview: "home",
   events: "calendar",
+  volunteers: "hand",
   links: "link",
   people: "users",
   audit: "log",

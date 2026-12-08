@@ -165,14 +165,14 @@ isOneToOne: false
                   ]
                 },"eventbrite_orders": {
                   Row: {
-                    "cancelled_at": string | null,"created_at": string,"event_id": string,"note": string | null,"order_id": string,"outcome": string,"party_id": string | null,"ticket_count": number,"updated_at": string
+                    "cancelled_at": string | null,"created_at": string,"event_id": string,"handled_at": string | null,"handled_by": string | null,"note": string | null,"order_id": string,"outcome": string,"party_id": string | null,"ticket_count": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancelled_at"?: string | null,"created_at"?: string,"event_id": string,"note"?: string | null,"order_id": string,"outcome": string,"party_id"?: string | null,"ticket_count": number,"updated_at"?: string
+                    "cancelled_at"?: string | null,"created_at"?: string,"event_id": string,"handled_at"?: string | null,"handled_by"?: string | null,"note"?: string | null,"order_id": string,"outcome": string,"party_id"?: string | null,"ticket_count": number,"updated_at"?: string
                   }
                   Update: {
-                    "cancelled_at"?: string | null,"created_at"?: string,"event_id"?: string,"note"?: string | null,"order_id"?: string,"outcome"?: string,"party_id"?: string | null,"ticket_count"?: number,"updated_at"?: string
+                    "cancelled_at"?: string | null,"created_at"?: string,"event_id"?: string,"handled_at"?: string | null,"handled_by"?: string | null,"note"?: string | null,"order_id"?: string,"outcome"?: string,"party_id"?: string | null,"ticket_count"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -180,6 +180,12 @@ isOneToOne: false
       columns: ["event_id"]
 isOneToOne: false
       referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "eventbrite_orders_handled_by_fkey"
+      columns: ["handled_by"]
+isOneToOne: false
+      referencedRelation: "staff_users"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "eventbrite_orders_party_id_fkey"
@@ -624,6 +630,9 @@ isOneToOne: false
                            },
 "intake_match_person":
 { Args: { "p_email": string,"p_first": string,"p_last": string,"p_locale": string }; Returns: Record<string, unknown>
+                           },
+"merge_intake_person":
+{ Args: { "p_into": string,"p_review": string,"p_staff": string }; Returns: Json
                            },
 "rate_limit_hit":
 { Args: { "p_key": string,"p_window_seconds": number,"p_window_start": string }; Returns: number

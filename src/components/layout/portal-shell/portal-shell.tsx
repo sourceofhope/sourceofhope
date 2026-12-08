@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   CalendarDaysIcon,
+  HandRaisedIcon,
   ClipboardDocumentListIcon,
   HomeIcon,
   LinkIcon,
@@ -20,6 +21,7 @@ import { usePathname } from "@/i18n/navigation";
 const ICONS = {
   home: HomeIcon,
   calendar: CalendarDaysIcon,
+  hand: HandRaisedIcon,
   link: LinkIcon,
   users: UsersIcon,
   log: ClipboardDocumentListIcon,

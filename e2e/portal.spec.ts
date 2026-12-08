@@ -13,6 +13,7 @@ test.beforeEach(({}, testInfo) => {
 });
 
 const nav = (page: import("@playwright/test").Page) => page.getByRole("navigation", { name: "Staff Portal" });
+const toastSaying = (page: import("@playwright/test").Page, text: string) => page.locator('[data-slot="toast"]').filter({ hasText: text });
 
 test.describe("shell and overview (5.1)", () => {
   test("a new staff member sees only the Overview and two-step sign-in; no WCAG A/AA violations", async ({ page }) => {
@@ -190,5 +191,148 @@ test.describe("links, QR codes and integrations (5.5, 5.6)", () => {
     const text = await page.locator("main").innerText();
     expect(text).not.toMatch(/sk_(test|live)_|whsec_|eyJhbGci/);
     expect(await axeViolations(page)).toEqual([]);
+  });
+});
+
+test.describe("volunteers & agreements (6.6)", () => {
+  // The seeded "Food packing night" (supabase/seed.sql).
+  const EVENT = "00000000-0000-4000-8000-000000000002";
+  const SHIFT = "00000000-0000-4000-8000-000000000021";
+
+  /**
+   * A party on the seeded event, on a shift of its own copied from the first
+   * seeded shift, so repeated runs never fill a shared one. Every name carries
+   * a tag so tests never collide.
+   */
+  async function seedParty(members: { first: string; status: string; email?: string }[]) {
+    const db = adminDb();
+    const tag = Math.random().toString(36).slice(2, 8);
+    const { data: people, error } = await db
+      .from("people")
+      .insert(members.map((m) => ({ first_name: m.first, last_name: `Test-${tag}`, email: m.email ?? `${m.first.toLowerCase()}-${tag}@example.org` })))
+      .select("id, first_name");
+    if (error || !people) throw new Error(`people: ${error?.message}`);
+    const { data: party, error: partyError } = await db.from("volunteer_parties").insert({ event_id: EVENT, registrant_person_id: people[0].id }).select("id").single();
+    if (partyError || !party) throw new Error(`party: ${partyError?.message}`);
+    const { data: regs, error: regError } = await db
+      .from("volunteer_registrations")
+      .insert(people.map((p, i) => ({ party_id: party.id, event_id: EVENT, person_id: p.id, status: members[i].status })))
+      .select("id, person_id");
+    if (regError || !regs) throw new Error(`registrations: ${regError?.message}`);
+    const { data: first } = await db.from("event_shifts").select("starts_at, ends_at").eq("id", SHIFT).single();
+    const { data: shift, error: shiftError } = await db
+      .from("event_shifts")
+      .insert({ event_id: EVENT, label: `Shift ${tag}`, starts_at: first!.starts_at, ends_at: first!.ends_at, capacity: 10 })
+      .select("id")
+      .single();
+    if (shiftError || !shift) throw new Error(`shift: ${shiftError?.message}`);
+    await db.from("registration_shifts").insert(regs.map((r) => ({ registration_id: r.id, shift_id: shift.id, event_id: EVENT })));
+    const name = (i: number) => `${members[i].first} Test-${tag}`;
+    const reg = (i: number) => regs.find((r) => r.person_id === people[i].id)!.id;
+    return { tag, name, reg, personId: (i: number) => people[i].id };
+  }
+
+  // A row's name starts with the person's; "With <registrant>" appears in other rows too.
+  const rowName = (name: string) => new RegExp(`^${name}`);
+
+  const roster = (page: import("@playwright/test").Page) => page.goto(`/staff/volunteers?event=${EVENT}`);
+
+  test("the roster shows names only, until the contact toggle adds email and phone; no WCAG A/AA violations", async ({ page }) => {
+    const party = await seedParty([{ first: "Ava", status: "confirmed", email: "ava-contact@example.org" }]);
+    await signInAs(page, { permissions: ["volunteers.manage"] });
+    await expect(nav(page).getByRole("link")).toHaveText(["Overview", "Volunteers", "Two-step sign-in"]);
+    await roster(page);
+    await expect(page.getByRole("heading", { level: 1, name: "Volunteers" })).toBeVisible();
+    await expect(page.getByRole("row", { name: rowName(party.name(0)) })).toContainText("Confirmed");
+    await expect(page.getByRole("columnheader", { name: "Contact" })).toHaveCount(0);
+    await expect(page.getByText("ava-contact@example.org")).toHaveCount(0);
+    expect(await axeViolations(page)).toEqual([]);
+
+    await page.context().clearCookies();
+    await signInAs(page, { permissions: ["volunteers.manage", "volunteers.contact"] });
+    await roster(page);
+    await expect(page.getByRole("columnheader", { name: "Contact" })).toBeVisible();
+    await expect(page.getByRole("row", { name: rowName(party.name(0)) })).toContainText("ava-contact@example.org");
+  });
+
+  test("other toggles can't open it, and restore needs agreements.manage", async ({ page }) => {
+    const party = await seedParty([{ first: "Bo", status: "removed_at_cutoff" }]);
+    await signInAs(page, { permissions: ["events.manage"] });
+    await page.goto("/staff/volunteers");
+    await expect(page).toHaveURL(/\/staff\?denied=1$/);
+
+    await page.context().clearCookies();
+    await signInAs(page, { permissions: ["volunteers.manage"] });
+    await roster(page);
+    const row = page.getByRole("row", { name: rowName(party.name(0)) });
+    await expect(row).toContainText("Removed at cutoff");
+    await expect(row.getByRole("button", { name: "Restore" })).toHaveCount(0);
+  });
+
+  test("a cutoff exception needs a reason, confirms the person and is audited; cancelling asks first and is audited", async ({ page }) => {
+    const party = await seedParty([
+      { first: "Cy", status: "confirmed" },
+      { first: "Di", status: "removed_at_cutoff" },
+    ]);
+    const staff = await signInAs(page, { permissions: ["volunteers.manage", "agreements.manage"] });
+    await roster(page);
+
+    // Restore Di, with a reason.
+    await page.getByRole("row", { name: rowName(party.name(1)) }).getByRole("button", { name: "Restore" }).click();
+    const restore = page.getByRole("dialog", { name: `Restore ${party.name(1)}?` });
+    await restore.getByRole("button", { name: `Restore ${party.name(1)}` }).click();
+    await expect(restore.getByText("Give a reason of at least a few words.")).toBeVisible();
+    await restore.getByLabel("Reason").fill("Signed the paper agreement on site");
+    await restore.getByRole("button", { name: `Restore ${party.name(1)}` }).click();
+    await expect(toastSaying(page, `${party.name(1)} is confirmed again.`)).toBeVisible();
+    await expect(restore).toBeHidden();
+    const db = adminDb();
+    const { data: di } = await db.from("volunteer_registrations").select("status, exception_reason").eq("id", party.reg(1)).single();
+    expect(di).toEqual({ status: "confirmed", exception_reason: "Signed the paper agreement on site" });
+    const { data: history } = await db.from("registration_status_history").select("from_status, to_status, actor_kind, actor_staff_id, reason").eq("registration_id", party.reg(1));
+    expect(history).toContainEqual({ from_status: "removed_at_cutoff", to_status: "confirmed", actor_kind: "staff", actor_staff_id: staff.id, reason: "Signed the paper agreement on site" });
+    const { data: exception } = await db.from("audit_log").select("action, before, after").eq("target_id", party.reg(1)).eq("action", "registration.exception").single();
+    expect(exception?.before).toMatchObject({ status: "removed_at_cutoff" });
+
+    // Cancel Cy: the dialog names them; keeping changes nothing.
+    await page.getByRole("row", { name: rowName(party.name(0)) }).getByRole("button", { name: "Cancel" }).click();
+    const cancel = page.getByRole("dialog", { name: `Cancel ${party.name(0)}'s sign-up?` });
+    await cancel.getByRole("button", { name: "Keep sign-up" }).click();
+    await expect(cancel).toBeHidden();
+    await page.getByRole("row", { name: rowName(party.name(0)) }).getByRole("button", { name: "Cancel" }).click();
+    await cancel.getByRole("button", { name: `Cancel ${party.name(0)}` }).click();
+    await expect(toastSaying(page, `${party.name(0)} was cancelled.`)).toBeVisible();
+    const { data: cy } = await db.from("volunteer_registrations").select("status").eq("id", party.reg(0)).single();
+    expect(cy?.status).toBe("cancelled");
+    const { count } = await db.from("audit_log").select("id", { count: "exact", head: true }).eq("target_id", party.reg(0)).eq("action", "registration.cancel").eq("actor_staff_id", staff.id);
+    expect(count).toBe(1);
+  });
+
+  test("the intake queue merges an RSVP into the person on file, audited", async ({ page }) => {
+    const db = adminDb();
+    const tag = Math.random().toString(36).slice(2, 8);
+    const email = `shared-${tag}@example.org`;
+    const { data: onFile } = await db.from("people").insert({ first_name: "Rosa", last_name: `Diaz-${tag}`, email }).select("id").single();
+    const party = await seedParty([{ first: "Rosie", status: "incomplete", email }]);
+    const { data: review } = await db
+      .from("intake_review")
+      .insert({ source: "eventbrite_intake", external_ref: `9${tag.length}${Date.now() % 100000}`, candidate_person_ids: [onFile!.id], event_id: EVENT, person_id: party.personId(0) })
+      .select("id")
+      .single();
+
+    await signInAs(page, { permissions: ["volunteers.manage"] });
+    await page.goto("/staff/volunteers");
+    await page.getByRole("link", { name: /Eventbrite review queue/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Eventbrite review queue" })).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+    await page.getByRole("button", { name: `Same person as Rosa Diaz-${tag}` }).click();
+    await expect(toastSaying(page, "Merged.")).toBeVisible();
+
+    const { data: reg } = await db.from("volunteer_registrations").select("person_id").eq("id", party.reg(0)).single();
+    expect(reg?.person_id).toBe(onFile!.id);
+    const { count: left } = await db.from("people").select("id", { count: "exact", head: true }).eq("id", party.personId(0));
+    expect(left).toBe(0);
+    const { data: entry } = await db.from("audit_log").select("action").eq("target_id", review!.id).single();
+    expect(entry?.action).toBe("intake.merge");
   });
 });
