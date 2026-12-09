@@ -197,17 +197,23 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "accompany_under_age": number,"address": string | null,"created_at": string,"created_by": string | null,"cutoff_offset": string,"ends_at": string,"hero_image_asset": Json | null,"id": string,"languages": (string)[],"min_age": number | null,"need_categories": (string)[],"open_to_public": boolean,"ownership": string,"partner_name": string | null,"partner_signup_url": string | null,"program_key": string | null,"published_at": string | null,"required_agreements": (string)[],"slug": string,"starts_at": string,"status": string,"timezone": string,"updated_at": string,"venue_name": string | null
+                    "accompany_under_age": number,"address": string | null,"closed_out_at": string | null,"closed_out_by": string | null,"created_at": string,"created_by": string | null,"cutoff_offset": string,"ends_at": string,"hero_image_asset": Json | null,"id": string,"languages": (string)[],"min_age": number | null,"need_categories": (string)[],"open_to_public": boolean,"ownership": string,"partner_name": string | null,"partner_signup_url": string | null,"program_key": string | null,"published_at": string | null,"required_agreements": (string)[],"slug": string,"starts_at": string,"status": string,"timezone": string,"updated_at": string,"venue_name": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "accompany_under_age"?: number,"address"?: string | null,"created_at"?: string,"created_by"?: string | null,"cutoff_offset"?: string,"ends_at": string,"hero_image_asset"?: Json | null,"id"?: string,"languages"?: (string)[],"min_age"?: number | null,"need_categories"?: (string)[],"open_to_public"?: boolean,"ownership"?: string,"partner_name"?: string | null,"partner_signup_url"?: string | null,"program_key"?: string | null,"published_at"?: string | null,"required_agreements"?: (string)[],"slug": string,"starts_at": string,"status"?: string,"timezone"?: string,"updated_at"?: string,"venue_name"?: string | null
+                    "accompany_under_age"?: number,"address"?: string | null,"closed_out_at"?: string | null,"closed_out_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"cutoff_offset"?: string,"ends_at": string,"hero_image_asset"?: Json | null,"id"?: string,"languages"?: (string)[],"min_age"?: number | null,"need_categories"?: (string)[],"open_to_public"?: boolean,"ownership"?: string,"partner_name"?: string | null,"partner_signup_url"?: string | null,"program_key"?: string | null,"published_at"?: string | null,"required_agreements"?: (string)[],"slug": string,"starts_at": string,"status"?: string,"timezone"?: string,"updated_at"?: string,"venue_name"?: string | null
                   }
                   Update: {
-                    "accompany_under_age"?: number,"address"?: string | null,"created_at"?: string,"created_by"?: string | null,"cutoff_offset"?: string,"ends_at"?: string,"hero_image_asset"?: Json | null,"id"?: string,"languages"?: (string)[],"min_age"?: number | null,"need_categories"?: (string)[],"open_to_public"?: boolean,"ownership"?: string,"partner_name"?: string | null,"partner_signup_url"?: string | null,"program_key"?: string | null,"published_at"?: string | null,"required_agreements"?: (string)[],"slug"?: string,"starts_at"?: string,"status"?: string,"timezone"?: string,"updated_at"?: string,"venue_name"?: string | null
+                    "accompany_under_age"?: number,"address"?: string | null,"closed_out_at"?: string | null,"closed_out_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"cutoff_offset"?: string,"ends_at"?: string,"hero_image_asset"?: Json | null,"id"?: string,"languages"?: (string)[],"min_age"?: number | null,"need_categories"?: (string)[],"open_to_public"?: boolean,"ownership"?: string,"partner_name"?: string | null,"partner_signup_url"?: string | null,"program_key"?: string | null,"published_at"?: string | null,"required_agreements"?: (string)[],"slug"?: string,"starts_at"?: string,"status"?: string,"timezone"?: string,"updated_at"?: string,"venue_name"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "events_closed_out_by_fkey"
+      columns: ["closed_out_by"]
+isOneToOne: false
+      referencedRelation: "staff_users"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "events_created_by_fkey"
       columns: ["created_by"]
 isOneToOne: false
@@ -441,6 +447,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"roster_exports": {
+                  Row: {
+                    "byte_size": number,"created_at": string,"created_by": string | null,"event_id": string,"expires_at": string,"fields": (string)[],"file_name": string,"id": string,"kind": string,"storage_path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "byte_size": number,"created_at"?: string,"created_by"?: string | null,"event_id": string,"expires_at"?: string,"fields"?: (string)[],"file_name": string,"id"?: string,"kind": string,"storage_path": string
+                  }
+                  Update: {
+                    "byte_size"?: number,"created_at"?: string,"created_by"?: string | null,"event_id"?: string,"expires_at"?: string,"fields"?: (string)[],"file_name"?: string,"id"?: string,"kind"?: string,"storage_path"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "roster_exports_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "staff_users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "roster_exports_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"staff_permissions": {
                   Row: {
                     "created_at": string,"granted_at": string,"granted_by": string | null,"id": string,"permission_key": string,"staff_id": string,"updated_at": string
@@ -622,6 +654,12 @@ isOneToOne: false
             "change_registration_shifts":
 { Args: { "p_registration": string,"p_shift_ids": (string)[] }; Returns: undefined
                            },
+"check_in_registration":
+{ Args: { "p_registration": string,"p_staff": string }; Returns: Json
+                           },
+"close_out_event":
+{ Args: { "p_event": string,"p_staff": string }; Returns: Json
+                           },
 "create_volunteer_party":
 { Args: { "p": Json }; Returns: Json
                            },
@@ -644,6 +682,9 @@ isOneToOne: false
 { Args: { "p_event_ids": (string)[] }; Returns: {
               "shift_id": string,"taken": number
             }[]
+                           },
+"undo_check_in":
+{ Args: { "p_registration": string,"p_staff": string }; Returns: Json
                            },
 "webhook_claim":
 { Args: { "p_external_event_id": string,"p_provider": string,"p_type": string }; Returns: {
