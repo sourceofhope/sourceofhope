@@ -86,12 +86,7 @@ export default async function HomePage() {
         </ul>
       </Section>
 
-      <Section title={t("involved.title")} lead={t("involved.lead")} tone="muted">
-        <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
-          <Image src="/v2/core/TSOH-Service.webp" alt="" width={6000} height={4000} radius="lg" sizes="(min-width: 1024px) 50vw, 100vw" className="h-auto w-full" />
-          <GetInvolved />
-        </div>
-      </Section>
+      <GetInvolved />
 
       {stories[0] ? (
         <Section title={t("story")} action={<TextLink href="/media">{t("storyMore")}</TextLink>}>

@@ -48,7 +48,6 @@ test.describe("sign-up in the Hub (6.1)", () => {
     await you.getByRole("textbox", { name: "Last name" }).fill(`Lead${tag}`);
     await you.getByRole("textbox", { name: "Email" }).fill(`rosa-${tag}@example.org`);
     await you.getByRole("textbox", { name: "Phone" }).fill("(469) 555-0101");
-    await hub(page).getByRole("radio", { name: "Me and others" }).check();
     await hub(page).getByRole("button", { name: "Add a person" }).click();
     const mia = hub(page).getByRole("group", { name: "Person 1" });
     await mia.getByRole("textbox", { name: "First name" }).fill("Mia");
@@ -79,6 +78,39 @@ test.describe("sign-up in the Hub (6.1)", () => {
     // Completion replaced the steps: Back leaves the Hub.
     await page.goBack();
     await expect(hub(page)).toBeHidden();
+  });
+
+  test("each step is checked before the next: a group bigger than a shift's room stops at Who's coming", async ({ page }) => {
+    const tag = unique();
+    // The browser's checks are under test: it's told First shift has one place left.
+    await page.route("**/api/hub/event/food-packing-night*", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { event: { shifts: { label: string; spotsLeft: number }[] } };
+      for (const shift of body.event.shifts) if (shift.label === "First shift") shift.spotsLeft = 1;
+      await route.fulfill({ response, json: body });
+    });
+    await page.goto(`/events?action=volunteer&event=food-packing-night&step=shift`);
+    await hub(page).getByRole("checkbox", { name: /First shift/ }).check();
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+    await expect(title(page)).toHaveText("Who's coming?");
+    // Nothing tried here yet: no errors carried over from the shift step.
+    await expect(hub(page).getByText("Fill this in.")).toHaveCount(0);
+    const you = hub(page).getByRole("group", { name: "You" });
+    await you.getByRole("textbox", { name: "First name" }).fill("Sam");
+    await you.getByRole("textbox", { name: "Last name" }).fill(`Small${tag}`);
+    await you.getByRole("textbox", { name: "Email" }).fill(`sam-${tag}@example.org`);
+    await you.getByRole("textbox", { name: "Phone" }).fill("(469) 555-0102");
+    await hub(page).getByRole("button", { name: "Add a person" }).click();
+    const other = hub(page).getByRole("group", { name: "Person 1" });
+    await other.getByRole("textbox", { name: "First name" }).fill("Lee");
+    await other.getByRole("textbox", { name: "Last name" }).fill(`Small${tag}`);
+    await other.getByRole("textbox", { name: "Email" }).fill(`lee-${tag}@example.org`);
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+    await expect(hub(page).getByText("First shift has room for 1 more person.", { exact: false })).toBeVisible();
+    await expect(title(page)).toHaveText("Who's coming?");
+    // A deep link to Review can't skip the check either.
+    await page.goto(`/events?action=volunteer&event=food-packing-night&step=review`);
+    await expect(title(page)).toHaveText("Who's coming?");
   });
 
   test("a shift is never oversold, however many sign up at once", async ({ request }) => {

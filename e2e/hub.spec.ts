@@ -116,10 +116,13 @@ test.describe("event details", () => {
     await expect(hub(page).getByRole("button", { name: "Volunteer at this event" })).toHaveCount(0);
   });
 
-  test("a guest-only event has no toggle; Add to calendar is an .ics download", async ({ page, request }) => {
+  test("a guest-only event has no toggle and sits under Get Help; Add to calendar is an .ics download", async ({ page, request }) => {
     await page.goto("/events?event=community-food-distribution");
     await expect(title(page)).toHaveText("Community food distribution");
-    await expect(hub(page).getByRole("tablist")).toHaveCount(0);
+    // Event details open in the full Hub, under the door that fits (design review 2026-12-09).
+    await expect(hub(page).getByRole("tablist")).toHaveCount(1);
+    await expect(hub(page).getByRole("tab", { name: "Get Help" })).toHaveAttribute("aria-selected", "true");
+    await expect(hub(page).getByRole("tab", { name: "For guests" })).toHaveCount(0);
     const ics = await request.get("/api/hub/event/community-food-distribution/ics");
     expect(ics.headers()["content-type"]).toContain("text/calendar");
     expect(await ics.text()).toContain("SUMMARY:Community food distribution");

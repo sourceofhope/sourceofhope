@@ -5,6 +5,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { ToastRegion } from "@/components/ui/toast";
 import { GTM_ID, MarketingTags } from "@/features/analytics/marketing-tags";
+import { HubBoot } from "@/features/hub/hub-boot";
 import { ActionHub } from "@/features/hub/action-hub";
 import { routing } from "@/i18n/routing";
 import { fontVariables } from "../fonts";
@@ -69,7 +70,8 @@ export default async function LocaleRootLayout({ children }: { children: React.R
   const locale = await getLocale();
 
   return (
-    <html lang={locale} className={`${fontVariables} bg-surface-inverse`}>
+    // The Hub boot script may mark <html> before hydration (hub-boot.tsx).
+    <html lang={locale} className={`${fontVariables} bg-surface-inverse`} suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#0b1026" />
         <script
@@ -79,6 +81,7 @@ export default async function LocaleRootLayout({ children }: { children: React.R
         />
       </head>
       <body className="bg-surface font-sans text-ink antialiased">
+        <HubBoot />
         <noscript>
           <iframe
             src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}

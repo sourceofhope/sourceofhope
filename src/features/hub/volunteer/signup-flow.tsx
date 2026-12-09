@@ -9,7 +9,6 @@ import { Button, IconButton, buttonStyles } from "@/components/ui/button";
 import { Checkbox, Field, Input } from "@/components/ui/field";
 import { Heading } from "@/components/ui/heading";
 import { TextLink } from "@/components/ui/link";
-import { RadioCards } from "@/components/ui/radio-cards";
 import { Select } from "@/components/ui/select";
 import { formatEventDate, formatTime, formatTimeRange } from "@/i18n/format";
 import type { AppLocale } from "@/i18n/locales";
@@ -41,7 +40,8 @@ type MemberDraft = {
 /** Set when finishing an Eventbrite RSVP (slice 6.5): which form entry is which imported person. */
 type IntakeDraft = { registrationIds: Record<string, string> };
 
-type Draft = { shiftIds: string[]; group: boolean; members: MemberDraft[]; result: Extract<SignupResult, { ok: true }> | null; intake?: IntakeDraft | null };
+/** `group` is from drafts saved before 2026-12-09; everyone listed now comes. */
+type Draft = { shiftIds: string[]; group?: boolean; members: MemberDraft[]; result: Extract<SignupResult, { ok: true }> | null; intake?: IntakeDraft | null };
 
 const blankMember = (key: string, isRegistrant: boolean, shiftIds: string[]): MemberDraft => ({
   key,
@@ -83,14 +83,24 @@ function missingFields(m: MemberDraft): string[] {
   return missing;
 }
 
+/** A shift the party wants more places on than it has left (the server says shift_full at the end otherwise). */
+type SpotsIssue = { code: "not_enough_spots"; shiftId: string; spots: number };
+
+function spotsIssues(members: MemberDraft[], shifts: HubEvent["shifts"]): SpotsIssue[] {
+  return shifts.flatMap((shift) => {
+    const wanted = members.filter((m) => m.shiftIds.includes(shift.id)).length;
+    return wanted > shift.spotsLeft ? [{ code: "not_enough_spots" as const, shiftId: shift.id, spots: Math.max(shift.spotsLeft, 0) }] : [];
+  });
+}
+
 function useIssueText() {
   const t = useTranslations("Hub.volunteer.issues");
-  return (issue: PartyIssue | SignupIssue, members: MemberDraft[], shifts: HubEvent["shifts"]) => {
+  return (issue: PartyIssue | SignupIssue | SpotsIssue, members: MemberDraft[], shifts: HubEvent["shifts"]) => {
     const key = "key" in issue ? issue.key : "keys" in issue ? (issue as { keys: string[] }).keys[1] : undefined;
     const member = members.find((m) => m.key === key);
     const name = member ? (member.isRegistrant ? t("you") : `${member.firstName} ${member.lastName}`.trim()) : "";
     const shift = "shiftId" in issue && issue.shiftId ? shifts.find((s) => s.id === issue.shiftId)?.label : undefined;
-    const values = { name, minAge: "minAge" in issue ? (issue.minAge ?? 0) : 0, underAge: "underAge" in issue ? (issue.underAge ?? 0) : 0, max: PARTY_MAX, shift: shift ?? "" };
+    const values = { name, minAge: "minAge" in issue ? (issue.minAge ?? 0) : 0, underAge: "underAge" in issue ? (issue.underAge ?? 0) : 0, max: PARTY_MAX, shift: shift ?? "", spots: "spots" in issue ? issue.spots : 0 };
     return t.has(issue.code as "needs_shift") ? t(issue.code as "needs_shift", values) : t("generic");
   };
 }
@@ -106,7 +116,7 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
   const hub = useHub();
   const locale = useLocale() as AppLocale;
   const issueText = useIssueText();
-  const { draft, update, clear } = useHubDraft<Draft>(`volunteer:${event.slug}`, { shiftIds: [], group: false, members: [], result: null, intake: null });
+  const { draft, update, clear } = useHubDraft<Draft>(`volunteer:${event.slug}`, { shiftIds: [], members: [], result: null, intake: null });
   const [submitting, setSubmitting] = useState(false);
   const [serverIssues, setServerIssues] = useState<SignupIssue[] | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -118,17 +128,29 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
   const members = useMemo(() => (draft.members.length ? draft.members : [blankMember("me", true, draft.shiftIds)]), [draft.members, draft.shiftIds]);
   const partyEvent = { startsAt: new Date(event.startsAt), timezone: event.timezone, minAge: event.minAge, accompanyUnderAge: event.accompanyUnderAge };
   const fieldsMissing = members.some((m) => missingFields(m).length > 0);
-  const issues = fieldsMissing ? [] : validateParty(toParty(members), partyEvent);
+  const issues = [...(fieldsMissing ? [] : validateParty(toParty(members), partyEvent)), ...spotsIssues(members, event.shifts)];
+  // Each step is checked before the next opens (design review 2026-12-09): a
+  // shift that has filled since it was chosen sends them back to choose again.
+  const fullChosen = event.shifts.filter((s) => draft.shiftIds.includes(s.id) && s.spotsLeft <= 0);
+  const shiftReady = draft.shiftIds.length > 0 && fullChosen.length === 0;
+  const peopleReady = !fieldsMissing && issues.length === 0;
 
   // Normalization (spec §9.3): a later step without what it needs opens the first incomplete one.
   const wanted = step === "event" ? "shift" : step;
   const normalized: VolunteerStep =
-    wanted === "done" && !draft.result ? "review" : wanted !== "shift" && wanted !== "done" && !draft.shiftIds.length ? "shift" : wanted === "review" && (fieldsMissing || issues.length) ? "people" : wanted;
+    wanted === "done" && !draft.result ? "review" : wanted !== "shift" && wanted !== "done" && !shiftReady ? "shift" : wanted === "review" && !peopleReady ? "people" : wanted;
   useEffect(() => {
     if (normalized !== step && ["shift", "people", "review", "done"].includes(normalized)) hub.replace({ ...base, step: normalized });
     // `base` is rebuilt each render from the slug.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [normalized, step, hub, event.slug]);
+
+  // Errors show once someone tries to continue from this step, not from the one before.
+  const [triedOn, setTriedOn] = useState(normalized);
+  if (triedOn !== normalized) {
+    setTriedOn(normalized);
+    setTriedNext(false);
+  }
 
   const setMember = (key: string, patch: Partial<MemberDraft>) => update({ members: members.map((m) => (m.key === key ? { ...m, ...patch } : m)) });
 
@@ -193,7 +215,7 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
             type="button"
             onClick={() => {
               setTriedNext(true);
-              if (draft.shiftIds.length) hub.push({ ...base, step: "people" });
+              if (shiftReady) hub.push({ ...base, step: "people" });
             }}
           >
             {t("continue")}
@@ -206,12 +228,14 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
           <legend className="mb-2 font-semibold text-ink">{t("shiftLabel")}</legend>
           {event.shifts.map((shift) => {
             const full = shift.spotsLeft <= 0;
+            const checked = draft.shiftIds.includes(shift.id);
             return (
               <div key={shift.id} className="flex items-start justify-between gap-3 rounded-md border border-line px-4 py-2">
                 <Checkbox
                   label={`${shift.label} · ${formatTimeRange(new Date(shift.startsAt), new Date(shift.endsAt), locale)}`}
-                  checked={draft.shiftIds.includes(shift.id)}
-                  disabled={full}
+                  checked={checked}
+                  // A chosen shift that has since filled stays tickable, so it can be unticked.
+                  disabled={full && !checked}
                   onCheckedChange={(checked) => {
                     const shiftIds = checked ? [...draft.shiftIds, shift.id] : draft.shiftIds.filter((id) => id !== shift.id);
                     update({ shiftIds, members: draft.members.map((m) => ({ ...m, shiftIds: m.shiftIds.filter((id) => shiftIds.includes(id)).length ? m.shiftIds.filter((id) => shiftIds.includes(id)) : shiftIds })) });
@@ -229,6 +253,7 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
             </p>
           </Alert>
         ) : null}
+        {fullChosen.length ? <Alert tone="danger">{fullChosen.map((shift) => t("issues.shift_full", { shift: shift.label })).join(" ")}</Alert> : null}
         {triedNext && !draft.shiftIds.length ? <Alert tone="danger">{t("chooseShift")}</Alert> : null}
       </HubStep>
     );
@@ -243,8 +268,14 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
       const problems = triedNext ? missingFields(m) : [];
       const label = m.isRegistrant ? t("people.you") : t("people.person", { n: index });
       return (
-        <fieldset key={m.key} className="m-0 flex flex-col gap-3 rounded-md border border-line p-4">
-          <legend className="px-1 font-semibold text-ink">{label}</legend>
+        <fieldset key={m.key} className="m-0 flex animate-tab-in flex-col gap-3 rounded-md border border-line p-4 motion-reduce:animate-none">
+          <legend className="sr-only">{label}</legend>
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <p aria-hidden="true" className="m-0 font-semibold text-ink">
+              {label}
+            </p>
+            {!m.isRegistrant ? <IconButton label={t("people.remove", { name: m.firstName || label })} icon={<TrashIcon aria-hidden="true" />} onClick={() => update({ members: members.filter((x) => x.key !== m.key) })} /> : null}
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t("people.firstName")} error={problems.includes("firstName") ? t("people.required") : undefined}>
               <Input id={id("first")} autoComplete={m.isRegistrant ? "given-name" : "off"} value={m.firstName} onChange={(ev) => setMember(m.key, { firstName: ev.currentTarget.value })} />
@@ -299,11 +330,6 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
             </fieldset>
           ) : null}
           <Checkbox label={t("people.photo")} description={m.age === "minor" ? t("people.photoMinor") : undefined} checked={m.photoConsent} onCheckedChange={(checked) => setMember(m.key, { photoConsent: checked === true })} />
-          {!m.isRegistrant ? (
-            <div>
-              <IconButton label={t("people.remove", { name: m.firstName || label })} icon={<TrashIcon aria-hidden="true" />} onClick={() => update({ members: members.filter((x) => x.key !== m.key) })} />
-            </div>
-          ) : null}
         </fieldset>
       );
     };
@@ -320,7 +346,7 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
             onClick={() => {
               setTriedNext(true);
               setServerIssues(null);
-              if (!members.some((m) => missingFields(m).length) && !issues.length) {
+              if (peopleReady) {
                 if (!draft.members.length) update({ members });
                 hub.push({ ...base, step: "review" });
               }
@@ -331,33 +357,21 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
         }
       >
         <HubTitle>{t("people.title")}</HubTitle>
-        <RadioCards
-          label={t("people.who")}
-          layout="grid"
-          options={[
-            { value: "me", label: t("people.justMe") },
-            { value: "group", label: t("people.meAndOthers") },
-          ]}
-          value={draft.group ? "group" : "me"}
-          onValueChange={(value) => update({ group: value === "group", members: value === "group" ? members : members.filter((m) => m.isRegistrant) })}
-        />
-        {members.filter((m) => m.isRegistrant || draft.group).map((m, i) => person(m, i))}
-        {draft.group ? (
-          members.length < PARTY_MAX ? (
-            <div>
-              <Button type="button" variant="secondary" size="sm" onClick={() => update({ members: [...members, blankMember(`p${Date.now().toString(36)}`, false, draft.shiftIds)] })}>
-                <PlusIcon aria-hidden="true" />
-                {t("people.add")}
-              </Button>
-            </div>
-          ) : (
-            <Alert tone="info">
-              <p className="m-0">
-                {t("people.bigGroup")} <TextLink href="/contact">{t("people.contactUs")}</TextLink>
-              </p>
-            </Alert>
-          )
-        ) : null}
+        {members.map((m, i) => person(m, i))}
+        {members.length < PARTY_MAX ? (
+          <div>
+            <Button type="button" variant="secondary" size="sm" onClick={() => update({ members: [...members, blankMember(`p${Date.now().toString(36)}`, false, draft.shiftIds)] })}>
+              <PlusIcon aria-hidden="true" />
+              {t("people.add")}
+            </Button>
+          </div>
+        ) : (
+          <Alert tone="info">
+            <p className="m-0">
+              {t("people.bigGroup")} <TextLink href="/contact">{t("people.contactUs")}</TextLink>
+            </p>
+          </Alert>
+        )}
         {visibleIssues.length ? (
           <Alert tone="danger" title={t("issuesTitle")}>
             <ul className="m-0 pl-5">

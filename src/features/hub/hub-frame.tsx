@@ -19,7 +19,9 @@ import { useHub } from "./hub-context";
  */
 
 const HEADER = "flex shrink-0 items-center gap-2 border-b border-line-soft px-4 py-3 max-md:pt-safe md:px-6";
-const BODY = "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-6 md:px-6";
+// relative: form controls' visually hidden inputs are absolutely positioned;
+// without it they belong to the panel, which then scrolls as a whole.
+const BODY = "relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-6 md:px-6";
 const FOOTER = "flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-line px-4 py-3 max-md:pb-safe md:px-6";
 
 /** The step's heading: the dialog's accessible name, and where focus lands on open. */
@@ -114,21 +116,26 @@ export function HubStep({
           <Steps steps={steps} current={current} />
         </div>
       ) : null}
-      <div className={BODY}>{children}</div>
+      <div className={BODY}>
+        {/* Each step eases in, like a door change (design review 2026-12-09). */}
+        <div key={current ?? label} className="flex animate-tab-in flex-col gap-6 motion-reduce:animate-none">
+          {children}
+        </div>
+      </div>
       {after}
       {actions ? <HubActions>{actions}</HubActions> : null}
     </>
   );
 }
 
-/** A view with no flow (event details opened directly): just close. */
+/** A view with no flow (a door's code still loading): just close, clear of the content. */
 export function HubSheet({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
   return (
     <>
-      <div className={`${HEADER} justify-end border-b-0 pb-0`}>
+      <div className={`${HEADER} justify-end`}>
         <DialogCloseButton />
       </div>
-      <div className={`${BODY} pt-0`}>{children}</div>
+      <div className={BODY}>{children}</div>
       {actions ? <HubActions>{actions}</HubActions> : null}
     </>
   );

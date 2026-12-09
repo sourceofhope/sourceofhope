@@ -12,16 +12,19 @@ export const dialogStyles = tv({
       "fixed inset-0 bg-scrim",
       "transition-opacity duration-(--duration-slow) ease-standard motion-reduce:transition-none",
       "data-starting-style:opacity-0 data-ending-style:opacity-0",
+      // The Hub booting from a URL is already on screen (hub-boot.tsx): no entrance.
+      "hub-boot:transition-none",
     ],
     content: [
       "fixed m-auto flex flex-col overflow-hidden bg-surface text-ink shadow-overlay outline-none",
-      "transition duration-(--duration-slow) ease-standard motion-reduce:transition-none",
+      "transition duration-(--duration-slow) ease-standard motion-reduce:transition-none hub-boot:transition-none",
     ],
     header: "flex items-start gap-3 border-b border-line-soft px-4 py-3 md:px-6",
     titleGroup: "flex min-w-0 flex-1 flex-col gap-1 py-2",
     title: "font-heading text-2xl font-bold text-ink",
     description: "text-sm text-muted",
-    body: "min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6",
+    // relative: hidden inputs of form controls stay inside the scroller (see hub-frame.tsx).
+    body: "relative min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6",
     footer: "flex flex-wrap items-center justify-end gap-3 border-t border-line px-4 py-3 md:px-6",
   },
   variants: {

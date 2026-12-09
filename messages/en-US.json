@@ -1208,9 +1208,6 @@
       "issuesTitle": "Please check:",
       "people": {
         "title": "Who's coming?",
-        "who": "Who's coming?",
-        "justMe": "Just me",
-        "meAndOthers": "Me and others",
         "you": "You",
         "person": "Person {n}",
         "firstName": "First name",
@@ -1253,6 +1250,7 @@
         "needs_accompaniment": "{name} is under {underAge}, so an adult in your group must be on the same shift.",
         "duplicate_person": "{name} is listed twice.",
         "shift_full": "{shift} just filled up. Choose another shift.",
+        "not_enough_spots": "{shift} has room for {spots, plural, =0 {no one else} one {# more person} other {# more people}}. Move someone to another shift, or choose another.",
         "already_registered": "{name} is already signed up for this event.",
         "unknown_shift": "One of the shifts is no longer offered. Choose again."
       },

@@ -11,6 +11,7 @@ import { hubSearch, parseHub, type HubState } from "@/lib/hub-url";
 import { EventDetails } from "./event-details";
 import { HelpFlow } from "./help-flow";
 import { HubContext, type HubApi } from "./hub-context";
+import { HUB_BOOT_ATTRIBUTE } from "./hub-boot";
 import { HubLoading, HubSheet } from "./hub-frame";
 import { VolunteerFlow } from "./volunteer-flow";
 
@@ -180,6 +181,12 @@ export function ActionHub() {
     () => true,
     () => false,
   );
+  // The boot frame (hub-boot.tsx) gives way once the dialog has painted.
+  useEffect(() => {
+    if (!mounted) return;
+    const timer = window.setTimeout(() => document.documentElement.removeAttribute(HUB_BOOT_ATTRIBUTE), 150);
+    return () => window.clearTimeout(timer);
+  }, [mounted]);
   if (!mounted) return null;
   return (
     <Suspense fallback={null}>

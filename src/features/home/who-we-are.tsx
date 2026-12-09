@@ -6,7 +6,7 @@ import { TextLink } from "@/components/ui/link";
 
 /**
  * Who we are (design review 2026-12-01): right under the hero, the team
- * photo beside the co-founder's words from the original site, and one
+ * photo (line art, fading into the page at its foot) beside the co-founder's words from the original site, and one
  * paragraph on what TSOH does. Copy comes from Our Story.
  */
 export function WhoWeAre({ mission, story }: { mission: string; story: string }) {
@@ -21,8 +21,7 @@ export function WhoWeAre({ mission, story }: { mission: string; story: string })
             width={1536}
             height={1024}
             sizes="(min-width: 768px) 50vw, 100vw"
-            radius="lg"
-            className="h-auto w-full md:col-span-1"
+            className="h-auto w-full fade-bottom md:col-span-1"
           />
           <div className="flex flex-col gap-5">
             <Eyebrow>{t("eyebrow")}</Eyebrow>

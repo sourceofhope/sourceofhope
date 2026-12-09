@@ -15,7 +15,7 @@ import type { AppLocale } from "@/i18n/locales";
 import type { HubEvent } from "@/lib/hub-data";
 import { eventSide, type EventView } from "@/lib/hub-url";
 import { useHub } from "./hub-context";
-import { HubActions, HubLoading, HubSheet, HubTitle } from "./hub-frame";
+import { HubActions, HubLanding, HubLoading, HubTitle } from "./hub-frame";
 import { HubError } from "./hub-states";
 import { useHubData } from "./use-hub-data";
 
@@ -246,46 +246,39 @@ export function EventDetailsActions({ event, side }: { event: HubEvent; side: Ev
   );
 }
 
-/** `?event=<slug>` on its own: event details with no tabs (spec §9.1). */
+/**
+ * `?event=<slug>` on its own (spec §9.1): event details in the full Hub,
+ * door tabs and all (design review 2026-12-09), under the door that matches
+ * the side shown: Volunteer for the volunteer side, Get Help for the guest side.
+ */
 export function EventDetails({ slug, view }: { slug: string; view?: EventView }) {
   const t = useTranslations("Hub.event");
   const hub = useHub();
   const data = useHubEvent(slug);
 
-  if (data.status === "loading") {
+  if (data.status !== "ready") {
     return (
-      <HubSheet>
-        <HubLoading />
-      </HubSheet>
-    );
-  }
-  if (data.status === "error") {
-    return (
-      <HubSheet>
-        <HubError onRetry={data.retry} />
-      </HubSheet>
-    );
-  }
-  if (data.status === "not-found") {
-    return (
-      <HubSheet>
-        <HubTitle>{t("notFoundTitle")}</HubTitle>
-        <p className="m-0 text-ink-soft">{t("notFoundText")}</p>
-        <p className="m-0">
-          <TextLink href="/events">{t("seeEvents")}</TextLink>
-        </p>
-      </HubSheet>
+      <HubLanding door={view === "guest" ? "help" : "volunteer"}>
+        {data.status === "loading" ? <HubLoading /> : null}
+        {data.status === "error" ? <HubError onRetry={data.retry} /> : null}
+        {data.status === "not-found" ? (
+          <>
+            <HubTitle>{t("notFoundTitle")}</HubTitle>
+            <p className="m-0 text-ink-soft">{t("notFoundText")}</p>
+            <p className="m-0">
+              <TextLink href="/events">{t("seeEvents")}</TextLink>
+            </p>
+          </>
+        ) : null}
+      </HubLanding>
     );
   }
 
   const { event } = data.data;
   const side = eventSide({ view, hasGuest: event.hasGuestInfo, hasVolunteer: event.hasVolunteerInfo });
   return (
-    <>
-      <HubSheet>
-        <EventDetailsBody event={event} side={side} onSideChange={(next) => hub.replace({ action: "event", event: slug, view: next })} />
-      </HubSheet>
-      <EventDetailsActions event={event} side={side} />
-    </>
+    <HubLanding door={side === "volunteer" ? "volunteer" : "help"} after={<EventDetailsActions event={event} side={side} />}>
+      <EventDetailsBody event={event} side={side} onSideChange={(next) => hub.replace({ action: "event", event: slug, view: next })} />
+    </HubLanding>
   );
 }

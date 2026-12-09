@@ -82,8 +82,9 @@ export function ExpressCheckout({ cart, shippingMethod, totals }: { cart: CartIt
             {(providers ?? []).map((p) => {
               const Icon = ICONS[p.name];
               return (
-                <Button key={p.id} type="button" variant="secondary" size="lg" fullWidth className="[&_svg]:size-7" aria-label={t("payWith", { provider: p.name })} title={t("payWith", { provider: p.name })} loading={busy === p.name} disabled={busy !== null} onClick={() => start(p.name)}>
-                  {Icon ? <Icon aria-hidden="true" /> : p.name}
+                // The spinner takes the selected mark's place (design review 2026-12-09).
+                <Button key={p.id} type="button" variant="secondary" size="lg" fullWidth className="[&_svg]:size-7" aria-label={t("payWith", { provider: p.name })} title={t("payWith", { provider: p.name })} aria-busy={busy === p.name || undefined} disabled={busy !== null} onClick={() => start(p.name)}>
+                  {busy === p.name ? <Spinner /> : Icon ? <Icon aria-hidden="true" /> : p.name}
                 </Button>
               );
             })}

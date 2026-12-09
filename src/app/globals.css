@@ -242,6 +242,13 @@ body {
 @utility panel-dim {
   filter: brightness(var(--panel-dim, 1));
 }
+/* While the Hub boots from a URL (src/features/hub/hub-boot.tsx). */
+@custom-variant hub-boot (&:where(:root[data-hub-boot], :root[data-hub-boot] *));
+
+/* Line-art photos fade into the page at their foot instead of ending on an edge (Home, Who we are). */
+@utility fade-bottom {
+  mask-image: linear-gradient(to bottom, black 65%, transparent 100%);
+}
 /* A full screen under the sticky header. */
 @utility h-below-header {
   height: calc(100dvh - var(--header-height));
