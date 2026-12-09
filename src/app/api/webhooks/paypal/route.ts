@@ -43,10 +43,12 @@ export async function POST(request: Request) {
           }
         }
       } else if (event.event_type === "PAYMENT.CAPTURE.DENIED" && payment.status === "pending") {
-        await repo.updatePayment(payment.id, { status: "failed" });
+        await repo.updatePayment(payment.id, { status: "failed", failed_at: new Date().toISOString() });
       } else if (event.event_type === "PAYMENT.CAPTURE.REFUNDED") {
-        const refunded = event.resource.amount ? Math.round(Number(event.resource.amount.value) * 100) : payment.amount_cents;
-        await repo.updatePayment(payment.id, { status: refunded >= payment.amount_cents ? "refunded" : "partially_refunded" });
+        // Each refund event carries that refund's amount; the ledger runs each event once, so they add up.
+        const thisRefund = event.resource.amount ? Math.round(Number(event.resource.amount.value) * 100) : payment.amount_cents;
+        const refunded = Math.min(payment.refunded_cents + thisRefund, payment.amount_cents);
+        await repo.updatePayment(payment.id, { status: refunded >= payment.amount_cents ? "refunded" : "partially_refunded", refunded_cents: refunded });
       }
     });
     return NextResponse.json({ received: true });

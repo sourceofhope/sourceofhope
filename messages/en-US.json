@@ -187,6 +187,7 @@
       "events": "Events",
       "volunteers": "Volunteers",
       "links": "Links & QR codes",
+      "giving": "Giving",
       "people": "People & Access",
       "audit": "Audit log",
       "integrations": "Integrations",
@@ -864,6 +865,153 @@
           "not_started": "The event hasn't started yet.",
           "already_closed": "This event is already closed out."
         }
+      }
+    },
+    "lists": {
+      "pages": "Pages",
+      "showing": "Showing {first}–{last} of {total}",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "giving": {
+      "title": "Giving",
+      "lead": "Gifts, monthly gifts and sponsorships as Stripe and PayPal report them. QuickBooks remains the accounting record.",
+      "tabs": {
+        "label": "Giving",
+        "payments": "Payments",
+        "monthly": "Monthly & sponsors"
+      },
+      "filters": {
+        "period": "Period",
+        "kind": "Type",
+        "allKinds": "All types",
+        "status": "Status",
+        "allStatuses": "All statuses"
+      },
+      "periods": {
+        "30d": "Last 30 days",
+        "month": "This month",
+        "lastMonth": "Last month",
+        "year": "This year",
+        "lastYear": "Last year",
+        "all": "All time"
+      },
+      "kinds": {
+        "gift": "One-time gifts",
+        "monthly": "Monthly gifts",
+        "sponsor": "Sponsorships"
+      },
+      "statuses": {
+        "succeeded": "Paid",
+        "recovered": "Paid after a failed try",
+        "failed": "Failed",
+        "pending": "Not finished",
+        "refunded": "Refunded"
+      },
+      "totals": {
+        "heading": "Totals for {period}",
+        "received": "Received",
+        "refunded": "Refunded",
+        "net": "Net",
+        "failed": "Failed, not recovered",
+        "line": "{count, plural, one {# payment} other {# payments}} received · {recovered, plural, =0 {none} other {#}} recovered after a failed try · {pending, plural, =0 {none} other {#}} not finished"
+      },
+      "columns": {
+        "date": "Date",
+        "donor": "Donor",
+        "amount": "Amount",
+        "type": "Type",
+        "designation": "For",
+        "status": "Status",
+        "record": "Record"
+      },
+      "kind": {
+        "gift": "One-time gift",
+        "subscription_invoice": "Monthly gift",
+        "sponsor_invoice": "Sponsorship"
+      },
+      "state": {
+        "succeeded": "Paid",
+        "recovered": "Recovered",
+        "failed": "Failed",
+        "pending": "Not finished",
+        "refunded": "Refunded",
+        "partially_refunded": "Partly refunded"
+      },
+      "feeCovered": "Includes {amount} for fees",
+      "refundedAmount": "{amount} refunded",
+      "tribute": {
+        "honor": "In honor of {name}",
+        "memory": "In memory of {name}"
+      },
+      "failedOn": "Last failed {date}",
+      "noDonor": "No donor on file",
+      "stripe": "Stripe",
+      "paypalOrder": "PayPal order {ref}",
+      "caption": "Payments",
+      "empty": "No payments match these filters.",
+      "monthly": {
+        "caption": "Monthly gifts and sponsorships",
+        "totalsHeading": "Right now",
+        "activeMonthly": "a month from {count, plural, one {# monthly gift} other {# monthly gifts}}",
+        "activeSponsors": "a month from {count, plural, one {# sponsor} other {# sponsors}}",
+        "pastDue": "past due",
+        "canceled": "canceled",
+        "filters": {
+          "kind": "Type",
+          "allKinds": "All types",
+          "status": "Status",
+          "allStatuses": "All statuses"
+        },
+        "kinds": {
+          "monthly_gift": "Monthly gifts",
+          "business_sponsor": "Sponsorships"
+        },
+        "kind": {
+          "monthly_gift": "Monthly gift",
+          "business_sponsor": "Sponsorship"
+        },
+        "status": {
+          "active": "Active",
+          "past_due": "Past due",
+          "canceled": "Canceled",
+          "incomplete": "Not started"
+        },
+        "columns": {
+          "started": "Started",
+          "who": "Donor",
+          "amount": "Per month",
+          "type": "Type",
+          "status": "Status",
+          "last": "Last payment"
+        },
+        "level": "{level} level",
+        "last": "{state} · {date}",
+        "none": "None yet",
+        "empty": "No monthly gifts or sponsorships match these filters."
+      },
+      "detail": {
+        "back": "All monthly gifts and sponsors",
+        "lead": "{kind} · started {date}",
+        "facts": "Details",
+        "donor": "Donor",
+        "email": "Email",
+        "amount": "Per month",
+        "level": "Level",
+        "business": "Business",
+        "logo": "Logo on the website",
+        "logoYes": "Yes, they agreed",
+        "logoNo": "No",
+        "designation": "For",
+        "tribute": "Tribute",
+        "status": "Status",
+        "canceled": "Canceled",
+        "records": "In Stripe",
+        "subscription": "Subscription",
+        "customer": "Customer",
+        "payments": "Payments",
+        "paymentsCaption": "Payments for this {kind}",
+        "noPayments": "No payments yet."
       }
     }
   },

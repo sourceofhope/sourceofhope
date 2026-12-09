@@ -17,7 +17,7 @@ function fakeRepo(payments: PaymentRow[] = [], subscriptions: SubscriptionRow[] 
       return payments.find((p) => p.public_ref === ref) ?? null;
     },
     async insertPayment(row) {
-      const created = { ...row, id: `pay_${payments.length + 1}`, created_at: "2026-11-27T00:00:00Z", receipt_sent_at: null } as PaymentRow;
+      const created = { ...row, id: `pay_${payments.length + 1}`, created_at: "2026-11-27T00:00:00Z", receipt_sent_at: null, refunded_cents: 0, failed_at: null } as PaymentRow;
       payments.push(created);
       return created;
     },
@@ -60,6 +60,8 @@ const payment = (overrides: Partial<PaymentRow> = {}): PaymentRow => ({
   status: "pending",
   subscription_id: null,
   receipt_sent_at: null,
+  refunded_cents: 0,
+  failed_at: null,
   created_at: "2026-11-27T00:00:00Z",
   ...overrides,
 });
@@ -153,9 +155,9 @@ describe("one-time gifts", () => {
   it("records full and partial refunds", async () => {
     const repo = fakeRepo([payment({ status: "succeeded" })]);
     await handleStripeEvent(event("charge.refunded", { payment_intent: "pi_1", amount: 10_300, amount_refunded: 300 }), deps(repo));
-    expect(repo.payments[0].status).toBe("partially_refunded");
+    expect(repo.payments[0]).toMatchObject({ status: "partially_refunded", refunded_cents: 300 });
     await handleStripeEvent(event("charge.refunded", { payment_intent: "pi_1", amount: 10_300, amount_refunded: 10_300 }), deps(repo));
-    expect(repo.payments[0].status).toBe("refunded");
+    expect(repo.payments[0]).toMatchObject({ status: "refunded", refunded_cents: 10_300 });
   });
 });
 
@@ -190,8 +192,10 @@ describe("monthly gifts", () => {
     const d = deps(repo);
     await handleStripeEvent(event("invoice.payment_failed", invoice("in_3")), d);
     expect(repo.payments[0].status).toBe("failed");
+    expect(repo.payments[0].failed_at).toBeTruthy();
     await handleStripeEvent(event("invoice.paid", invoice("in_3")), d);
-    expect(repo.payments[0].status).toBe("succeeded");
+    // Recovered: it succeeded, and the earlier failure is still on record.
+    expect(repo.payments[0]).toMatchObject({ status: "succeeded", failed_at: expect.any(String) });
     expect(d.sendReceipt).toHaveBeenCalledTimes(1);
   });
 

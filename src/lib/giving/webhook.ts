@@ -60,7 +60,7 @@ async function succeed(deps: StripeEventDeps, payment: PaymentRow, amountCents: 
   }
 }
 
-async function onInvoice(invoice: Stripe.Invoice, deps: StripeEventDeps, outcome: "succeeded" | "failed") {
+async function onInvoice(invoice: Stripe.Invoice, deps: StripeEventDeps, outcome: "succeeded" | "failed", at: string) {
   const parent = invoiceSubscription(invoice);
   if (!parent || !isV2(parent.metadata) || !invoice.id) return;
   const subscription = await deps.repo.findSubscription(parent.id);
@@ -90,7 +90,8 @@ async function onInvoice(invoice: Stripe.Invoice, deps: StripeEventDeps, outcome
     });
   }
   if (outcome === "failed") {
-    if (payment.status === "pending") await deps.repo.updatePayment(payment.id, { status: "failed" });
+    // Stripe retries a failed renewal; each failure moves failed_at on, and a later success keeps it (recovered).
+    if (payment.status === "pending" || payment.status === "failed") await deps.repo.updatePayment(payment.id, { status: "failed", failed_at: at });
     return;
   }
   if (subscription.status !== "canceled" && subscription.status !== "active") await deps.repo.updateSubscription(subscription.id, { status: "active" });
@@ -98,6 +99,7 @@ async function onInvoice(invoice: Stripe.Invoice, deps: StripeEventDeps, outcome
 }
 
 export async function handleStripeEvent(event: Stripe.Event, deps: StripeEventDeps): Promise<void> {
+  const at = new Date(event.created * 1000).toISOString();
   switch (event.type) {
     case "payment_intent.succeeded": {
       const intent = event.data.object;
@@ -114,14 +116,14 @@ export async function handleStripeEvent(event: Stripe.Event, deps: StripeEventDe
       const intent = event.data.object;
       if (!isV2(intent.metadata) || intent.metadata.kind !== "gift") return;
       const payment = await deps.repo.findPayment("stripe", intent.id);
-      // A later retry with another card can still succeed; only a pending record becomes failed.
-      if (payment?.status === "pending") await deps.repo.updatePayment(payment.id, { status: "failed" });
+      // A later retry with another card can still succeed; a success is never undone.
+      if (payment?.status === "pending" || payment?.status === "failed") await deps.repo.updatePayment(payment.id, { status: "failed", failed_at: at });
       return;
     }
     case "invoice.paid":
-      return onInvoice(event.data.object, deps, "succeeded");
+      return onInvoice(event.data.object, deps, "succeeded", at);
     case "invoice.payment_failed":
-      return onInvoice(event.data.object, deps, "failed");
+      return onInvoice(event.data.object, deps, "failed", at);
     case "customer.subscription.created":
     case "customer.subscription.updated":
     case "customer.subscription.deleted": {
@@ -151,7 +153,9 @@ export async function handleStripeEvent(event: Stripe.Event, deps: StripeEventDe
       }
       if (!payment) return;
       const status = charge.amount_refunded >= charge.amount ? "refunded" : "partially_refunded";
-      if (payment.status !== status) await deps.repo.updatePayment(payment.id, { status });
+      // Stripe's amount_refunded is the running total; ours can't exceed what was paid.
+      const refunded = Math.min(charge.amount_refunded, payment.amount_cents);
+      if (payment.status !== status || payment.refunded_cents !== refunded) await deps.repo.updatePayment(payment.id, { status, refunded_cents: refunded });
       return;
     }
     default:

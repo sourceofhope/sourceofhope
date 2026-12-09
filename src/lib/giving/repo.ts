@@ -25,6 +25,8 @@ export type PaymentRow = {
   status: PaymentStatus;
   subscription_id: string | null;
   receipt_sent_at: string | null;
+  refunded_cents: number;
+  failed_at: string | null;
   created_at: string;
 };
 
@@ -54,8 +56,8 @@ export type PersonRow = { id: string; first_name: string; last_name: string; ema
 export interface GivingRepo {
   findPayment(provider: "stripe" | "paypal", providerRef: string): Promise<PaymentRow | null>;
   findPaymentByPublicRef(publicRef: string): Promise<PaymentRow | null>;
-  insertPayment(row: Omit<PaymentRow, "id" | "created_at" | "receipt_sent_at"> & Partial<Attribution>): Promise<PaymentRow>;
-  updatePayment(id: string, patch: Partial<Pick<PaymentRow, "status" | "amount_cents" | "receipt_sent_at">>): Promise<void>;
+  insertPayment(row: Omit<PaymentRow, "id" | "created_at" | "receipt_sent_at" | "refunded_cents" | "failed_at"> & Partial<Attribution>): Promise<PaymentRow>;
+  updatePayment(id: string, patch: Partial<Pick<PaymentRow, "status" | "amount_cents" | "receipt_sent_at" | "refunded_cents" | "failed_at">>): Promise<void>;
   /** Claim the right to send a payment's receipt: true once, false ever after. */
   claimReceipt(id: string): Promise<boolean>;
   findSubscription(providerRef: string): Promise<SubscriptionRow | null>;
@@ -65,7 +67,7 @@ export interface GivingRepo {
 }
 
 const PAYMENT_COLUMNS =
-  "id, provider, provider_ref, public_ref, kind, amount_cents, fee_covered_cents, designation, tribute_type, tribute_name, person_id, status, subscription_id, receipt_sent_at, created_at";
+  "id, provider, provider_ref, public_ref, kind, amount_cents, fee_covered_cents, designation, tribute_type, tribute_name, person_id, status, subscription_id, receipt_sent_at, refunded_cents, failed_at, created_at";
 const SUBSCRIPTION_COLUMNS =
   "id, provider_ref, provider_customer_ref, person_id, kind, amount_cents, tier_key, business_name, designation, tribute_type, tribute_name, status, utm_source, utm_medium, utm_campaign, utm_content, landing_path";
 

@@ -17,12 +17,13 @@ describe("visibleSections", () => {
     expect(keys(staff({ permissions: ["integrations.manage"] }))).toEqual(["overview", "integrations", "security"]);
     expect(keys(staff({ permissions: ["volunteers.manage"] }))).toEqual(["overview", "volunteers", "security"]);
     expect(keys(staff({ permissions: ["agreements.manage"] }))).toEqual(["overview", "volunteers", "security"]);
+    expect(keys(staff({ permissions: ["giving.view"] }))).toEqual(["overview", "giving", "security"]);
     // Contact alone adds columns to a roster the person can already open; it opens nothing by itself.
     expect(keys(staff({ permissions: ["volunteers.contact"] }))).toEqual(["overview", "security"]);
   });
 
   it("shows admins everything and deactivated staff nothing beyond the basics", () => {
-    expect(keys(staff({ isAdmin: true }))).toEqual(["overview", "events", "volunteers", "links", "people", "audit", "integrations", "security"]);
+    expect(keys(staff({ isAdmin: true }))).toEqual(["overview", "events", "volunteers", "links", "giving", "people", "audit", "integrations", "security"]);
     expect(keys(staff({ active: false, isAdmin: true }))).toEqual(["overview", "security"]);
   });
 });
@@ -33,6 +34,7 @@ describe("currentSection", () => {
     expect(currentSection("/staff/events/abc/edit")).toBe("events");
     expect(currentSection("/staff/people")).toBe("people");
     expect(currentSection("/staff/volunteers/intake")).toBe("volunteers");
+    expect(currentSection("/staff/giving/monthly/abc")).toBe("giving");
     expect(currentSection("/elsewhere")).toBeNull();
   });
 });
