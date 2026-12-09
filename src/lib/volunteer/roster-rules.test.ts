@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Agreement } from "./agreements";
-import { agreementIndicator, parseStatusFilter, rosterActions, statusesFor } from "./roster-rules";
+import { agreementIndicator, eventDayDefault, matchesSearch, parseStatusFilter, rosterActions, statusesFor } from "./roster-rules";
 
 const event = { startsAt: new Date("2026-12-20T16:00:00Z"), requiredAgreements: ["serving_hope_addendum"] as const };
 const done = (type: Agreement["type"], validUntil = "2027-06-01T00:00:00Z"): Agreement => ({ type, status: "completed", completedAt: new Date("2026-06-01T00:00:00Z"), validUntil: new Date(validUntil) });
@@ -34,5 +34,27 @@ describe("rosterActions", () => {
     expect(rosterActions("awaiting_agreement", false).resend).toBe(false);
     expect(rosterActions("removed_at_cutoff", false)).toEqual({ resend: false, cancel: false, restore: true });
     expect(rosterActions("checked_in", true)).toEqual({ resend: false, cancel: false, restore: false });
+  });
+});
+
+describe("eventDayDefault", () => {
+  const now = new Date("2026-12-12T18:00:00Z");
+  const at = (id: string, iso: string) => ({ id, startsAt: iso });
+  it("opens the event happening today, even once it has started", () => {
+    expect(eventDayDefault([at("past", "2026-12-01T17:00:00Z"), at("today", "2026-12-12T16:00:00Z"), at("next", "2026-12-19T16:00:00Z")], now)).toBe("today");
+  });
+  it("otherwise the latest that has started, else the next to come", () => {
+    expect(eventDayDefault([at("past", "2026-12-01T17:00:00Z"), at("next", "2026-12-19T16:00:00Z")], now)).toBe("past");
+    expect(eventDayDefault([at("next", "2026-12-19T16:00:00Z")], now)).toBe("next");
+    expect(eventDayDefault([], now)).toBeNull();
+  });
+});
+
+describe("matchesSearch", () => {
+  it("ignores case and accents and matches every word", () => {
+    expect(matchesSearch("José Núñez", "jose")).toBe(true);
+    expect(matchesSearch("José Núñez", "nun jo")).toBe(true);
+    expect(matchesSearch("José Núñez", "ana")).toBe(false);
+    expect(matchesSearch("Ana Diaz", "  ")).toBe(true);
   });
 });

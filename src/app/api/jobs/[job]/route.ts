@@ -4,12 +4,14 @@ import { isDatabaseConfigured } from "@/lib/db/client";
 import { env } from "@/lib/env.server";
 import { runJob } from "@/lib/jobs/run";
 import { runEventbriteCapacity, runEventbriteIntake } from "@/lib/volunteer/intake";
+import { purgeExpiredExports } from "@/lib/volunteer/exports";
 import { runCutoff, runReminders } from "@/lib/volunteer/jobs";
 
 /*
  * GET /api/jobs/:job — scheduled jobs (02 §11), called with
  * `Authorization: Bearer <CRON_SECRET>`. Each run is recorded in job_runs.
- * Later phases add retention and reconcile-payments here.
+ * exports-purge deletes roster exports after 30 days (02 §8.3). Later
+ * phases add retention and reconcile-payments here.
  *
  * Vercel Hobby runs a cron at most once a day, so vercel.json schedules
  * only `daily`, which runs every job in turn. Each job still has its own
@@ -27,10 +29,11 @@ const JOBS: Record<string, () => Promise<Record<string, unknown>>> = {
   reminders: () => runReminders(),
   "eventbrite-intake": () => runEventbriteIntake(),
   "eventbrite-capacity": () => runEventbriteCapacity(),
+  "exports-purge": () => purgeExpiredExports(),
 };
 
 /** The daily run: import RSVPs first so they're counted, resync capacity last after any removals. */
-const DAILY = ["eventbrite-intake", "cutoff", "reminders", "eventbrite-capacity"] as const;
+const DAILY = ["eventbrite-intake", "cutoff", "reminders", "eventbrite-capacity", "exports-purge"] as const;
 
 function authorized(request: Request): boolean {
   const secret = env().CRON_SECRET;

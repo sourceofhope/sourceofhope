@@ -62,7 +62,7 @@ export function PortalShell({
   return (
     <div className="flex min-h-svh flex-col bg-surface">
       <SkipLink />
-      <header className="border-b border-line bg-surface-inverse text-on-inverse">
+      <header className="border-b border-line bg-surface-inverse text-on-inverse print:hidden">
         <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6">
           <p className="m-0 font-heading text-lg font-bold">{t("brand")}</p>
           <div className="flex items-center gap-3">
@@ -85,7 +85,7 @@ export function PortalShell({
       <div className="mx-auto flex w-full max-w-page flex-1 flex-col md:flex-row">
         <nav
           aria-label={t("nav")}
-          className="shrink-0 border-b border-line px-2 py-3 md:w-60 md:border-r md:border-b-0 md:py-6"
+          className="shrink-0 border-b border-line px-2 py-3 md:w-60 md:border-r md:border-b-0 md:py-6 print:hidden"
         >
           <ul className="m-0 flex list-none gap-1 overflow-x-auto p-0 md:flex-col">
             {nav.map(({ href, label, icon }) => {
@@ -108,7 +108,7 @@ export function PortalShell({
         <main
           id="main"
           tabIndex={-1}
-          className="min-w-0 flex-1 px-4 py-6 outline-none md:px-8 md:py-8"
+          className="min-w-0 flex-1 px-4 py-6 outline-none md:px-8 md:py-8 print:p-0"
         >
           {children}
         </main>
@@ -130,7 +130,7 @@ export function PortalPage({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8 print:gap-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
           <Heading level={1} size="3xl">
@@ -138,7 +138,7 @@ export function PortalPage({
           </Heading>
           {lead ? <div className="text-ink-soft">{lead}</div> : null}
         </div>
-        {actions ? <div className="flex flex-wrap gap-3">{actions}</div> : null}
+        {actions ? <div className="flex flex-wrap gap-3 print:hidden">{actions}</div> : null}
       </div>
       {children}
     </div>

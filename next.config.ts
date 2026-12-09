@@ -35,6 +35,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Roster PDFs embed Noto Sans, read from disk by src/lib/volunteer/exports.ts.
+  outputFileTracingIncludes: {
+    "/staff/**/*": ["src/lib/pdf/fonts/*.ttf"],
+  },
   // Forwarding browser console output into .next/dev/logs makes the dev
   // file watcher rebuild and reload the page on every log line (a reload
   // loop in `next dev`). Errors still appear in the browser console.

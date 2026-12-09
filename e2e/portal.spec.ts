@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { axeViolations } from "./a11y";
+import { CRON_TEST_SECRET } from "../playwright.config";
 import { adminDb, completeTwoStep, createStaff, hasDatabase, signInAs } from "./staff-session";
 
 /*
@@ -334,5 +335,152 @@ test.describe("volunteers & agreements (6.6)", () => {
     expect(left).toBe(0);
     const { data: entry } = await db.from("audit_log").select("action").eq("target_id", review!.id).single();
     expect(entry?.action).toBe("intake.merge");
+  });
+});
+
+test.describe("event day (6.7)", () => {
+  /** An event that started an hour ago, with a shift and a party of confirmed people (not public: archived). */
+  async function startedEvent(people: { first: string; status?: string }[]) {
+    const db = adminDb();
+    const tag = Math.random().toString(36).slice(2, 8);
+    const startsAt = new Date(Date.now() - 3_600_000).toISOString();
+    const endsAt = new Date(Date.now() + 2 * 3_600_000).toISOString();
+    const { data: event, error } = await db
+      .from("events")
+      .insert({ slug: `event-day-${tag}`, status: "archived", ownership: "tsoh", program_key: "servingHope", starts_at: startsAt, ends_at: endsAt, venue_name: "Hall", address: "1 Main St", open_to_public: false, published_at: startsAt })
+      .select("id")
+      .single();
+    if (error || !event) throw new Error(`event: ${error?.message}`);
+    await db.from("event_texts").insert({ event_id: event.id, locale: "en", title: `Day ${tag}` });
+    const { data: shift } = await db.from("event_shifts").insert({ event_id: event.id, label: "Morning", starts_at: startsAt, ends_at: endsAt, capacity: 20 }).select("id").single();
+    const { data: rows } = await db
+      .from("people")
+      .insert(people.map((p) => ({ first_name: p.first, last_name: `Day-${tag}`, email: `${p.first.toLowerCase()}-${tag}@example.org`, phone: "214-555-0100" })))
+      .select("id, first_name");
+    const { data: party } = await db.from("volunteer_parties").insert({ event_id: event.id, registrant_person_id: rows![0].id }).select("id").single();
+    const { data: regs } = await db
+      .from("volunteer_registrations")
+      .insert(rows!.map((p, i) => ({ party_id: party!.id, event_id: event.id, person_id: p.id, status: people[i].status ?? "confirmed" })))
+      .select("id, person_id");
+    await db.from("registration_shifts").insert(regs!.map((r) => ({ registration_id: r.id, shift_id: shift!.id, event_id: event.id })));
+    const reg = (i: number) => regs!.find((r) => r.person_id === rows![i].id)!.id;
+    return { id: event.id, title: `Day ${tag}`, name: (i: number) => `${people[i].first} Day-${tag}`, reg };
+  }
+
+  test("check-in works at 360px with 44px targets: search, counts, and five seconds to undo", async ({ page }) => {
+    const event = await startedEvent([{ first: "Ana" }, { first: "Ben" }, { first: "José" }]);
+    await page.setViewportSize({ width: 360, height: 740 });
+    await signInAs(page, { permissions: ["volunteers.manage"] });
+    await page.goto(`/staff/volunteers/check-in?event=${event.id}`);
+    await expect(page.getByText("0 of 3 checked in")).toBeVisible();
+    for (let i = 0; i < 3; i++) {
+      const box = await page.getByRole("button", { name: `Check in ${event.name(i)}` }).boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(box!.width).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    expect(await axeViolations(page)).toEqual([]);
+
+    // Accents and case don't matter.
+    await page.getByRole("searchbox", { name: "Find a volunteer" }).fill("jose");
+    await expect(page.getByRole("button", { name: /^Check in / })).toHaveCount(1);
+    await page.getByRole("button", { name: `Check in ${event.name(2)}` }).click();
+    await expect(page.getByText("1 of 3 checked in")).toBeVisible();
+    await page.getByRole("button", { name: `Undo check-in for ${event.name(2)}` }).click();
+    await expect(page.getByText("0 of 3 checked in")).toBeVisible();
+    const db = adminDb();
+    await expect.poll(async () => (await db.from("volunteer_registrations").select("status").eq("id", event.reg(2)).single()).data?.status).toBe("confirmed");
+
+    // Checked in for good once Undo has gone.
+    await page.getByRole("button", { name: `Check in ${event.name(2)}` }).click();
+    await expect(page.getByRole("button", { name: /^Undo check-in/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Undo check-in/ })).toBeHidden({ timeout: 8000 });
+    await expect(page.getByText("1 of 3 checked in")).toBeVisible();
+    const { data: reg } = await db.from("volunteer_registrations").select("status").eq("id", event.reg(2)).single();
+    expect(reg?.status).toBe("checked_in");
+    const { count } = await db.from("check_ins").select("id", { count: "exact", head: true }).eq("registration_id", event.reg(2));
+    expect(count).toBe(1);
+  });
+
+  test("the printed roster follows the toggles; PDFs are stored, audited, re-checked on download and expire", async ({ page, request }) => {
+    const event = await startedEvent([{ first: "Cara" }, { first: "Dev", status: "awaiting_agreement" }]);
+    const db = adminDb();
+
+    // Without rosters.export: no page, no files.
+    await signInAs(page, { permissions: ["volunteers.manage"] });
+    await page.goto(`/staff/volunteers/print?event=${event.id}`);
+    await expect(page).toHaveURL(/\/staff\?denied=1/);
+
+    // With contact details too: the Contact column and a PDF that holds them.
+    const full = await signInAs(page, { permissions: ["rosters.export", "volunteers.contact"] });
+    await page.goto(`/staff/volunteers/print?event=${event.id}`);
+    await expect(page.getByRole("columnheader", { name: "Contact" })).toBeVisible();
+    await expect(page.getByRole("row", { name: new RegExp(`^${event.name(1)}`) })).toContainText("Waiting on agreement");
+    expect(await axeViolations(page)).toEqual([]);
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download PDF" }).click();
+    const file = await downloading;
+    expect(file.suggestedFilename()).toMatch(/^day-.*-roster\.pdf$/);
+    const { data: saved } = await db.from("roster_exports").select("id, fields").eq("event_id", event.id).single();
+    expect(saved?.fields).toEqual(["contact"]);
+    const { data: exported } = await db.from("audit_log").select("after").eq("action", "roster.export").eq("actor_staff_id", full.id).single();
+    expect(exported?.after).toMatchObject({ exportId: saved!.id, kind: "roster_pdf", fields: ["contact"] });
+
+    // Names only: no Contact column, and the file with contact details is refused.
+    await signInAs(page, { permissions: ["rosters.export"] });
+    await page.goto(`/staff/volunteers/print?event=${event.id}`);
+    await expect(page.getByRole("columnheader", { name: "Name" })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Contact" })).toHaveCount(0);
+    expect((await page.request.get(`/staff/exports/${saved!.id}`)).status()).toBe(403);
+    const ownDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download PDF" }).click();
+    await ownDownload;
+    const { data: mine } = await db.from("roster_exports").select("id, fields").eq("event_id", event.id).eq("fields", "{}").single();
+    const response = await page.request.get(`/staff/exports/${mine!.id}`);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toBe("application/pdf");
+    expect(response.headers()["cache-control"]).toContain("no-store");
+    expect(new TextDecoder().decode((await response.body()).subarray(0, 5))).toBe("%PDF-");
+    const { count: downloads } = await db.from("audit_log").select("id", { count: "exact", head: true }).eq("action", "roster.export.download").eq("target_id", mine!.id);
+    expect(downloads).toBe(2); // the button's download and the request above
+    // Signed out: nothing.
+    expect((await request.get(`/staff/exports/${mine!.id}`)).status()).toBe(401);
+
+    // After 30 days the file is gone, and the daily job deletes it.
+    await db.from("roster_exports").update({ expires_at: new Date(Date.now() - 1000).toISOString() }).eq("event_id", event.id);
+    expect((await page.request.get(`/staff/exports/${mine!.id}`)).status()).toBe(404);
+    const purge = await request.get("/api/jobs/exports-purge", { headers: { authorization: `Bearer ${CRON_TEST_SECRET}` } });
+    expect(purge.status()).toBe(200);
+    const { count: left } = await db.from("roster_exports").select("id", { count: "exact", head: true }).eq("event_id", event.id);
+    expect(left).toBe(0);
+  });
+
+  test("closeout marks whoever didn't check in as a no-show, once, audited, with a summary to download", async ({ page }) => {
+    const event = await startedEvent([{ first: "Eli" }, { first: "Fay" }]);
+    const staff = await signInAs(page, { permissions: ["volunteers.manage", "rosters.export"] });
+    const db = adminDb();
+    await db.rpc("check_in_registration", { p_registration: event.reg(0), p_staff: staff.id });
+
+    await page.goto(`/staff/volunteers/closeout?event=${event.id}`);
+    await page.getByRole("button", { name: `Close out ${event.title}` }).click();
+    const dialog = page.getByRole("dialog", { name: `Close out ${event.title}?` });
+    await expect(dialog).toContainText("1 person who didn't check in will be marked as a no-show.");
+    await dialog.getByRole("button", { name: `Close out ${event.title}` }).click();
+    await expect(page.locator('[data-slot="toast"]').filter({ hasText: `${event.title} is closed out.` })).toBeVisible();
+    await expect(page.getByText(/^Closed out /)).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+
+    const { data: fay } = await db.from("volunteer_registrations").select("status").eq("id", event.reg(1)).single();
+    expect(fay?.status).toBe("no_show");
+    const { data: entry } = await db.from("audit_log").select("after").eq("action", "event.closeout").eq("target_id", event.id).single();
+    expect(entry?.after).toEqual({ noShows: 1, checkedIn: 1, cancelled: 0, removedAtCutoff: 0 });
+
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download summary (CSV)" }).click();
+    const csv = await (await downloading).createReadStream();
+    let text = "";
+    for await (const chunk of csv) text += chunk;
+    expect(text).toContain("No-shows,1");
+    expect(text).toContain(`${event.name(1)},${event.name(0)},No-show`);
   });
 });

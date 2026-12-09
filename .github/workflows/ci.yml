@@ -54,7 +54,7 @@ jobs:
           cache: npm
       - run: npm ci
       # The Hub reads seeded events (supabase/seed.sql) from a local stack.
-      - run: npx supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor
+      - run: npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor
       - name: Point the app at the local database (the CLI's public demo keys)
         run: |
           npx supabase status -o env \

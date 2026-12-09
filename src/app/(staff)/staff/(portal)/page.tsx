@@ -46,6 +46,11 @@ export default async function StaffOverviewPage({ searchParams }: { searchParams
               {t("actions.pendingAgreements")}
             </LinkButton>
           ) : null}
+          {can("rosters.export") ? (
+            <LinkButton href="/staff/volunteers/print" variant="secondary">
+              {t("actions.printRoster")}
+            </LinkButton>
+          ) : null}
         </>
       }
     >

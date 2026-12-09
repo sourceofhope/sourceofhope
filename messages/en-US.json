@@ -135,7 +135,8 @@
       "actions": {
         "createEvent": "Create event",
         "links": "Links & QR codes",
-        "pendingAgreements": "Review pending agreements"
+        "pendingAgreements": "Review pending agreements",
+        "printRoster": "Print roster"
       },
       "attention": {
         "title": "Needs attention",
@@ -767,6 +768,102 @@
         "cancelledWho": "{name}: {count, plural, =0 {nobody still signed up} one {# person still signed up} other {# people still signed up}}",
         "handled": "Mark handled",
         "handledDone": "Marked handled."
+      },
+      "day": {
+        "links": {
+          "checkIn": "Check-in",
+          "print": "Print roster",
+          "closeout": "Close out"
+        },
+        "event": "Event",
+        "print": {
+          "title": "Print roster",
+          "lead": "Everyone still coming, with a box to tick at the door. Print it as a backup for check-in.",
+          "printButton": "Print",
+          "pdfButton": "Download PDF",
+          "meta": "Printed {date} · {count, plural, one {# person} other {# people}}",
+          "when": "{date} · {time}",
+          "checkIn": "In",
+          "page": "Page {n} of {total}",
+          "withContact": "Includes email and phone. Keep printed copies secure and shred them after the event.",
+          "caption": "Roster for {event}",
+          "empty": "No one is signed up yet."
+        },
+        "exports": {
+          "title": "Recent files",
+          "lead": "Files are kept for 30 days, then deleted.",
+          "empty": "No files yet.",
+          "roster_pdf": "Roster PDF",
+          "summary_csv": "Summary CSV",
+          "row": "{kind}, made {date} · deleted {expires}",
+          "withContact": "with contact details"
+        },
+        "checkIn": {
+          "title": "Check-in",
+          "lead": "Find each person as they arrive and tap Check in.",
+          "search": "Find a volunteer",
+          "counts": "{checked} of {expected} checked in",
+          "button": "Check in",
+          "buttonFor": "Check in {name}",
+          "checkedIn": "Checked in {time}",
+          "done": "{name} is checked in.",
+          "undo": "Undo",
+          "undoFor": "Undo check-in for {name}",
+          "undone": "{name} isn't checked in anymore.",
+          "empty": "No one is expected at this event.",
+          "noMatch": "No one matches “{query}”.",
+          "closed": "This event is closed out, so check-in is over.",
+          "list": "Volunteers expected"
+        },
+        "closeout": {
+          "title": "Close out",
+          "lead": "After the event, mark everyone who didn't check in as a no-show and keep a summary.",
+          "notStarted": "You can close out once the event starts ({when}).",
+          "totals": "Totals for {event}",
+          "expected": "Expected",
+          "checkedIn": "Checked in",
+          "notYet": "Not checked in",
+          "noShows": "No-shows",
+          "cancelled": "Cancelled",
+          "removed": "Removed at the cutoff",
+          "button": "Close out {event}",
+          "dialogTitle": "Close out {event}?",
+          "dialogText": "{count, plural, =0 {Everyone expected has checked in.} one {# person who didn't check in will be marked as a no-show.} other {# people who didn't check in will be marked as no-shows.}} This can't be undone.",
+          "keep": "Not yet",
+          "done": "{event} is closed out.",
+          "closedAt": "Closed out {date}.",
+          "summaryButton": "Download summary (CSV)"
+        },
+        "csv": {
+          "event": "Event",
+          "date": "Date",
+          "expected": "Expected",
+          "checkedIn": "Checked in",
+          "noShows": "No-shows",
+          "cancelled": "Cancelled",
+          "removed": "Removed at the cutoff",
+          "name": "Name",
+          "status": "Status",
+          "shifts": "Shifts",
+          "agreement": "Agreement",
+          "checkedInAt": "Checked in at",
+          "email": "Email",
+          "phone": "Phone",
+          "group": "Group"
+        },
+        "errors": {
+          "denied": "You don't have permission to do that.",
+          "invalid": "That request wasn't valid. Reload the page and try again.",
+          "failed": "Something went wrong. Try again.",
+          "not_found": "We couldn't find that. Reload the page.",
+          "closed_out": "This event is already closed out.",
+          "already_checked_in": "They're already checked in.",
+          "not_confirmed": "Only confirmed volunteers can check in.",
+          "not_checked_in": "They weren't checked in.",
+          "undo_expired": "It's too late to undo here. Ask an admin to correct it.",
+          "not_started": "The event hasn't started yet.",
+          "already_closed": "This event is already closed out."
+        }
       }
     }
   },
