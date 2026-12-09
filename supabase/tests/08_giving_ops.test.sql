@@ -1,6 +1,6 @@
--- Giving operations (slice 7.1): totals in Postgres, refunds and recoveries.
+-- Giving operations (slices 7.1–7.2): totals in Postgres, refunds and recoveries; inquiry closing.
 begin;
-select plan(9);
+select plan(11);
 
 -- Start from an empty mirror so the totals are only these rows.
 delete from public.payments;
@@ -50,6 +50,12 @@ select is(
 select ok(not has_function_privilege('anon', 'public.giving_summary(text[], timestamptz, timestamptz)', 'execute'), 'anon can''t total giving');
 select ok(not has_function_privilege('authenticated', 'public.giving_summary(text[], timestamptz, timestamptz)', 'execute'), 'signed-in users can''t either');
 select ok(not has_function_privilege('anon', 'public.subscription_summary()', 'execute'), 'nor list monthly totals');
+
+insert into public.inquiries (id, type) values ('80000000-0000-4000-8000-000000000001', 'planned_giving');
+update public.inquiries set status = 'closed' where id = '80000000-0000-4000-8000-000000000001';
+select isnt((select closed_at from public.inquiries where id = '80000000-0000-4000-8000-000000000001'), null, 'closing an inquiry records when');
+update public.inquiries set status = 'follow_up' where id = '80000000-0000-4000-8000-000000000001';
+select is((select closed_at from public.inquiries where id = '80000000-0000-4000-8000-000000000001'), null, 'reopening clears it');
 
 select * from finish();
 rollback;

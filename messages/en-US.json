@@ -188,6 +188,7 @@
       "volunteers": "Volunteers",
       "links": "Links & QR codes",
       "giving": "Giving",
+      "inquiries": "Inquiries",
       "people": "People & Access",
       "audit": "Audit log",
       "integrations": "Integrations",
@@ -1012,6 +1013,101 @@
         "payments": "Payments",
         "paymentsCaption": "Payments for this {kind}",
         "noPayments": "No payments yet."
+      }
+    },
+    "inquiries": {
+      "title": "Inquiries",
+      "lead": "Planned-giving and Community Sponsor inquiries from the website. Give each one an owner and keep notes as you follow up.",
+      "filters": {
+        "status": "Status",
+        "type": "Type",
+        "allTypes": "All types",
+        "owner": "Owner",
+        "anyone": "Anyone",
+        "mine": "Mine"
+      },
+      "statusFilter": {
+        "open": "Open",
+        "new": "New",
+        "assigned": "Assigned",
+        "contacted": "Contacted",
+        "follow_up": "Follow up",
+        "closed": "Closed",
+        "all": "All"
+      },
+      "status": {
+        "new": "New",
+        "assigned": "Assigned",
+        "contacted": "Contacted",
+        "follow_up": "Follow up",
+        "closed": "Closed"
+      },
+      "type": {
+        "planned_giving": "Planned giving",
+        "business_sponsor": "Community Sponsor"
+      },
+      "types": {
+        "planned_giving": "Planned giving",
+        "business_sponsor": "Community Sponsors"
+      },
+      "columns": {
+        "received": "Received",
+        "who": "From",
+        "type": "Type",
+        "status": "Status",
+        "owner": "Owner"
+      },
+      "caption": "Inquiries",
+      "empty": "No inquiries match these filters.",
+      "noOwner": "No one yet",
+      "noName": "No name on file",
+      "prefers": {
+        "email": "Prefers email",
+        "phone": "Prefers a call"
+      },
+      "level": "{level} level",
+      "detail": {
+        "back": "All inquiries",
+        "lead": "{type} · received {date}",
+        "contact": "Contact",
+        "email": "Email",
+        "phone": "Phone",
+        "preferred": "Preferred contact",
+        "business": "Business",
+        "level": "Level",
+        "logo": "Logo on the website",
+        "logoYes": "Yes, they agreed",
+        "logoNo": "No",
+        "message": "Their message",
+        "noMessage": "They didn't leave a message.",
+        "handling": "Status and owner",
+        "notes": "Notes",
+        "noNotes": "No notes yet.",
+        "noteBy": "{name} · {date}",
+        "formerStaff": "Former staff",
+        "source": "How they found us",
+        "direct": "Came to the site directly",
+        "landing": "Landing page",
+        "closedOn": "Closed {date}"
+      },
+      "fields": {
+        "status": "Status",
+        "owner": "Owner",
+        "note": "Add a note"
+      },
+      "noteHint": "Only staff who can see inquiries read notes. Keep out account numbers and estate details.",
+      "save": "Save",
+      "saved": "Saved.",
+      "addNote": "Add note",
+      "noteAdded": "Note added.",
+      "errors": {
+        "denied": "You don't have access to inquiries.",
+        "invalid": "Something in that change wasn't valid. Reload and try again.",
+        "failed": "That didn't save. Try again.",
+        "not_found": "This inquiry no longer exists.",
+        "not_an_owner": "That person can't own inquiries.",
+        "unchanged": "Nothing changed.",
+        "note_required": "Write a note first."
       }
     }
   },

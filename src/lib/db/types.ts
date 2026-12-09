@@ -223,14 +223,14 @@ isOneToOne: false
                   ]
                 },"inquiries": {
                   Row: {
-                    "business_name": string | null,"created_at": string,"id": string,"landing_path": string | null,"logo_listing_consent": boolean | null,"message": string | null,"owner_staff_id": string | null,"person_id": string | null,"preferred_contact": string | null,"status": string,"tier_key": string | null,"type": string,"updated_at": string,"utm_campaign": string | null,"utm_content": string | null,"utm_medium": string | null,"utm_source": string | null
+                    "business_name": string | null,"closed_at": string | null,"created_at": string,"id": string,"landing_path": string | null,"logo_listing_consent": boolean | null,"message": string | null,"owner_staff_id": string | null,"person_id": string | null,"preferred_contact": string | null,"status": string,"tier_key": string | null,"type": string,"updated_at": string,"utm_campaign": string | null,"utm_content": string | null,"utm_medium": string | null,"utm_source": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_name"?: string | null,"created_at"?: string,"id"?: string,"landing_path"?: string | null,"logo_listing_consent"?: boolean | null,"message"?: string | null,"owner_staff_id"?: string | null,"person_id"?: string | null,"preferred_contact"?: string | null,"status"?: string,"tier_key"?: string | null,"type": string,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
+                    "business_name"?: string | null,"closed_at"?: string | null,"created_at"?: string,"id"?: string,"landing_path"?: string | null,"logo_listing_consent"?: boolean | null,"message"?: string | null,"owner_staff_id"?: string | null,"person_id"?: string | null,"preferred_contact"?: string | null,"status"?: string,"tier_key"?: string | null,"type": string,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
                   }
                   Update: {
-                    "business_name"?: string | null,"created_at"?: string,"id"?: string,"landing_path"?: string | null,"logo_listing_consent"?: boolean | null,"message"?: string | null,"owner_staff_id"?: string | null,"person_id"?: string | null,"preferred_contact"?: string | null,"status"?: string,"tier_key"?: string | null,"type"?: string,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
+                    "business_name"?: string | null,"closed_at"?: string | null,"created_at"?: string,"id"?: string,"landing_path"?: string | null,"logo_listing_consent"?: boolean | null,"message"?: string | null,"owner_staff_id"?: string | null,"person_id"?: string | null,"preferred_contact"?: string | null,"status"?: string,"tier_key"?: string | null,"type"?: string,"updated_at"?: string,"utm_campaign"?: string | null,"utm_content"?: string | null,"utm_medium"?: string | null,"utm_source"?: string | null
                   }
                   Relationships: [
                     {
@@ -244,6 +244,32 @@ isOneToOne: false
       columns: ["person_id"]
 isOneToOne: false
       referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"inquiry_notes": {
+                  Row: {
+                    "body": string,"created_at": string,"id": string,"inquiry_id": string,"staff_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"id"?: string,"inquiry_id": string,"staff_id"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"id"?: string,"inquiry_id"?: string,"staff_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "inquiry_notes_inquiry_id_fkey"
+      columns: ["inquiry_id"]
+isOneToOne: false
+      referencedRelation: "inquiries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inquiry_notes_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "staff_users"
       referencedColumns: ["id"]
     }
                   ]

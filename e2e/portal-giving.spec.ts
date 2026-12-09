@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./a11y";
-import { adminDb, hasDatabase, signInAs } from "./staff-session";
+import { adminDb, createStaff, hasDatabase, signInAs } from "./staff-session";
 
 /*
  * Phase 7: giving operations in the Staff Portal. Rows are written the way
@@ -136,5 +136,96 @@ test.describe("giving & memberships (7.1)", () => {
     const anonymous = await request.get("/staff/giving", { maxRedirects: 0 });
     expect(anonymous.status()).toBe(307);
     expect(anonymous.headers()["location"]).toContain("/staff/sign-in");
+  });
+});
+
+async function seedInquiry() {
+  const db = adminDb();
+  const tag = Math.random().toString(36).slice(2, 8);
+  const { data: person } = await db.from("people").insert({ first_name: "Ida", last_name: `Asker-${tag}`, email: `ida-${tag}@example.org`, phone: "214-555-0199" }).select("id").single();
+  const { data: inquiry, error } = await db
+    .from("inquiries")
+    .insert({
+      type: "business_sponsor",
+      person_id: person!.id,
+      preferred_contact: "phone",
+      message: "We'd like to sponsor the spring food drive.",
+      business_name: `Bakery ${tag}`,
+      tier_key: "community-partner",
+      logo_listing_consent: true,
+      utm_source: "facebook",
+      utm_medium: "post",
+      landing_path: "/",
+    })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  return { tag, id: inquiry!.id as string, name: `Ida Asker-${tag}` };
+}
+
+test.describe("inquiries queue (7.2)", () => {
+  test("an inquiry gets an owner, a status and notes; each change is audited, and closing takes it off the open list", async ({ page }) => {
+    const inquiry = await seedInquiry();
+    const owner = await createStaff({ permissions: ["inquiries.manage"], name: `Owner ${inquiry.tag}` });
+    const me = await signInAs(page, { permissions: ["inquiries.manage"] });
+    await nav(page).getByRole("link", { name: "Inquiries" }).click();
+    const row = page.getByRole("row").filter({ hasText: inquiry.name });
+    await expect(row).toContainText("Community Sponsor");
+    await expect(row).toContainText("Community partner level");
+    await expect(row).toContainText("New");
+    await expect(row).toContainText("Prefers a call");
+    expect(await axeViolations(page)).toEqual([]);
+
+    await row.getByRole("link", { name: inquiry.name }).click();
+    await expect(page.getByRole("heading", { level: 1, name: inquiry.name })).toBeVisible();
+    await expect(page.getByText("We'd like to sponsor the spring food drive.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "214-555-0199" })).toHaveAttribute("href", "tel:2145550199");
+    await expect(page.getByText("How they found us: facebook · post")).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+
+    // Giving it an owner assigns it.
+    await page.getByRole("combobox", { name: "Owner" }).click();
+    await page.getByRole("option", { name: owner.name }).click();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.locator('[data-slot="toast"]').filter({ hasText: "Saved." })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Status" })).toHaveText(/Assigned/);
+    const db = adminDb();
+    const { data: assigned } = await db.from("audit_log").select("before, after").eq("action", "inquiry.update").eq("target_id", inquiry.id).single();
+    expect(assigned).toEqual({ before: { status: "new", ownerId: null }, after: { status: "assigned", ownerId: owner.id } });
+
+    // A note, kept with its author.
+    await page.getByRole("textbox", { name: "Add a note" }).fill("Called; sending the sponsor packet.");
+    await page.getByRole("button", { name: "Add note" }).click();
+    await expect(page.getByText("Called; sending the sponsor packet.")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Add a note" })).toHaveValue("");
+    const { data: noted } = await db.from("audit_log").select("after").eq("action", "inquiry.note").eq("target_id", inquiry.id).single();
+    expect(noted?.after).toMatchObject({ noteId: expect.any(String) });
+    expect(JSON.stringify(noted?.after)).not.toContain("sponsor packet");
+
+    // Closing records when, and the open list no longer shows it.
+    await page.getByRole("combobox", { name: "Status" }).click();
+    await page.getByRole("option", { name: "Closed" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText(/^Closed [A-Z][a-z]{2} \d/)).toBeVisible();
+    const { data: closed } = await db.from("inquiries").select("status, closed_at").eq("id", inquiry.id).single();
+    expect(closed?.status).toBe("closed");
+    expect(closed?.closed_at).toBeTruthy();
+    const { count } = await db.from("audit_log").select("id", { count: "exact", head: true }).eq("action", "inquiry.update").eq("target_id", inquiry.id).eq("actor_staff_id", me.id);
+    expect(count).toBe(2);
+
+    await page.goto("/staff/inquiries");
+    await expect(page.getByRole("row").filter({ hasText: inquiry.name })).toHaveCount(0);
+    await page.goto("/staff/inquiries?status=closed");
+    await expect(page.getByRole("row").filter({ hasText: inquiry.name })).toContainText("Closed");
+  });
+
+  test("without inquiries.manage there is no queue or inquiry", async ({ page }) => {
+    const inquiry = await seedInquiry();
+    await signInAs(page, { permissions: ["giving.view"] });
+    await expect(nav(page).getByRole("link", { name: "Inquiries" })).toHaveCount(0);
+    for (const path of ["/staff/inquiries", `/staff/inquiries/${inquiry.id}`]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/staff\?denied=1$/);
+    }
   });
 });
