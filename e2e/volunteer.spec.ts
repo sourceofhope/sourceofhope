@@ -371,10 +371,12 @@ test.describe("Eventbrite intake (6.5)", () => {
   });
 
   test("Vercel's one daily cron runs every job in turn, each recorded on its own", async ({ request }) => {
+    // reconcile-payments asks Stripe and PayPal when keys are set; the route allows 60 seconds.
+    test.setTimeout(60_000);
     const run = await request.get("/api/jobs/daily", { headers: { authorization: `Bearer ${CRON_TEST_SECRET}` } });
     expect(run.status()).toBe(200);
     const body = (await run.json()) as { ok: boolean; results: Record<string, { ok: boolean }> };
-    expect(Object.keys(body.results)).toEqual(["eventbrite-intake", "cutoff", "reminders", "eventbrite-capacity", "exports-purge"]);
+    expect(Object.keys(body.results)).toEqual(["eventbrite-intake", "cutoff", "reminders", "eventbrite-capacity", "exports-purge", "reconcile-payments"]);
     expect(Object.values(body.results).every((r) => r.ok)).toBe(true);
     expect((await request.get("/api/jobs/daily")).status()).toBe(401);
   });

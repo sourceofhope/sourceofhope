@@ -8,9 +8,11 @@ import { Heading } from "@/components/ui/heading";
 import { TextLink } from "@/components/ui/link";
 import { Stat, StatList } from "@/components/ui/stat";
 import { Table, TableHead, Td, Th } from "@/components/ui/table";
-import { getOverview } from "@/features/portal/overview";
-import { formatEventDate, formatTime } from "@/i18n/format";
+import { money, ProviderLink } from "@/features/portal/giving-view";
+import { getOverview, type DriftItem } from "@/features/portal/overview";
+import { formatDate, formatEventDate, formatTime } from "@/i18n/format";
 import { requireStaffPage } from "@/lib/auth/guard";
+import { stripeTestMode } from "@/lib/giving/portal";
 import { hasPermission } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -21,12 +23,14 @@ export default async function StaffOverviewPage({ searchParams }: { searchParams
   const t = await getTranslations("Staff.overview");
   const { denied } = await searchParams;
   const overview = await getOverview(staff);
+  const testMode = stripeTestMode();
   const can = (p: Parameters<typeof hasPermission>[1]) => hasPermission(staff, p);
-  const { pendingAgreements, intakeReviews, newInquiries } = overview.attention;
+  const { pendingAgreements, intakeReviews, newInquiries, paymentDrift } = overview.attention;
   const attention = [
     pendingAgreements !== null ? { label: t("attention.pendingAgreements"), value: pendingAgreements } : null,
     intakeReviews !== null ? { label: t("attention.intakeReviews"), value: intakeReviews } : null,
     newInquiries !== null ? { label: t("attention.newInquiries"), value: newInquiries } : null,
+    paymentDrift !== null ? { label: t("attention.paymentDrift"), value: paymentDrift } : null,
   ].filter((item): item is { label: string; value: number } => item !== null);
 
   return (
@@ -66,6 +70,42 @@ export default async function StaffOverviewPage({ searchParams }: { searchParams
               <Stat key={item.label} value={String(item.value)} label={item.label} />
             ))}
           </StatList>
+        </section>
+      ) : null}
+
+      {overview.drift?.length ? (
+        <section aria-labelledby="drift" className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <Heading level={2} size="xl" id="drift">
+              {t("drift.title")}
+            </Heading>
+            <p className="m-0 text-ink-soft">{t("drift.lead")}</p>
+          </div>
+          <Table caption={t("drift.caption")} hideCaption>
+            <TableHead>
+              <tr>
+                <Th>{t("drift.record")}</Th>
+                <Th>{t("drift.difference")}</Th>
+                <Th>{t("drift.ours")}</Th>
+                <Th>{t("drift.theirs")}</Th>
+                <Th>{t("drift.since")}</Th>
+              </tr>
+            </TableHead>
+            <tbody>
+              {overview.drift.map((item) => (
+                <tr key={item.id}>
+                  <Td>
+                    <DriftRecord item={item} label={t(`drift.sources.${item.source}`)} testMode={testMode} />
+                  </Td>
+                  <Td>{t(`drift.fields.${item.field}`)}</Td>
+                  <Td>{driftValue(item, item.ours)}</Td>
+                  <Td>{item.field === "missing" ? t("drift.notFound") : driftValue(item, item.theirs)}</Td>
+                  <Td>{formatDate(new Date(item.firstSeenAt), "en-US", "medium")}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+          {paymentDrift !== null && paymentDrift > overview.drift.length ? <p className="m-0 text-sm text-ink-soft">{t("drift.more", { shown: overview.drift.length, total: paymentDrift })}</p> : null}
         </section>
       ) : null}
 
@@ -110,5 +150,24 @@ export default async function StaffOverviewPage({ searchParams }: { searchParams
 
       {!attention.length && !overview.events ? <p className="m-0 text-ink-soft">{t("nothingYet")}</p> : null}
     </PortalPage>
+  );
+}
+
+/** Amounts as money; status words as words ("partially_refunded" → "Partially refunded"). */
+function driftValue(item: DriftItem, value: string | null): string {
+  if (value === null) return "";
+  if ((item.field === "amount" || item.field === "refunded") && /^\d+$/.test(value)) return money(Number(value));
+  const words = value.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The record's own portal page where there is one, and the provider's side of it. */
+function DriftRecord({ item, label, testMode }: { item: DriftItem; label: string; testMode: boolean }) {
+  const portal = item.source === "subscription" ? `/staff/giving/monthly/${item.recordId}` : item.source === "store_order" ? `/staff/store/${item.recordId}` : null;
+  return (
+    <span className="flex flex-col items-start gap-1">
+      {portal ? <TextLink href={portal}>{label}</TextLink> : <span>{label}</span>}
+      <ProviderLink provider={item.provider} providerRef={item.providerRef} testMode={testMode} />
+    </span>
   );
 }

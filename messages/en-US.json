@@ -142,7 +142,8 @@
         "title": "Needs attention",
         "pendingAgreements": "Sign-ups waiting on an agreement",
         "intakeReviews": "Eventbrite matches to review",
-        "newInquiries": "New inquiries"
+        "newInquiries": "New inquiries",
+        "paymentDrift": "Payment differences"
       },
       "events": {
         "title": "Upcoming events",
@@ -160,7 +161,30 @@
         "published": "Published"
       },
       "security": "Two-step sign-in",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "drift": {
+        "title": "Payment differences",
+        "lead": "The daily check found these differences between our records and Stripe or PayPal. Each one clears on the next check once both sides agree.",
+        "caption": "Open differences between our records and Stripe or PayPal",
+        "record": "Record",
+        "difference": "Difference",
+        "ours": "Our record",
+        "theirs": "Provider",
+        "since": "First seen",
+        "sources": {
+          "payment": "Payment",
+          "subscription": "Monthly or sponsor",
+          "store_order": "Store order"
+        },
+        "fields": {
+          "status": "Status",
+          "amount": "Amount",
+          "refunded": "Refunded",
+          "missing": "Not found"
+        },
+        "notFound": "Not found",
+        "more": "Showing the newest {shown} of {total}."
+      }
     },
     "security": {
       "title": "Two-step sign-in",

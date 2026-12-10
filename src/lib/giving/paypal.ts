@@ -117,6 +117,16 @@ export async function capturePayPalGift(orderId: string, onPaid: (payment: Payme
   return { publicRef: payment.public_ref, status: "succeeded" };
 }
 
+/** An order as PayPal has it now (reconcile-payments, slice 7.5). Null when PayPal has no such order. */
+export async function getPayPalOrder(orderId: string): Promise<{ status?: string; purchase_units?: { payments?: { captures?: { status?: string; amount?: { value: string } }[] } }[] } | null> {
+  try {
+    return await paypal(`/v2/checkout/orders/${encodeURIComponent(orderId)}`, { method: "GET" });
+  } catch (error) {
+    if (error instanceof Error && / 404$/.test(error.message)) return null;
+    throw error;
+  }
+}
+
 /** Ask PayPal to verify a webhook's signature (PayPal's documented method). */
 export async function verifyPayPalWebhook(headers: Headers, event: unknown): Promise<boolean> {
   const webhookId = env().PAYPAL_WEBHOOK_ID;

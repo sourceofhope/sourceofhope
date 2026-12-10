@@ -4,8 +4,9 @@ import { hasPermission, type StaffMember } from "@/lib/permissions";
 
 /*
  * The portal Overview (spec §15): today's and upcoming events with sign-up
- * and agreement counts, and the items that need attention. Counts only; no
- * names or contact details here. Each block appears only with its permission.
+ * and agreement counts, the items that need attention, and open differences
+ * from Stripe and PayPal. Counts and references only; no names or contact
+ * details here. Each block appears only with its permission.
  */
 
 export type OverviewEvent = {
@@ -18,10 +19,26 @@ export type OverviewEvent = {
   pending: number;
 };
 
+export type DriftItem = {
+  id: string;
+  source: "payment" | "subscription" | "store_order";
+  recordId: string;
+  provider: "stripe" | "paypal";
+  providerRef: string;
+  field: "status" | "amount" | "refunded" | "missing";
+  ours: string | null;
+  theirs: string | null;
+  firstSeenAt: string;
+};
+
 export type Overview = {
   events: OverviewEvent[] | null;
-  attention: { pendingAgreements: number | null; intakeReviews: number | null; newInquiries: number | null };
+  attention: { pendingAgreements: number | null; intakeReviews: number | null; newInquiries: number | null; paymentDrift: number | null };
+  /** Open differences from Stripe and PayPal (reconcile-payments, slice 7.5), newest first. */
+  drift: DriftItem[] | null;
 };
+
+const DRIFT_SHOWN = 20;
 
 const ACTIVE = ["incomplete", "awaiting_agreement", "confirmed", "checked_in"];
 
@@ -71,12 +88,41 @@ export async function getOverview(staff: StaffMember, now = new Date()): Promise
     return n ?? 0;
   };
 
+  // Payments and subscriptions with giving.view; store orders with store.manage.
+  const driftSources = [...(hasPermission(staff, "giving.view") ? ["payment", "subscription"] : []), ...(hasPermission(staff, "store.manage") ? ["store_order"] : [])];
+  let drift: DriftItem[] | null = null;
+  let paymentDrift: number | null = null;
+  if (driftSources.length) {
+    const { data, count: open, error } = await db()
+      .from("payment_drift")
+      .select("id, source, record_id, provider, provider_ref, field, ours, theirs, first_seen_at", { count: "exact" })
+      .is("resolved_at", null)
+      .in("source", driftSources)
+      .order("first_seen_at", { ascending: false })
+      .limit(DRIFT_SHOWN);
+    if (error) throw new Error(`overview drift: ${error.message}`);
+    paymentDrift = open ?? 0;
+    drift = (data ?? []).map((d) => ({
+      id: d.id,
+      source: d.source as DriftItem["source"],
+      recordId: d.record_id,
+      provider: d.provider as DriftItem["provider"],
+      providerRef: d.provider_ref,
+      field: d.field as DriftItem["field"],
+      ours: d.ours,
+      theirs: d.theirs,
+      firstSeenAt: d.first_seen_at,
+    }));
+  }
+
   return {
     events,
     attention: {
       pendingAgreements,
       intakeReviews: hasPermission(staff, "volunteers.manage") ? await count("intake_review", "status", "open") : null,
       newInquiries: hasPermission(staff, "inquiries.manage") ? await count("inquiries", "status", "new") : null,
+      paymentDrift,
     },
+    drift,
   };
 }

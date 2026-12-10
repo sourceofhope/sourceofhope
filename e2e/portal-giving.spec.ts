@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { CRON_TEST_SECRET } from "../playwright.config";
 import { axeViolations } from "./a11y";
 import { adminDb, createStaff, hasDatabase, signInAs } from "./staff-session";
 
@@ -425,5 +426,79 @@ test.describe("reports (7.4)", () => {
     await expect(page).toHaveURL(/\/staff\?denied=1$/);
     expect((await page.request.get("/staff/reports/export?report=events&period=30d")).status()).toBe(403);
     expect((await request.get("/staff/reports/export?report=events&period=30d")).status()).toBe(401);
+  });
+});
+
+test.describe("payment differences (7.5)", () => {
+  /**
+   * Open differences as the daily reconcile-payments job records them. The
+   * record ids aren't in any table, so a daily run in a parallel test never
+   * re-checks (and resolves) them, and they're dated a day ahead so its own
+   * rows don't push them off the newest 20.
+   */
+  async function seedDrift() {
+    const tag = Math.random().toString(36).slice(2, 8);
+    const ids = { payment: crypto.randomUUID(), subscription: crypto.randomUUID(), order: crypto.randomUUID() };
+    const seen = new Date(Date.now() + 86_400_000).toISOString();
+    const base = { provider: "stripe", first_seen_at: seen, last_seen_at: seen };
+    const { error } = await adminDb()
+      .from("payment_drift")
+      .insert([
+        { ...base, source: "payment", record_id: ids.payment, provider_ref: `pi_${tag}`, field: "status", ours: "succeeded", theirs: "refunded" },
+        { ...base, source: "payment", record_id: ids.payment, provider_ref: `pi_${tag}`, field: "refunded", ours: "0", theirs: "10300" },
+        { ...base, source: "subscription", record_id: ids.subscription, provider_ref: `sub_${tag}`, field: "status", ours: "past_due", theirs: "active" },
+        { ...base, source: "store_order", record_id: ids.order, provider_ref: `pi_${tag}o`, field: "missing", ours: "paid", theirs: "missing" },
+      ]);
+    if (error) throw new Error(error.message);
+    return { tag, ...ids };
+  }
+
+  const driftTable = (page: Page) => page.getByRole("table", { name: "Open differences between our records and Stripe or PayPal" });
+  const rowWith = (page: Page, selector: string) => driftTable(page).getByRole("row").filter({ has: page.locator(selector) });
+
+  test("the Overview lists open differences from Stripe and PayPal, each with its record", async ({ page }) => {
+    const seed = await seedDrift();
+    await signInAs(page, { permissions: ["giving.view"] });
+    await page.goto("/staff");
+    await expect(page.getByRole("region", { name: "Needs attention" })).toContainText("Payment differences");
+
+    const payment = rowWith(page, `a[href$="/payments/pi_${seed.tag}"]`);
+    await expect(payment).toHaveCount(2);
+    await expect(payment.filter({ hasText: "Succeeded" }).getByRole("cell")).toHaveText([/^Payment/, "Status", "Succeeded", "Refunded", /\d{4}$/]);
+    await expect(payment.filter({ hasText: "$103.00" }).getByRole("cell")).toHaveText([/^Payment/, "Refunded", "$0.00", "$103.00", /\d{4}$/]);
+
+    const subscription = rowWith(page, `a[href="/staff/giving/monthly/${seed.subscription}"]`);
+    await expect(subscription.getByRole("cell")).toHaveText([/^Monthly or sponsor/, "Status", "Past due", "Active", /\d{4}$/]);
+    await expect(subscription.getByRole("link", { name: /^Stripe/ })).toHaveAttribute("href", new RegExp(`/subscriptions/sub_${seed.tag}$`));
+
+    // Store orders are for store.manage, not giving.view.
+    await expect(page.locator(`a[href="/staff/store/${seed.order}"]`)).toHaveCount(0);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
+  test("store staff see store order differences only; staff without either see none", async ({ page, browser }) => {
+    const seed = await seedDrift();
+    await signInAs(page, { permissions: ["store.manage"] });
+    await page.goto("/staff");
+    const order = rowWith(page, `a[href="/staff/store/${seed.order}"]`);
+    await expect(order.getByRole("cell")).toHaveText([/^Store order/, "Not found", "Paid", "Not found", /\d{4}$/]);
+    await expect(page.locator(`a[href$="/payments/pi_${seed.tag}"]`)).toHaveCount(0);
+    await expect(page.locator(`a[href="/staff/giving/monthly/${seed.subscription}"]`)).toHaveCount(0);
+
+    const other = await browser.newPage();
+    await signInAs(other, { permissions: ["events.manage"] });
+    await other.goto("/staff");
+    await expect(other.getByText("Payment differences")).toHaveCount(0);
+    await other.close();
+  });
+
+  test("the job runs on its own URL with the cron secret, and records its run", async ({ request }) => {
+    test.setTimeout(60_000);
+    expect((await request.get("/api/jobs/reconcile-payments")).status()).toBe(401);
+    const run = await request.get("/api/jobs/reconcile-payments", { headers: { authorization: `Bearer ${CRON_TEST_SECRET}` } });
+    expect(run.status()).toBe(200);
+    expect(((await run.json()) as { ok: boolean }).ok).toBe(true);
+    const { data: last } = await adminDb().from("job_runs").select("status").eq("job", "reconcile-payments").order("started_at", { ascending: false }).limit(1).single();
+    expect(last?.status).toBe("succeeded");
   });
 });
