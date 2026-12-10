@@ -4,6 +4,7 @@ import Stripe from 'stripe';
 import { rateLimit } from '@/lib/rate-limit';
 import { PricingError, quoteStoreOrder, toCents } from '@/lib/store-pricing';
 import { readJsonObject } from '@/lib/validation';
+import { recordStoreOrder } from '@/lib/store/orders.server';
 
 type CheckoutAddress = {
     firstName?: string;
@@ -246,6 +247,27 @@ export async function POST(request: Request) {
                 }
                 : undefined,
         });
+
+        // Record the order before the customer pays (slice 7.3); if that fails, nothing can be paid.
+        try {
+            await recordStoreOrder({
+                provider: 'stripe',
+                providerRef: paymentIntent.id,
+                quote,
+                contact: {
+                    name: shippingAddress ? `${shippingAddress.firstName || ''} ${shippingAddress.lastName || ''}`.trim() || null : null,
+                    email: email ?? null,
+                    line1: shippingAddress?.address || null,
+                    city: shippingAddress?.city || null,
+                    state: shippingAddress?.state || null,
+                    postalCode: shippingAddress?.zipCode || null,
+                    country: shippingAddress?.country || 'US',
+                },
+            });
+        } catch (error) {
+            await stripe.paymentIntents.cancel(paymentIntent.id).catch(() => undefined);
+            throw error;
+        }
 
         await stripe.invoices.update(pendingInvoice.id, {
             metadata: {

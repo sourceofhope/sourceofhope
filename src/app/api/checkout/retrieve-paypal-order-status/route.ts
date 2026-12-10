@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getEnvironment } from '@/lib/environment.server';
 import { rateLimit } from '@/lib/rate-limit';
+import { isDatabaseConfigured } from '@/lib/db/client';
+import { storePayPalCaptured } from '@/lib/store/order-events';
+import { postgresStoreOrderRepo } from '@/lib/store/orders.server';
 
 type PaypalOrderDetails = {
     status?: string;
@@ -89,6 +92,14 @@ export async function GET(request: Request) {
             }
 
             order = (await captureResponse.json()) as PaypalOrderDetails;
+        }
+
+        // Mark the store order paid with the payer and shipping (slice 7.3). PayPal's webhook is the
+        // second path, so a failure here is logged, not shown to the customer.
+        if (order.status === 'COMPLETED' && isDatabaseConfigured()) {
+            await storePayPalCaptured(postgresStoreOrderRepo(), token, order as Parameters<typeof storePayPalCaptured>[2]).catch((error) =>
+                console.error('Store order capture record error:', error),
+            );
         }
 
         const customerEmail = order.payer?.email_address || order.payer?.payer_info?.email || '';

@@ -6,6 +6,8 @@ import { sendGiftReceipt } from "@/lib/giving/receipt";
 import { postgresGivingRepo } from "@/lib/giving/repo";
 import { createLogger } from "@/lib/platform/log";
 import { processOnce } from "@/lib/platform/webhooks";
+import { storePayPalCaptured, storePayPalRefunded } from "@/lib/store/order-events";
+import { postgresStoreOrderRepo } from "@/lib/store/orders.server";
 
 const log = createLogger("webhooks.paypal");
 
@@ -30,7 +32,17 @@ export async function POST(request: Request) {
     await processOnce(postgresWebhookLedger(), { provider: "paypal", externalEventId: event.id, type: event.event_type }, async () => {
       const orderId = event.resource.supplementary_data?.related_ids?.order_id;
       const payment = orderId ? await repo.findPayment("paypal", orderId) : event.resource.custom_id ? await repo.findPaymentByPublicRef(event.resource.custom_id) : null;
-      if (!payment) return;
+      if (!payment) {
+        // Not a gift: maybe a store order (slice 7.3). Contact and shipping came with the capture on return.
+        if (!orderId) return;
+        const store = postgresStoreOrderRepo();
+        if (event.event_type === "PAYMENT.CAPTURE.COMPLETED") {
+          await storePayPalCaptured(store, orderId, { purchase_units: [{ payments: { captures: [{ id: event.resource.id }] } }] });
+        } else if (event.event_type === "PAYMENT.CAPTURE.REFUNDED" && event.resource.amount) {
+          await storePayPalRefunded(store, orderId, Math.round(Number(event.resource.amount.value) * 100));
+        }
+        return;
+      }
       if (event.event_type === "PAYMENT.CAPTURE.COMPLETED") {
         const amount = event.resource.amount ? Math.round(Number(event.resource.amount.value) * 100) : payment.amount_cents;
         if (payment.status !== "succeeded") await repo.updatePayment(payment.id, { status: "succeeded", amount_cents: amount });

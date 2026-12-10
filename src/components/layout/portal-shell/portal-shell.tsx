@@ -12,6 +12,7 @@ import {
   LinkIcon,
   PuzzlePieceIcon,
   ShieldCheckIcon,
+  ShoppingBagIcon,
   UsersIcon,
 } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ const ICONS = {
   link: LinkIcon,
   gift: GiftIcon,
   inbox: InboxIcon,
+  bag: ShoppingBagIcon,
   users: UsersIcon,
   log: ClipboardDocumentListIcon,
   plug: PuzzlePieceIcon,

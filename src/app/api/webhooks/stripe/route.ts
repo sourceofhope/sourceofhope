@@ -9,6 +9,8 @@ import { stripe } from "@/lib/giving/stripe";
 import { handleStripeEvent } from "@/lib/giving/webhook";
 import { createLogger } from "@/lib/platform/log";
 import { processOnce } from "@/lib/platform/webhooks";
+import { handleStoreStripeEvent } from "@/lib/store/order-events";
+import { postgresStoreOrderRepo } from "@/lib/store/orders.server";
 
 const log = createLogger("webhooks.stripe");
 
@@ -61,7 +63,11 @@ export async function POST(request: Request) {
       else if (event.data.object && "metadata" in event.data.object && (event.data.object.metadata as Stripe.Metadata | null)?.app === "v2") throw new Error("database not configured");
       return NextResponse.json({ received: true });
     }
-    const result = await processOnce(postgresWebhookLedger(), { provider: "stripe", externalEventId: event.id, type: event.type }, () => handleStripeEvent(event, deps));
+    const result = await processOnce(postgresWebhookLedger(), { provider: "stripe", externalEventId: event.id, type: event.type }, async () => {
+      await handleStripeEvent(event, deps);
+      // Store orders (slice 7.3): after the store's own invoice handling, so a paid order is settled in Stripe first.
+      await handleStoreStripeEvent(event, postgresStoreOrderRepo());
+    });
     return NextResponse.json({ received: true, result });
   } catch (error) {
     log.error("stripe webhook failed", { type: event.type, error });

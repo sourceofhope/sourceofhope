@@ -229,3 +229,101 @@ test.describe("inquiries queue (7.2)", () => {
     }
   });
 });
+
+/** A paid store order with two lines and a shipping address. */
+async function seedOrder(status = "paid") {
+  const db = adminDb();
+  const tag = Math.random().toString(36).slice(2, 8);
+  const { data: order, error } = await db
+    .from("store_orders")
+    .insert({
+      provider: "stripe",
+      provider_ref: `pi_${tag}`,
+      payment_ref: `pi_${tag}`,
+      status,
+      contact_name: `Sam Shopper-${tag}`,
+      contact_email: `sam-${tag}@example.org`,
+      shipping_line1: "1 Main St",
+      shipping_city: "Dallas",
+      shipping_state: "TX",
+      shipping_postal_code: "75201",
+      shipping_country: "US",
+      shipping_method: "Standard",
+      subtotal_cents: 5_000,
+      shipping_cents: 800,
+      tax_cents: 413,
+      fee_cents: 0,
+      total_cents: 6_213,
+      paid_at: status === "paid" ? new Date().toISOString() : null,
+    })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  await db.from("store_order_items").insert([
+    { order_id: order!.id, product_id: "tee", title: "Hope T-shirt", size: "M", quantity: 2, unit_price_cents: 2_000 },
+    { order_id: order!.id, product_id: "mug", title: "Hope mug", size: null, quantity: 1, unit_price_cents: 1_000 },
+  ]);
+  return { id: order!.id as string, tag, number: order!.id.replace(/-/g, "").slice(0, 8).toUpperCase(), name: `Sam Shopper-${tag}` };
+}
+
+test.describe("store orders (7.3)", () => {
+  test("a paid order is packed and shipped, each step audited; fulfilled orders leave the to-do list", async ({ page }) => {
+    const order = await seedOrder();
+    const me = await signInAs(page, { permissions: ["store.manage"], name: `Packer ${Math.random().toString(36).slice(2, 6)}` });
+    await nav(page).getByRole("link", { name: "Store orders" }).click();
+    const row = page.getByRole("row").filter({ hasText: order.name });
+    await expect(row).toContainText("3 items");
+    await expect(row).toContainText("$62.13");
+    await expect(row).toContainText("Paid");
+    expect(await axeViolations(page)).toEqual([]);
+
+    await row.getByRole("link", { name: order.number }).click();
+    await expect(page.getByRole("heading", { level: 1, name: `Order ${order.number}` })).toBeVisible();
+    await expect(page.locator("address")).toContainText("Dallas, TX 75201");
+    const items = page.getByRole("table", { name: `Items in order ${order.number}` });
+    await expect(items.getByRole("row").filter({ hasText: "Hope T-shirt" })).toContainText("$40.00");
+    await expect(page.getByRole("link", { name: /^Stripe/ })).toHaveAttribute("href", new RegExp(`/payments/pi_${order.tag}$`));
+    expect(await axeViolations(page)).toEqual([]);
+
+    await page.getByRole("button", { name: "Mark processing" }).click();
+    await expect(page.locator('[data-slot="toast"]').filter({ hasText: `Order ${order.number} is processing.` })).toBeVisible();
+    await page.getByRole("button", { name: "Mark fulfilled" }).click();
+    await expect(page.getByText(new RegExp(`^Fulfilled .* by ${me.name}$`))).toBeVisible();
+    await expect(page.getByRole("button", { name: "Back to processing" })).toBeVisible();
+
+    const db = adminDb();
+    const { data: trail } = await db.from("audit_log").select("before, after").eq("action", "store_order.status").eq("target_id", order.id).order("at");
+    expect(trail).toEqual([
+      { before: { status: "paid" }, after: { status: "processing" } },
+      { before: { status: "processing" }, after: { status: "fulfilled" } },
+    ]);
+    await page.goto("/staff/store");
+    await expect(page.getByRole("row").filter({ hasText: order.name })).toHaveCount(0);
+  });
+
+  test("canceling asks first, names the order and says it doesn't refund", async ({ page }) => {
+    const order = await seedOrder();
+    await signInAs(page, { permissions: ["store.manage"] });
+    await page.goto(`/staff/store/${order.id}`);
+    await page.getByRole("button", { name: "Cancel order" }).click();
+    const dialog = page.getByRole("dialog", { name: `Cancel order ${order.number}?` });
+    await expect(dialog).toContainText("Canceling doesn't refund the customer.");
+    await dialog.getByRole("textbox", { name: /Why/ }).fill("Customer asked by phone.");
+    await dialog.getByRole("button", { name: `Cancel order ${order.number}` }).click();
+    await expect(page.locator('[data-slot="toast"]').filter({ hasText: `Order ${order.number} is canceled.` })).toBeVisible();
+    await expect(page.getByText("Staff note: Customer asked by phone.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Cancel order" })).toHaveCount(0);
+    const { data: entry } = await adminDb().from("audit_log").select("after").eq("action", "store_order.status").eq("target_id", order.id).single();
+    expect(entry?.after).toEqual({ status: "canceled", note: true });
+  });
+
+  test("without store.manage there are no orders to see", async ({ page }) => {
+    const order = await seedOrder();
+    await signInAs(page, { permissions: ["giving.view", "inquiries.manage"] });
+    await expect(nav(page).getByRole("link", { name: "Store orders" })).toHaveCount(0);
+    for (const path of ["/staff/store", `/staff/store/${order.id}`]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/staff\?denied=1$/);
+    }
+  });
+});

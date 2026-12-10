@@ -4,6 +4,7 @@ import Stripe from 'stripe';
 import { rateLimit } from '@/lib/rate-limit';
 import { PricingError, getSiteOrigin, quoteStoreOrder, toCents } from '@/lib/store-pricing';
 import { readJsonObject } from '@/lib/validation';
+import { recordStoreOrder } from '@/lib/store/orders.server';
 
 function buildStripeShippingOptions(
     shippingName: string,
@@ -130,6 +131,14 @@ export async function POST(request: Request) {
                 ui_tax_amount: quote.tax.toFixed(2),
             },
         });
+
+        // Record the order before the customer pays (slice 7.3); contact and shipping arrive with the paid webhook.
+        try {
+            await recordStoreOrder({ provider: 'stripe', providerRef: session.id, quote });
+        } catch (error) {
+            await stripe.checkout.sessions.expire(session.id).catch(() => undefined);
+            throw error;
+        }
 
         return NextResponse.json({
             url: session.url,

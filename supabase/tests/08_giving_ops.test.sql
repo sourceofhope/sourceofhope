@@ -1,6 +1,7 @@
--- Giving operations (slices 7.1–7.2): totals in Postgres, refunds and recoveries; inquiry closing.
+-- Giving operations (slices 7.1–7.3): totals in Postgres, refunds and recoveries; inquiry closing;
+-- and the schema review: no card, bank or account data anywhere.
 begin;
-select plan(11);
+select plan(12);
 
 -- Start from an empty mirror so the totals are only these rows.
 delete from public.payments;
@@ -56,6 +57,14 @@ update public.inquiries set status = 'closed' where id = '80000000-0000-4000-800
 select isnt((select closed_at from public.inquiries where id = '80000000-0000-4000-8000-000000000001'), null, 'closing an inquiry records when');
 update public.inquiries set status = 'follow_up' where id = '80000000-0000-4000-8000-000000000001';
 select is((select closed_at from public.inquiries where id = '80000000-0000-4000-8000-000000000001'), null, 'reopening clears it');
+
+-- 02 §4: no card, bank or PayPal account data is ever stored.
+select is_empty(
+  $$ select table_name || '.' || column_name from information_schema.columns
+     where table_schema = 'public'
+       and column_name ~* '(^|_)(card|cards|cvc|cvv|pan|iban|bic|swift|routing|bank|exp_month|exp_year|expiry|account_number|paypal_account|payer_id)(_|$)' $$,
+  'no column holds card, bank or payment-account data'
+);
 
 select * from finish();
 rollback;

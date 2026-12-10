@@ -189,6 +189,7 @@
       "links": "Links & QR codes",
       "giving": "Giving",
       "inquiries": "Inquiries",
+      "store": "Store orders",
       "people": "People & Access",
       "audit": "Audit log",
       "integrations": "Integrations",
@@ -1108,6 +1109,100 @@
         "not_an_owner": "That person can't own inquiries.",
         "unchanged": "Nothing changed.",
         "note_required": "Write a note first."
+      }
+    },
+    "store": {
+      "title": "Store orders",
+      "lead": "Orders from the online store. Pack and ship what's paid, then mark it fulfilled. Refunds are made in Stripe or PayPal and show here on their own.",
+      "waiting": "{count, plural, =0 {Nothing waiting to ship.} one {# order waiting to ship.} other {# orders waiting to ship.}}",
+      "filters": {
+        "status": "Status"
+      },
+      "statusFilter": {
+        "to_fulfill": "To fulfill",
+        "pending": "Not paid",
+        "paid": "Paid",
+        "processing": "Processing",
+        "fulfilled": "Fulfilled",
+        "canceled": "Canceled",
+        "refunded": "Refunded",
+        "all": "All"
+      },
+      "status": {
+        "pending": "Not paid",
+        "paid": "Paid",
+        "processing": "Processing",
+        "fulfilled": "Fulfilled",
+        "canceled": "Canceled",
+        "refunded": "Refunded"
+      },
+      "columns": {
+        "order": "Order",
+        "customer": "Customer",
+        "items": "Items",
+        "total": "Total",
+        "status": "Status",
+        "placed": "Placed"
+      },
+      "items": "{count, plural, one {# item} other {# items}}",
+      "caption": "Store orders",
+      "empty": "No orders match this filter.",
+      "noName": "No name yet",
+      "orderTitle": "Order {number}",
+      "detail": {
+        "back": "All orders",
+        "lead": "Placed {date} · {provider}",
+        "provider": {
+          "stripe": "Paid with Stripe",
+          "paypal": "Paid with PayPal"
+        },
+        "items": "Items",
+        "itemsCaption": "Items in order {number}",
+        "item": "Item",
+        "size": "Size",
+        "quantity": "Qty",
+        "price": "Price",
+        "lineTotal": "Total",
+        "subtotal": "Subtotal",
+        "shipping": "Shipping",
+        "tax": "Tax",
+        "fee": "Fee coverage",
+        "total": "Total",
+        "shipTo": "Ship to",
+        "noAddress": "No shipping address yet. It arrives once the order is paid.",
+        "method": "Shipping method",
+        "contact": "Contact",
+        "fulfillment": "Fulfillment",
+        "fulfilledBy": "Fulfilled {date} by {name}",
+        "fulfilledOn": "Fulfilled {date}",
+        "note": "Staff note",
+        "record": "Payment record",
+        "notPaid": "Not paid yet. Nothing to ship until it is."
+      },
+      "move": {
+        "processing": "Mark processing",
+        "fulfilled": "Mark fulfilled"
+      },
+      "moveBack": "Back to processing",
+      "moved": {
+        "processing": "Order {number} is processing.",
+        "fulfilled": "Order {number} is fulfilled.",
+        "canceled": "Order {number} is canceled."
+      },
+      "cancel": {
+        "button": "Cancel order",
+        "title": "Cancel order {number}?",
+        "text": "Canceling doesn't refund the customer. If they paid, refund them in Stripe or PayPal; the refund shows here once it's made.",
+        "keep": "Keep order",
+        "confirm": "Cancel order {number}",
+        "note": "Why (for staff)"
+      },
+      "errors": {
+        "denied": "You don't have access to store orders.",
+        "invalid": "That change wasn't valid. Reload and try again.",
+        "failed": "That didn't save. Try again.",
+        "not_found": "This order no longer exists.",
+        "not_allowed": "This order has moved on since you opened it. Reload to see where it is."
       }
     }
   },

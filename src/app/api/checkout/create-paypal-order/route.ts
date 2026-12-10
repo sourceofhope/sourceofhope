@@ -3,6 +3,7 @@ import { getEnvironment } from '@/lib/environment.server';
 import { rateLimit } from '@/lib/rate-limit';
 import { PricingError, getSiteOrigin, quoteStoreOrder } from '@/lib/store-pricing';
 import { readJsonObject } from '@/lib/validation';
+import { recordStoreOrder } from '@/lib/store/orders.server';
 
 type PaypalLink = {
   rel: string;
@@ -146,6 +147,9 @@ export async function POST(request: Request) {
         if (!approvalUrl) {
             throw new Error('PayPal approval URL not found');
         }
+
+        // Record the order before the customer approves it (slice 7.3); the payer and shipping arrive with the capture.
+        await recordStoreOrder({ provider: 'paypal', providerRef: order.id, quote });
 
         return NextResponse.json({
             orderId: order.id,

@@ -10,6 +10,7 @@ const ICONS: Record<PortalSectionKey, PortalNavItem["icon"]> = {
   links: "link",
   giving: "gift",
   inquiries: "inbox",
+  store: "bag",
   people: "users",
   audit: "log",
   integrations: "plug",

@@ -561,17 +561,23 @@ isOneToOne: false
                   ]
                 },"store_orders": {
                   Row: {
-                    "contact_email": string | null,"contact_name": string | null,"contact_phone": string | null,"created_at": string,"fee_cents": number,"id": string,"provider": string,"provider_ref": string,"shipping_cents": number,"shipping_city": string | null,"shipping_country": string | null,"shipping_line1": string | null,"shipping_line2": string | null,"shipping_postal_code": string | null,"shipping_state": string | null,"status": string,"subtotal_cents": number,"tax_cents": number,"total_cents": number,"updated_at": string
+                    "contact_email": string | null,"contact_name": string | null,"contact_phone": string | null,"created_at": string,"fee_cents": number,"fulfilled_at": string | null,"fulfilled_by": string | null,"id": string,"paid_at": string | null,"payment_ref": string | null,"provider": string,"provider_ref": string,"shipping_cents": number,"shipping_city": string | null,"shipping_country": string | null,"shipping_line1": string | null,"shipping_line2": string | null,"shipping_method": string | null,"shipping_postal_code": string | null,"shipping_state": string | null,"staff_note": string | null,"status": string,"subtotal_cents": number,"tax_cents": number,"total_cents": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "contact_email"?: string | null,"contact_name"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"fee_cents"?: number,"id"?: string,"provider": string,"provider_ref": string,"shipping_cents"?: number,"shipping_city"?: string | null,"shipping_country"?: string | null,"shipping_line1"?: string | null,"shipping_line2"?: string | null,"shipping_postal_code"?: string | null,"shipping_state"?: string | null,"status"?: string,"subtotal_cents": number,"tax_cents"?: number,"total_cents": number,"updated_at"?: string
+                    "contact_email"?: string | null,"contact_name"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"fee_cents"?: number,"fulfilled_at"?: string | null,"fulfilled_by"?: string | null,"id"?: string,"paid_at"?: string | null,"payment_ref"?: string | null,"provider": string,"provider_ref": string,"shipping_cents"?: number,"shipping_city"?: string | null,"shipping_country"?: string | null,"shipping_line1"?: string | null,"shipping_line2"?: string | null,"shipping_method"?: string | null,"shipping_postal_code"?: string | null,"shipping_state"?: string | null,"staff_note"?: string | null,"status"?: string,"subtotal_cents": number,"tax_cents"?: number,"total_cents": number,"updated_at"?: string
                   }
                   Update: {
-                    "contact_email"?: string | null,"contact_name"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"fee_cents"?: number,"id"?: string,"provider"?: string,"provider_ref"?: string,"shipping_cents"?: number,"shipping_city"?: string | null,"shipping_country"?: string | null,"shipping_line1"?: string | null,"shipping_line2"?: string | null,"shipping_postal_code"?: string | null,"shipping_state"?: string | null,"status"?: string,"subtotal_cents"?: number,"tax_cents"?: number,"total_cents"?: number,"updated_at"?: string
+                    "contact_email"?: string | null,"contact_name"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"fee_cents"?: number,"fulfilled_at"?: string | null,"fulfilled_by"?: string | null,"id"?: string,"paid_at"?: string | null,"payment_ref"?: string | null,"provider"?: string,"provider_ref"?: string,"shipping_cents"?: number,"shipping_city"?: string | null,"shipping_country"?: string | null,"shipping_line1"?: string | null,"shipping_line2"?: string | null,"shipping_method"?: string | null,"shipping_postal_code"?: string | null,"shipping_state"?: string | null,"staff_note"?: string | null,"status"?: string,"subtotal_cents"?: number,"tax_cents"?: number,"total_cents"?: number,"updated_at"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "store_orders_fulfilled_by_fkey"
+      columns: ["fulfilled_by"]
+isOneToOne: false
+      referencedRelation: "staff_users"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"subscriptions": {
                   Row: {
@@ -703,6 +709,16 @@ isOneToOne: false
                            },
 "rate_limit_hit":
 { Args: { "p_key": string,"p_window_seconds": number,"p_window_start": string }; Returns: number
+                           },
+"report_events":
+{ Args: { "p_from"?: string,"p_to"?: string }; Returns: {
+              "cancelled": number,"checked_in": number,"event_id": string,"no_show": number,"removed_at_cutoff": number,"signed_up": number,"starts_at": string,"title": string,"volunteer_minutes": number
+            }[]
+                           },
+"report_giving":
+{ Args: { "p_from"?: string,"p_to"?: string }; Returns: {
+              "dimension": string,"key": string,"payments": number,"received_cents": number,"refunded_cents": number
+            }[]
                            },
 "set_registration_status":
 { Args: { "p_actor_kind": string,"p_actor_staff": string,"p_from": string,"p_reason": string,"p_registration": string,"p_to": string }; Returns: boolean

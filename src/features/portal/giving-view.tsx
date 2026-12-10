@@ -12,7 +12,9 @@ import type { PaymentListRow } from "@/lib/giving/portal";
 export const money = (cents: number) => formatMoney(cents / 100, "en-US", { cents: true });
 export const givingDate = (iso: string) => formatDate(new Date(iso), "en-US", "medium");
 
-export const INQUIRY_TONE = { new: "warning", assigned: "info", contacted: "info", follow_up: "warning", closed: "neutral" } as const;
+export const STORE_TONE = { pending: "neutral", paid: "warning", processing: "info", fulfilled: "success", canceled: "neutral", refunded: "neutral" } as const;
+
+export const INQUIRY_TONE ={ new: "warning", assigned: "info", contacted: "info", follow_up: "warning", closed: "neutral" } as const;
 
 export const SUBSCRIPTION_TONE ={ active: "success", past_due: "danger", canceled: "neutral", incomplete: "warning" } as const;
 
