@@ -6,7 +6,7 @@ import { hasPermission, type Requirement, type StaffMember } from "@/lib/permiss
  * the permission again on the server (02 §7).
  */
 
-export type PortalSectionKey = "overview" | "events" | "volunteers" | "links" | "giving" | "inquiries" | "store" | "people" | "audit" | "integrations" | "security";
+export type PortalSectionKey = "overview" | "events" | "volunteers" | "links" | "giving" | "inquiries" | "store" | "reports" | "people" | "audit" | "integrations" | "security";
 
 export type PortalSection = { key: PortalSectionKey; href: string; requires: Requirement[] | null };
 
@@ -19,6 +19,7 @@ export const PORTAL_SECTIONS: readonly PortalSection[] = [
   { key: "giving", href: "/staff/giving", requires: ["giving.view"] },
   { key: "inquiries", href: "/staff/inquiries", requires: ["inquiries.manage"] },
   { key: "store", href: "/staff/store", requires: ["store.manage"] },
+  { key: "reports", href: "/staff/reports", requires: ["reports.view"] },
   { key: "people", href: "/staff/people", requires: ["people.manage"] },
   { key: "audit", href: "/staff/audit", requires: ["people.manage"] },
   { key: "integrations", href: "/staff/integrations", requires: ["integrations.manage"] },

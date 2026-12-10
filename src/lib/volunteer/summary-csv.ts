@@ -30,3 +30,8 @@ export function summaryCsv(input: SummaryInput): string {
   // A byte-order mark so Excel reads accents as UTF-8.
   return `﻿${lines.join("\r\n")}\r\n`;
 }
+
+/** A plain table: headings, then rows. Same quoting, byte-order mark and line ends. */
+export function tableCsv(headings: string[], rows: (string | number | null)[][]): string {
+  return `﻿${[csvLine(headings), ...rows.map(csvLine)].join("\r\n")}\r\n`;
+}

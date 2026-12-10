@@ -327,3 +327,103 @@ test.describe("store orders (7.3)", () => {
     }
   });
 });
+
+/** A past event with a 2-hour and a 90-minute shift: two people checked in (3.5 h and 2 h), one no-show. */
+async function seedReportEvent() {
+  const db = adminDb();
+  const tag = Math.random().toString(36).slice(2, 8);
+  const day = Date.now() - 2 * 86_400_000;
+  const at = (hour: number) => new Date(day + hour * 3_600_000).toISOString();
+  const { data: event, error } = await db
+    .from("events")
+    .insert({ slug: `report-${tag}`, status: "archived", ownership: "tsoh", program_key: "servingHope", starts_at: at(0), ends_at: at(4), venue_name: "Hall", address: "1 Main St", open_to_public: false, published_at: at(0) })
+    .select("id")
+    .single();
+  if (error || !event) throw new Error(`event: ${error?.message}`);
+  await db.from("event_texts").insert({ event_id: event.id, locale: "en", title: `Report ${tag}` });
+  const { data: shifts } = await db
+    .from("event_shifts")
+    .insert([
+      { event_id: event.id, label: "Morning", starts_at: at(0), ends_at: at(2), capacity: 10 },
+      { event_id: event.id, label: "Midday", starts_at: at(2), ends_at: at(3.5), capacity: 10 },
+    ])
+    .select("id, label");
+  const morning = shifts!.find((s) => s.label === "Morning")!.id;
+  const midday = shifts!.find((s) => s.label === "Midday")!.id;
+  const { data: people } = await db.from("people").insert(["Ann", "Bo", "Cy"].map((first) => ({ first_name: first, last_name: `R-${tag}` }))).select("id, first_name");
+  const id = (first: string) => people!.find((p) => p.first_name === first)!.id;
+  const { data: party } = await db.from("volunteer_parties").insert({ event_id: event.id, registrant_person_id: id("Ann") }).select("id").single();
+  const { data: regs } = await db
+    .from("volunteer_registrations")
+    .insert([
+      { party_id: party!.id, event_id: event.id, person_id: id("Ann"), status: "checked_in" },
+      { party_id: party!.id, event_id: event.id, person_id: id("Bo"), status: "checked_in" },
+      { party_id: party!.id, event_id: event.id, person_id: id("Cy"), status: "no_show" },
+    ])
+    .select("id, person_id");
+  const reg = (first: string) => regs!.find((r) => r.person_id === id(first))!.id;
+  await db.from("registration_shifts").insert([
+    { registration_id: reg("Ann"), shift_id: morning, event_id: event.id },
+    { registration_id: reg("Ann"), shift_id: midday, event_id: event.id },
+    { registration_id: reg("Bo"), shift_id: morning, event_id: event.id },
+    { registration_id: reg("Cy"), shift_id: morning, event_id: event.id },
+  ]);
+  return { tag, title: `Report ${tag}` };
+}
+
+test.describe("reports (7.4)", () => {
+  test("events and volunteer hours for everyone with the toggle; giving only with giving.view; downloads are audited", async ({ page }) => {
+    const event = await seedReportEvent();
+    const me = await signInAs(page, { permissions: ["reports.view"] });
+    await nav(page).getByRole("link", { name: "Reports" }).click();
+    const row = page.getByRole("row").filter({ hasText: event.title });
+    // Signed up, checked in, no-shows, cancelled, removed, hours.
+    await expect(row.getByRole("cell")).toHaveText([event.title, /\w{3} \d+, \d{4}/, "3", "2", "1", "0", "0", "5.5"]);
+    await expect(page.getByRole("heading", { name: "Giving by designation" })).toHaveCount(0);
+    expect(await axeViolations(page)).toEqual([]);
+
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Download CSV (Events and volunteer hours)" }).click();
+    const file = await downloading;
+    expect(file.suggestedFilename()).toMatch(/^events-30d-\d{4}-\d{2}-\d{2}\.csv$/);
+    let text = "";
+    for await (const chunk of await file.createReadStream()) text += chunk;
+    // The date has a comma, so it's quoted.
+    expect(text).toMatch(new RegExp(`${event.title},"[^"]+",3,2,1,0,0,5\\.5\\r\\n`));
+    const { data: audited } = await adminDb().from("audit_log").select("after").eq("action", "report.export").eq("actor_staff_id", me.id).single();
+    expect(audited?.after).toEqual({ report: "events", period: "30d" });
+    // Giving files need giving.view too.
+    expect((await page.request.get("/staff/reports/export?report=campaign&period=30d")).status()).toBe(403);
+  });
+
+  test("giving by designation and campaign, from paid payments only", async ({ page }) => {
+    const tag = Math.random().toString(36).slice(2, 8);
+    const campaign = `spring_${tag}`;
+    const base = { provider: "stripe", kind: "gift", designation: "general", utm_campaign: campaign, fee_covered_cents: 0, refunded_cents: 0, failed_at: null, status: "succeeded" };
+    await adminDb().from("payments").insert([
+      { ...base, provider_ref: `pi_${tag}_1`, amount_cents: 10_000 },
+      { ...base, provider_ref: `pi_${tag}_2`, amount_cents: 5_000, status: "partially_refunded", refunded_cents: 1_000 },
+      { ...base, provider_ref: `pi_${tag}_3`, amount_cents: 9_900, status: "failed" },
+    ]);
+    await signInAs(page, { permissions: ["reports.view", "giving.view"] });
+    await page.goto("/staff/reports");
+    const row = page.getByRole("table", { name: /Giving by campaign/ }).getByRole("row").filter({ hasText: campaign });
+    await expect(row.getByRole("cell")).toHaveText([campaign, "2", "$150.00", "$10.00", "$140.00"]);
+    await expect(page.getByRole("table", { name: /Giving by designation/ }).getByRole("row").filter({ hasText: "Where it's needed most" })).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+
+    const response = await page.request.get("/staff/reports/export?report=campaign&period=30d");
+    expect(response.status()).toBe(200);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+    expect(await response.text()).toContain(`${campaign},2,150.00,10.00,140.00`);
+  });
+
+  test("without reports.view there are no reports or files", async ({ page, request }) => {
+    await signInAs(page, { permissions: ["giving.view"] });
+    await expect(nav(page).getByRole("link", { name: "Reports" })).toHaveCount(0);
+    await page.goto("/staff/reports");
+    await expect(page).toHaveURL(/\/staff\?denied=1$/);
+    expect((await page.request.get("/staff/reports/export?report=events&period=30d")).status()).toBe(403);
+    expect((await request.get("/staff/reports/export?report=events&period=30d")).status()).toBe(401);
+  });
+});

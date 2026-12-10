@@ -190,6 +190,7 @@
       "giving": "Giving",
       "inquiries": "Inquiries",
       "store": "Store orders",
+      "reports": "Reports",
       "people": "People & Access",
       "audit": "Audit log",
       "integrations": "Integrations",
@@ -1203,6 +1204,57 @@
         "failed": "That didn't save. Try again.",
         "not_found": "This order no longer exists.",
         "not_allowed": "This order has moved on since you opened it. Reload to see where it is."
+      }
+    },
+    "reports": {
+      "title": "Reports",
+      "lead": "How events went and, for staff who see giving, where gifts went. Operational numbers only; QuickBooks remains the accounting record.",
+      "period": "Period",
+      "download": "Download CSV",
+      "downloadOf": "({report})",
+      "events": {
+        "heading": "Events and volunteer hours",
+        "caption": "Events in {period}",
+        "lead": "Hours count each shift a person signed up for, once they checked in.",
+        "stats": {
+          "events": "events",
+          "checkedIn": "volunteers checked in",
+          "hours": "volunteer hours"
+        },
+        "columns": {
+          "event": "Event",
+          "date": "Date",
+          "signedUp": "Signed up",
+          "checkedIn": "Checked in",
+          "noShow": "No-shows",
+          "cancelled": "Cancelled",
+          "removed": "Removed at cutoff",
+          "hours": "Volunteer hours"
+        },
+        "total": "Total",
+        "empty": "No events in this period."
+      },
+      "giving": {
+        "designation": "Giving by designation",
+        "campaign": "Giving by campaign",
+        "designationCaption": "Giving by designation in {period}",
+        "campaignCaption": "Giving by campaign in {period}",
+        "lead": "Paid gifts, monthly gifts and sponsorships. Campaigns come from the link a donor arrived by.",
+        "columns": {
+          "designation": "Designation",
+          "campaign": "Campaign",
+          "payments": "Payments",
+          "received": "Received",
+          "refunded": "Refunded",
+          "net": "Net"
+        },
+        "noCampaign": "No campaign",
+        "empty": "No gifts in this period."
+      },
+      "csv": {
+        "events": "events",
+        "designation": "giving-by-designation",
+        "campaign": "giving-by-campaign"
       }
     }
   },

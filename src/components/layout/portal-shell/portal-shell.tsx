@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   CalendarDaysIcon,
+  ChartBarIcon,
   HandRaisedIcon,
   ClipboardDocumentListIcon,
   GiftIcon,
@@ -29,6 +30,7 @@ const ICONS = {
   gift: GiftIcon,
   inbox: InboxIcon,
   bag: ShoppingBagIcon,
+  chart: ChartBarIcon,
   users: UsersIcon,
   log: ClipboardDocumentListIcon,
   plug: PuzzlePieceIcon,

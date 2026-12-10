@@ -20,12 +20,13 @@ describe("visibleSections", () => {
     expect(keys(staff({ permissions: ["giving.view"] }))).toEqual(["overview", "giving", "security"]);
     expect(keys(staff({ permissions: ["inquiries.manage"] }))).toEqual(["overview", "inquiries", "security"]);
     expect(keys(staff({ permissions: ["store.manage"] }))).toEqual(["overview", "store", "security"]);
+    expect(keys(staff({ permissions: ["reports.view"] }))).toEqual(["overview", "reports", "security"]);
     // Contact alone adds columns to a roster the person can already open; it opens nothing by itself.
     expect(keys(staff({ permissions: ["volunteers.contact"] }))).toEqual(["overview", "security"]);
   });
 
   it("shows admins everything and deactivated staff nothing beyond the basics", () => {
-    expect(keys(staff({ isAdmin: true }))).toEqual(["overview", "events", "volunteers", "links", "giving", "inquiries", "store", "people", "audit", "integrations", "security"]);
+    expect(keys(staff({ isAdmin: true }))).toEqual(["overview", "events", "volunteers", "links", "giving", "inquiries", "store", "reports", "people", "audit", "integrations", "security"]);
     expect(keys(staff({ active: false, isAdmin: true }))).toEqual(["overview", "security"]);
   });
 });
