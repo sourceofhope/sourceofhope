@@ -376,7 +376,7 @@ test.describe("Eventbrite intake (6.5)", () => {
     const run = await request.get("/api/jobs/daily", { headers: { authorization: `Bearer ${CRON_TEST_SECRET}` } });
     expect(run.status()).toBe(200);
     const body = (await run.json()) as { ok: boolean; results: Record<string, { ok: boolean }> };
-    expect(Object.keys(body.results)).toEqual(["eventbrite-intake", "cutoff", "reminders", "eventbrite-capacity", "exports-purge", "reconcile-payments"]);
+    expect(Object.keys(body.results)).toEqual(["eventbrite-intake", "cutoff", "reminders", "eventbrite-capacity", "exports-purge", "reconcile-payments", "retention"]);
     expect(Object.values(body.results).every((r) => r.ok)).toBe(true);
     expect((await request.get("/api/jobs/daily")).status()).toBe(401);
   });

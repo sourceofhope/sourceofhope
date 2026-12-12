@@ -389,14 +389,14 @@ isOneToOne: false
                   ]
                 },"people": {
                   Row: {
-                    "birth_year": number | null,"created_at": string,"email": string | null,"first_name": string,"id": string,"last_activity_at": string | null,"last_name": string,"phone": string | null,"preferred_locale": string,"updated_at": string
+                    "anonymized_at": string | null,"birth_year": number | null,"created_at": string,"email": string | null,"first_name": string,"id": string,"last_activity_at": string | null,"last_name": string,"phone": string | null,"preferred_locale": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "birth_year"?: number | null,"created_at"?: string,"email"?: string | null,"first_name": string,"id"?: string,"last_activity_at"?: string | null,"last_name": string,"phone"?: string | null,"preferred_locale"?: string,"updated_at"?: string
+                    "anonymized_at"?: string | null,"birth_year"?: number | null,"created_at"?: string,"email"?: string | null,"first_name": string,"id"?: string,"last_activity_at"?: string | null,"last_name": string,"phone"?: string | null,"preferred_locale"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "birth_year"?: number | null,"created_at"?: string,"email"?: string | null,"first_name"?: string,"id"?: string,"last_activity_at"?: string | null,"last_name"?: string,"phone"?: string | null,"preferred_locale"?: string,"updated_at"?: string
+                    "anonymized_at"?: string | null,"birth_year"?: number | null,"created_at"?: string,"email"?: string | null,"first_name"?: string,"id"?: string,"last_activity_at"?: string | null,"last_name"?: string,"phone"?: string | null,"preferred_locale"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -697,7 +697,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "change_registration_shifts":
+            "apply_retention":
+{ Args: { "p_now"?: string }; Returns: Json
+                           },
+"change_registration_shifts":
 { Args: { "p_registration": string,"p_shift_ids": (string)[] }; Returns: undefined
                            },
 "check_in_registration":
