@@ -6,10 +6,10 @@ import { buttonStyles } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { Stat, StatList } from "@/components/ui/stat";
 import { Table, TableHead, Td, Th } from "@/components/ui/table";
-import { givingDate, money } from "@/features/portal/giving-view";
+import { shortDate, money } from "@/features/portal/format";
 import { QueryFilters } from "@/features/portal/query-filters";
 import { formatNumber } from "@/i18n/format";
-import { requirePermissionPage } from "@/lib/auth/guard";
+import { requireAnyPermissionPage } from "@/lib/auth/guard";
 import { GIVING_PERIODS, parsePeriod, type GivingPeriod } from "@/lib/giving/ops";
 import { designationLabel } from "@/lib/giving/receipt";
 import { hasPermission } from "@/lib/permissions";
@@ -74,18 +74,20 @@ async function GivingTable({ id, title, caption, rows, label, report, period }: 
 }
 
 /*
- * /staff/reports (slice 7.4, reports.view): events and volunteer hours for
- * a period, and, for staff who also have giving.view, giving by designation
- * and by campaign. Each table downloads as CSV; downloads are audited.
+ * /staff/reports (slice 7.4): events and volunteer hours for a period
+ * (reports.view), and giving by designation and by campaign (giving.view,
+ * the portal's one giving view). Each table downloads as CSV; downloads are
+ * audited.
  */
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
-  const { staff } = await requirePermissionPage("reports.view", "/staff/reports");
+  const { staff } = await requireAnyPermissionPage(["reports.view", "giving.view"]);
   const t = await getTranslations("Staff.reports");
-  const tp = await getTranslations("Staff.giving.periods");
+  const tp = await getTranslations("Staff.reports.periods");
   const period = parsePeriod((await searchParams).period);
   const now = new Date();
+  const canEvents = hasPermission(staff, "reports.view");
   const canGiving = hasPermission(staff, "giving.view");
-  const [events, giving] = await Promise.all([eventReport(period, now), canGiving ? givingReport(period, now) : null]);
+  const [events, giving] = await Promise.all([canEvents ? eventReport(period, now) : [], canGiving ? givingReport(period, now) : null]);
   const totals = eventTotals(events);
   const periodName = tp(period).toLowerCase();
   const n = (value: number) => formatNumber(value, "en-US");
@@ -94,68 +96,70 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     <PortalPage title={t("title")} lead={t("lead")}>
       <QueryFilters path="/staff/reports" columns={2} filters={[{ name: "period", label: t("period"), value: period, defaultValue: "30d", options: GIVING_PERIODS.map((p) => ({ value: p, label: tp(p) })) }]} />
 
-      <section aria-labelledby="report-events" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <Heading level={2} size="xl" id="report-events">
-            {t("events.heading")}
-          </Heading>
-          {events.length ? <DownloadLink report="events" period={period} label={t("events.heading")} /> : null}
-        </div>
-        <p className="m-0 text-ink-soft">{t("events.lead")}</p>
-        <StatList className="md:grid-cols-3">
-          <Stat value={n(events.length)} label={t("events.stats.events")} />
-          <Stat value={n(totals.checkedIn)} label={t("events.stats.checkedIn")} />
-          <Stat value={hours(totals.volunteerMinutes)} label={t("events.stats.hours")} />
-        </StatList>
-        {events.length ? (
-          <Table caption={t("events.caption", { period: periodName })} hideCaption>
-            <TableHead>
-              <tr>
-                <Th>{t("events.columns.event")}</Th>
-                <Th>{t("events.columns.date")}</Th>
-                <Th>{t("events.columns.signedUp")}</Th>
-                <Th>{t("events.columns.checkedIn")}</Th>
-                <Th>{t("events.columns.noShow")}</Th>
-                <Th>{t("events.columns.cancelled")}</Th>
-                <Th>{t("events.columns.removed")}</Th>
-                <Th>{t("events.columns.hours")}</Th>
-              </tr>
-            </TableHead>
-            <tbody>
-              {events.map((row) => (
-                <tr key={row.eventId}>
-                  <Td>
-                    <span className="font-semibold text-ink">{row.title}</span>
-                  </Td>
-                  <Td>{givingDate(row.startsAt)}</Td>
-                  <Td>{n(row.signedUp)}</Td>
-                  <Td>{n(row.checkedIn)}</Td>
-                  <Td>{n(row.noShow)}</Td>
-                  <Td>{n(row.cancelled)}</Td>
-                  <Td>{n(row.removedAtCutoff)}</Td>
-                  <Td>{hours(row.volunteerMinutes)}</Td>
+      {canEvents ? (
+        <section aria-labelledby="report-events" className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <Heading level={2} size="xl" id="report-events">
+              {t("events.heading")}
+            </Heading>
+            {events.length ? <DownloadLink report="events" period={period} label={t("events.heading")} /> : null}
+          </div>
+          <p className="m-0 text-ink-soft">{t("events.lead")}</p>
+          <StatList className="md:grid-cols-3">
+            <Stat value={n(events.length)} label={t("events.stats.events")} />
+            <Stat value={n(totals.checkedIn)} label={t("events.stats.checkedIn")} />
+            <Stat value={hours(totals.volunteerMinutes)} label={t("events.stats.hours")} />
+          </StatList>
+          {events.length ? (
+            <Table caption={t("events.caption", { period: periodName })} hideCaption>
+              <TableHead>
+                <tr>
+                  <Th>{t("events.columns.event")}</Th>
+                  <Th>{t("events.columns.date")}</Th>
+                  <Th>{t("events.columns.signedUp")}</Th>
+                  <Th>{t("events.columns.checkedIn")}</Th>
+                  <Th>{t("events.columns.noShow")}</Th>
+                  <Th>{t("events.columns.cancelled")}</Th>
+                  <Th>{t("events.columns.removed")}</Th>
+                  <Th>{t("events.columns.hours")}</Th>
                 </tr>
-              ))}
-              <tr>
-                <Td>
-                  <span className="font-semibold text-ink">{t("events.total")}</span>
-                </Td>
-                <Td>{null}</Td>
-                <Td>{n(totals.signedUp)}</Td>
-                <Td>{n(totals.checkedIn)}</Td>
-                <Td>{n(totals.noShow)}</Td>
-                <Td>{n(totals.cancelled)}</Td>
-                <Td>{n(totals.removedAtCutoff)}</Td>
-                <Td>
-                  <span className="font-semibold text-ink">{hours(totals.volunteerMinutes)}</span>
-                </Td>
-              </tr>
-            </tbody>
-          </Table>
-        ) : (
-          <p className="m-0 text-ink-soft">{t("events.empty")}</p>
-        )}
-      </section>
+              </TableHead>
+              <tbody>
+                {events.map((row) => (
+                  <tr key={row.eventId}>
+                    <Td>
+                      <span className="font-semibold text-ink">{row.title}</span>
+                    </Td>
+                    <Td>{shortDate(row.startsAt)}</Td>
+                    <Td>{n(row.signedUp)}</Td>
+                    <Td>{n(row.checkedIn)}</Td>
+                    <Td>{n(row.noShow)}</Td>
+                    <Td>{n(row.cancelled)}</Td>
+                    <Td>{n(row.removedAtCutoff)}</Td>
+                    <Td>{hours(row.volunteerMinutes)}</Td>
+                  </tr>
+                ))}
+                <tr>
+                  <Td>
+                    <span className="font-semibold text-ink">{t("events.total")}</span>
+                  </Td>
+                  <Td>{null}</Td>
+                  <Td>{n(totals.signedUp)}</Td>
+                  <Td>{n(totals.checkedIn)}</Td>
+                  <Td>{n(totals.noShow)}</Td>
+                  <Td>{n(totals.cancelled)}</Td>
+                  <Td>{n(totals.removedAtCutoff)}</Td>
+                  <Td>
+                    <span className="font-semibold text-ink">{hours(totals.volunteerMinutes)}</span>
+                  </Td>
+                </tr>
+              </tbody>
+            </Table>
+          ) : (
+            <p className="m-0 text-ink-soft">{t("events.empty")}</p>
+          )}
+        </section>
+      ) : null}
 
       {giving ? (
         <>

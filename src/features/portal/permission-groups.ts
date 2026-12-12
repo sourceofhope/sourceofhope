@@ -6,5 +6,5 @@ export const PERMISSION_GROUPS: readonly { key: "events" | "volunteers" | "givin
   { key: "volunteers", permissions: ["volunteers.manage", "volunteers.contact", "rosters.export", "agreements.manage"] },
   { key: "giving", permissions: ["giving.view", "inquiries.manage", "store.manage"] },
   { key: "site", permissions: ["content.edit", "reports.view"] },
-  { key: "access", permissions: ["people.manage", "integrations.manage"] },
+  { key: "access", permissions: ["people.manage"] },
 ];

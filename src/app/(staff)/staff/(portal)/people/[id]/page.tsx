@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Access" };
 /* /staff/people/:id (slice 5.2): one person's toggles, Admin and deactivation. */
 export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { staff: me } = await requirePermissionPage("people.manage", `/staff/people/${id}`);
+  const { staff: me } = await requirePermissionPage("people.manage");
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const t = await getTranslations("Staff.people");
   const { data: person } = await db()

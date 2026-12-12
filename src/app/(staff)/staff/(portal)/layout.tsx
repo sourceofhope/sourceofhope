@@ -4,18 +4,13 @@ import { visibleSections, type PortalSectionKey } from "@/features/portal/sectio
 import { requireStaffPage } from "@/lib/auth/guard";
 
 const ICONS: Record<PortalSectionKey, PortalNavItem["icon"]> = {
-  overview: "home",
   events: "calendar",
   volunteers: "hand",
   links: "link",
-  giving: "gift",
   inquiries: "inbox",
   store: "bag",
   reports: "chart",
   people: "users",
-  audit: "log",
-  integrations: "plug",
-  security: "shield",
 };
 
 /* The Staff Portal shell (slice 5.1): signed-in staff only; the sidebar follows their permissions. */

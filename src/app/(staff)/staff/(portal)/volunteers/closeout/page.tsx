@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: "Close out" };
  * then keep a summary: totals here and, with rosters.export, a CSV.
  */
 export default async function CloseoutPage({ searchParams }: { searchParams: Promise<{ event?: string }> }) {
-  const { staff } = await requirePermissionPage("volunteers.manage", "/staff/volunteers/closeout");
+  const { staff } = await requirePermissionPage("volunteers.manage");
   const t = await getTranslations("Staff.volunteers.day");
   const tv = await getTranslations("Staff.volunteers");
   const params = await searchParams;

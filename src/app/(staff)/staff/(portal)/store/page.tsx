@@ -4,7 +4,7 @@ import { PortalPage } from "@/components/layout/portal-shell";
 import { Badge } from "@/components/ui/badge";
 import { TextLink } from "@/components/ui/link";
 import { Table, TableHead, Td, Th } from "@/components/ui/table";
-import { givingDate, money, STORE_TONE } from "@/features/portal/giving-view";
+import { shortDate, money, STORE_TONE } from "@/features/portal/format";
 import { Pager } from "@/features/portal/list-view";
 import { QueryFilters } from "@/features/portal/query-filters";
 import { requirePermissionPage } from "@/lib/auth/guard";
@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: "Store orders" };
  * address and fulfillment steps.
  */
 export default async function StoreOrdersPage({ searchParams }: { searchParams: Promise<{ status?: string; page?: string }> }) {
-  await requirePermissionPage("store.manage", "/staff/store");
+  await requirePermissionPage("store.manage");
   const t = await getTranslations("Staff.store");
   const params = await searchParams;
   const filter = parseStoreFilter(params.status);
@@ -69,7 +69,7 @@ export default async function StoreOrdersPage({ searchParams }: { searchParams: 
                   <Td>
                     <Badge tone={STORE_TONE[row.status]}>{t(`status.${row.status}`)}</Badge>
                   </Td>
-                  <Td>{givingDate(row.createdAt)}</Td>
+                  <Td>{shortDate(row.createdAt)}</Td>
                 </tr>
               ))}
             </tbody>

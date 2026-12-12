@@ -127,79 +127,6 @@
       "tooMany": "Too many tries. Wait a few minutes and try again.",
       "linkProblem": "That sign-in link didn't work. It may have expired or already been used. Ask for a new one."
     },
-    "overview": {
-      "title": "Hello, {name}",
-      "lead": "Here's what's coming up and what needs attention.",
-      "denied": "You don't have access to that page. Ask an admin if you need it.",
-      "nothingYet": "Nothing here yet. An admin can give you access to the areas you work in.",
-      "actions": {
-        "createEvent": "Create event",
-        "links": "Links & QR codes",
-        "pendingAgreements": "Review pending agreements",
-        "printRoster": "Print roster"
-      },
-      "attention": {
-        "title": "Needs attention",
-        "pendingAgreements": "Sign-ups waiting on an agreement",
-        "intakeReviews": "Eventbrite matches to review",
-        "newInquiries": "New inquiries",
-        "paymentDrift": "Payment differences"
-      },
-      "events": {
-        "title": "Upcoming events",
-        "caption": "Upcoming events with sign-up counts",
-        "event": "Event",
-        "when": "When",
-        "status": "Status",
-        "signedUp": "Signed up",
-        "pending": "Waiting on agreement",
-        "at": "{date} · {time}",
-        "none": "No upcoming events yet."
-      },
-      "status": {
-        "draft": "Draft",
-        "published": "Published"
-      },
-      "security": "Two-step sign-in",
-      "signOut": "Sign out",
-      "drift": {
-        "title": "Payment differences",
-        "lead": "The daily check found these differences between our records and Stripe or PayPal. Each one clears on the next check once both sides agree.",
-        "caption": "Open differences between our records and Stripe or PayPal",
-        "record": "Record",
-        "difference": "Difference",
-        "ours": "Our record",
-        "theirs": "Provider",
-        "since": "First seen",
-        "sources": {
-          "payment": "Payment",
-          "subscription": "Monthly or sponsor",
-          "store_order": "Store order"
-        },
-        "fields": {
-          "status": "Status",
-          "amount": "Amount",
-          "refunded": "Refunded",
-          "missing": "Not found"
-        },
-        "notFound": "Not found",
-        "more": "Showing the newest {shown} of {total}."
-      }
-    },
-    "security": {
-      "title": "Two-step sign-in",
-      "lead": "Some permissions need a code from an authenticator app each time you sign in.",
-      "setUp": "Set up an authenticator app",
-      "scan": "Scan this code with your authenticator app, then enter the 6-digit code it shows.",
-      "secret": "Can't scan? Enter this key instead: {secret}",
-      "code": "6-digit code",
-      "verify": "Verify",
-      "verified": "Two-step sign-in is on for this session.",
-      "needCode": "Enter the code from your authenticator app to continue.",
-      "wrongCode": "That code didn't work. Check the time on your device and try again.",
-      "back": "Back to the overview",
-      "continue": "Continue"
-    },
     "shell": {
       "brand": "Staff Portal",
       "signedInAs": "Signed in as {name}",
@@ -207,18 +134,13 @@
       "nav": "Staff Portal"
     },
     "sections": {
-      "overview": "Overview",
       "events": "Events",
       "volunteers": "Volunteers",
       "links": "Links & QR codes",
-      "giving": "Giving",
       "inquiries": "Inquiries",
       "store": "Store orders",
       "reports": "Reports",
-      "people": "People & Access",
-      "audit": "Audit log",
-      "integrations": "Integrations",
-      "security": "Two-step sign-in"
+      "people": "People & Access"
     },
     "people": {
       "title": "People & Access",
@@ -242,13 +164,13 @@
         "volunteers": "Volunteers",
         "giving": "Giving and store",
         "site": "Content and reports",
-        "access": "Access and integrations"
+        "access": "Access"
       },
       "admin": {
         "title": "Admin",
         "badge": "Admin",
         "label": "{name} is an admin",
-        "warning": "Admin includes every permission, now and in the future, including managing people and integrations. Give it to as few people as possible.",
+        "warning": "Admin includes every permission, now and in the future, including managing people. Give it to as few people as possible.",
         "onlyAdmins": "Only an admin can change this."
       },
       "invite": {
@@ -269,23 +191,11 @@
       },
       "errors": {
         "denied": "You don't have access to do that.",
-        "second_factor": "This needs two-step sign-in. Verify your code and try again.",
         "last_admin": "At least one active admin must remain.",
         "already_staff": "That email already has a staff account.",
         "invalid": "Check the name and email.",
         "failed": "That didn't save. Please try again."
       }
-    },
-    "audit": {
-      "title": "Audit log",
-      "lead": "Permission changes, publishing, exports and other audited actions, newest first.",
-      "caption": "Audited actions",
-      "when": "When",
-      "who": "Who",
-      "what": "Action",
-      "before": "Before",
-      "after": "After",
-      "system": "System"
     },
     "permissions": {
       "events_manage": {
@@ -334,11 +244,7 @@
       },
       "people_manage": {
         "label": "Manage people",
-        "description": "Invite, deactivate and change permissions. Needs two-step sign-in."
-      },
-      "integrations_manage": {
-        "label": "Manage integrations",
-        "description": "Connections to Stripe, Eventbrite and others. Needs two-step sign-in."
+        "description": "Invite, deactivate and change permissions."
       }
     },
     "events": {
@@ -424,7 +330,7 @@
         "image": "JPEG, PNG or WebP, up to 8 MB.",
         "imageAlt": "What the photo shows, for people who can't see it.",
         "imageConsent": "Required before the photo can appear anywhere.",
-        "imageNotConnected": "Photo uploads need the Sanity connection (an admin sets it up in Integrations)."
+        "imageNotConnected": "Photo uploads need the Sanity connection. Ask your developer to set it up."
       },
       "ownership": {
         "tsoh": "The Source of Hope",
@@ -543,7 +449,7 @@
         "needs_update": "Needs update"
       },
       "notConnected": "Not connected",
-      "connectFirst": "An admin connects it in Integrations.",
+      "connectFirst": "Ask your developer to connect it.",
       "problems": "{count, plural, one {# thing missing} other {# things missing}}: see the preview.",
       "publish": "Publish",
       "retry": "Retry",
@@ -632,49 +538,6 @@
         "placement": "Placement",
         "link": "Link",
         "created": "Saved"
-      }
-    },
-    "integrations": {
-      "title": "Integrations",
-      "lead": "The services the site connects to. Secrets are never shown here; they live in the hosting settings.",
-      "names": {
-        "database": "Database (Supabase)",
-        "email": "Email (Resend)",
-        "stripe": "Stripe",
-        "paypal": "PayPal",
-        "eventbrite": "Eventbrite",
-        "constantContact": "Constant Contact",
-        "sanity": "Sanity (photos)",
-        "docusign": "DocuSign"
-      },
-      "uses": {
-        "database": "Events, sign-ups, gifts and staff accounts.",
-        "email": "Receipts, confirmations, reminders and sign-in links.",
-        "stripe": "Card, wallet and bank gifts, monthly gifts and sponsorships.",
-        "paypal": "One-time gifts through PayPal.",
-        "eventbrite": "Event listings with a free RSVP ticket.",
-        "constantContact": "Newsletter sign-ups.",
-        "sanity": "Uploading event photos from the portal.",
-        "docusign": "Volunteer agreements."
-      },
-      "modes": {
-        "test": "Test mode",
-        "live": "Live"
-      },
-      "connected": "Set up",
-      "notConnected": "Not connected",
-      "settings": "Settings it needs",
-      "reconnect": "To connect or reconnect, an admin updates these in the hosting settings (Vercel), then redeploys.",
-      "check": "Check connection",
-      "checkFor": "Check connection: {name}",
-      "results": {
-        "answered": "It answered.",
-        "configured": "Set up. It's checked each time it's used.",
-        "notConfigured": "Not set up yet.",
-        "noAnswer": "It didn't answer. Check the settings.",
-        "status": "It answered with an error ({code}).",
-        "denied": "You don't have access.",
-        "invalid": "Unknown service."
       }
     },
     "volunteers": {
@@ -899,147 +762,6 @@
       "showing": "Showing {first}–{last} of {total}",
       "previous": "Previous page",
       "next": "Next page"
-    },
-    "giving": {
-      "title": "Giving",
-      "lead": "Gifts, monthly gifts and sponsorships as Stripe and PayPal report them. QuickBooks remains the accounting record.",
-      "tabs": {
-        "label": "Giving",
-        "payments": "Payments",
-        "monthly": "Monthly & sponsors"
-      },
-      "filters": {
-        "period": "Period",
-        "kind": "Type",
-        "allKinds": "All types",
-        "status": "Status",
-        "allStatuses": "All statuses"
-      },
-      "periods": {
-        "30d": "Last 30 days",
-        "month": "This month",
-        "lastMonth": "Last month",
-        "year": "This year",
-        "lastYear": "Last year",
-        "all": "All time"
-      },
-      "kinds": {
-        "gift": "One-time gifts",
-        "monthly": "Monthly gifts",
-        "sponsor": "Sponsorships"
-      },
-      "statuses": {
-        "succeeded": "Paid",
-        "recovered": "Paid after a failed try",
-        "failed": "Failed",
-        "pending": "Not finished",
-        "refunded": "Refunded"
-      },
-      "totals": {
-        "heading": "Totals for {period}",
-        "received": "Received",
-        "refunded": "Refunded",
-        "net": "Net",
-        "failed": "Failed, not recovered",
-        "line": "{count, plural, one {# payment} other {# payments}} received · {recovered, plural, =0 {none} other {#}} recovered after a failed try · {pending, plural, =0 {none} other {#}} not finished"
-      },
-      "columns": {
-        "date": "Date",
-        "donor": "Donor",
-        "amount": "Amount",
-        "type": "Type",
-        "designation": "For",
-        "status": "Status",
-        "record": "Record"
-      },
-      "kind": {
-        "gift": "One-time gift",
-        "subscription_invoice": "Monthly gift",
-        "sponsor_invoice": "Sponsorship"
-      },
-      "state": {
-        "succeeded": "Paid",
-        "recovered": "Recovered",
-        "failed": "Failed",
-        "pending": "Not finished",
-        "refunded": "Refunded",
-        "partially_refunded": "Partly refunded"
-      },
-      "feeCovered": "Includes {amount} for fees",
-      "refundedAmount": "{amount} refunded",
-      "tribute": {
-        "honor": "In honor of {name}",
-        "memory": "In memory of {name}"
-      },
-      "failedOn": "Last failed {date}",
-      "noDonor": "No donor on file",
-      "stripe": "Stripe",
-      "paypalOrder": "PayPal order {ref}",
-      "caption": "Payments",
-      "empty": "No payments match these filters.",
-      "monthly": {
-        "caption": "Monthly gifts and sponsorships",
-        "totalsHeading": "Right now",
-        "activeMonthly": "a month from {count, plural, one {# monthly gift} other {# monthly gifts}}",
-        "activeSponsors": "a month from {count, plural, one {# sponsor} other {# sponsors}}",
-        "pastDue": "past due",
-        "canceled": "canceled",
-        "filters": {
-          "kind": "Type",
-          "allKinds": "All types",
-          "status": "Status",
-          "allStatuses": "All statuses"
-        },
-        "kinds": {
-          "monthly_gift": "Monthly gifts",
-          "business_sponsor": "Sponsorships"
-        },
-        "kind": {
-          "monthly_gift": "Monthly gift",
-          "business_sponsor": "Sponsorship"
-        },
-        "status": {
-          "active": "Active",
-          "past_due": "Past due",
-          "canceled": "Canceled",
-          "incomplete": "Not started"
-        },
-        "columns": {
-          "started": "Started",
-          "who": "Donor",
-          "amount": "Per month",
-          "type": "Type",
-          "status": "Status",
-          "last": "Last payment"
-        },
-        "level": "{level} level",
-        "last": "{state} · {date}",
-        "none": "None yet",
-        "empty": "No monthly gifts or sponsorships match these filters."
-      },
-      "detail": {
-        "back": "All monthly gifts and sponsors",
-        "lead": "{kind} · started {date}",
-        "facts": "Details",
-        "donor": "Donor",
-        "email": "Email",
-        "amount": "Per month",
-        "level": "Level",
-        "business": "Business",
-        "logo": "Logo on the website",
-        "logoYes": "Yes, they agreed",
-        "logoNo": "No",
-        "designation": "For",
-        "tribute": "Tribute",
-        "status": "Status",
-        "canceled": "Canceled",
-        "records": "In Stripe",
-        "subscription": "Subscription",
-        "customer": "Customer",
-        "payments": "Payments",
-        "paymentsCaption": "Payments for this {kind}",
-        "noPayments": "No payments yet."
-      }
     },
     "inquiries": {
       "title": "Inquiries",
@@ -1279,7 +1001,24 @@
         "events": "events",
         "designation": "giving-by-designation",
         "campaign": "giving-by-campaign"
+      },
+      "periods": {
+        "30d": "Last 30 days",
+        "month": "This month",
+        "lastMonth": "Last month",
+        "year": "This year",
+        "lastYear": "Last year",
+        "all": "All time"
       }
+    },
+    "home": {
+      "title": "Hello, {name}",
+      "denied": "You don't have access to that page. Ask an admin if you need it.",
+      "nothingYet": "Nothing here yet. An admin can give you access to the areas you work in."
+    },
+    "provider": {
+      "stripe": "Stripe",
+      "paypalOrder": "PayPal order {ref}"
     }
   },
   "Home": {

@@ -20,15 +20,11 @@ export const PERMISSION_KEYS = [
   "content.edit",
   "reports.view",
   "people.manage",
-  "integrations.manage",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];
 /** What a check can ask for: a toggle, or admin itself. */
 export type Requirement = PermissionKey | "admin";
-
-/** These need a second factor (TOTP) in the current session, as does admin. */
-export const SECOND_FACTOR_KEYS: readonly Requirement[] = ["people.manage", "integrations.manage", "admin"];
 
 export type StaffMember = {
   id: string;
@@ -36,12 +32,6 @@ export type StaffMember = {
   isAdmin: boolean;
   permissions: readonly PermissionKey[];
 };
-
-/** The session's assurance level: aal2 means a second factor was used. */
-export type Assurance = "aal1" | "aal2";
-
-export const needsSecondFactor = (requirement: Requirement, staff: Pick<StaffMember, "isAdmin">) =>
-  SECOND_FACTOR_KEYS.includes(requirement) || staff.isAdmin;
 
 export function hasPermission(staff: StaffMember, requirement: Requirement): boolean {
   if (!staff.active) return false;
@@ -52,18 +42,13 @@ export function hasPermission(staff: StaffMember, requirement: Requirement): boo
 export type Denial =
   | { status: 401; reason: "signed_out" }
   | { status: 403; reason: "inactive" }
-  | { status: 403; reason: "missing_permission"; requirement: Requirement }
-  | { status: 403; reason: "second_factor_required"; requirement: Requirement };
+  | { status: 403; reason: "missing_permission"; requirement: Requirement };
 
-/**
- * Decide whether a request may go ahead. Admins always need a second factor,
- * because admin covers people.manage and integrations.manage.
- */
-export function checkPermission(staff: StaffMember | null, assurance: Assurance | null, requirement: Requirement): { ok: true } | { ok: false; denial: Denial } {
+/** Decide whether a request may go ahead. */
+export function checkPermission(staff: StaffMember | null, requirement: Requirement): { ok: true } | { ok: false; denial: Denial } {
   if (!staff) return { ok: false, denial: { status: 401, reason: "signed_out" } };
   if (!staff.active) return { ok: false, denial: { status: 403, reason: "inactive" } };
   if (!hasPermission(staff, requirement)) return { ok: false, denial: { status: 403, reason: "missing_permission", requirement } };
-  if (needsSecondFactor(requirement, staff) && assurance !== "aal2") return { ok: false, denial: { status: 403, reason: "second_factor_required", requirement } };
   return { ok: true };
 }
 

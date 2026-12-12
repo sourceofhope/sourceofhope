@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Heading } from "@/components/ui/heading";
 import { ExternalLink, TextLink } from "@/components/ui/link";
 import { Table, TableHead, Td, Th } from "@/components/ui/table";
-import { givingDate, money, ProviderLink, STORE_TONE } from "@/features/portal/giving-view";
+import { shortDate, money, ProviderLink, STORE_TONE } from "@/features/portal/format";
 import { OrderActions } from "@/features/portal/store-controls";
 import { requirePermissionPage } from "@/lib/auth/guard";
 import { stripeTestMode } from "@/lib/giving/portal";
@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Store order" };
  */
 export default async function StoreOrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  await requirePermissionPage("store.manage", `/staff/store/${id}`);
+  await requirePermissionPage("store.manage");
   const t = await getTranslations("Staff.store");
   const order = await getStoreOrder(id);
   if (!order) notFound();
@@ -40,7 +40,7 @@ export default async function StoreOrderPage({ params }: { params: Promise<{ id:
       title={t("orderTitle", { number })}
       lead={
         <span className="flex flex-wrap items-center gap-3">
-          <span>{t("detail.lead", { date: givingDate(o.createdAt), provider: t(`detail.provider.${o.provider}`) })}</span>
+          <span>{t("detail.lead", { date: shortDate(o.createdAt), provider: t(`detail.provider.${o.provider}`) })}</span>
           <Badge tone={STORE_TONE[o.status]}>{t(`status.${o.status}`)}</Badge>
         </span>
       }
@@ -52,7 +52,7 @@ export default async function StoreOrderPage({ params }: { params: Promise<{ id:
         </Heading>
         {o.status === "pending" ? <Alert tone="info">{t("detail.notPaid")}</Alert> : null}
         {o.fulfilledAt ? (
-          <p className="m-0 text-ink">{o.fulfilledBy ? t("detail.fulfilledBy", { date: givingDate(o.fulfilledAt), name: o.fulfilledBy }) : t("detail.fulfilledOn", { date: givingDate(o.fulfilledAt) })}</p>
+          <p className="m-0 text-ink">{o.fulfilledBy ? t("detail.fulfilledBy", { date: shortDate(o.fulfilledAt), name: o.fulfilledBy }) : t("detail.fulfilledOn", { date: shortDate(o.fulfilledAt) })}</p>
         ) : null}
         {o.staffNote ? (
           <p className="m-0 text-ink-soft">

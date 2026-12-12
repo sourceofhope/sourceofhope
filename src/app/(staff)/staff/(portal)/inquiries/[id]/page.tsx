@@ -6,7 +6,7 @@ import { PortalPage } from "@/components/layout/portal-shell";
 import { Badge } from "@/components/ui/badge";
 import { Heading } from "@/components/ui/heading";
 import { ExternalLink, TextLink } from "@/components/ui/link";
-import { givingDate, INQUIRY_TONE } from "@/features/portal/giving-view";
+import { shortDate, INQUIRY_TONE } from "@/features/portal/format";
 import { InquiryEditor, NoteForm } from "@/features/portal/inquiry-controls";
 import { formatTime } from "@/i18n/format";
 import { requirePermissionPage } from "@/lib/auth/guard";
@@ -35,13 +35,13 @@ function Facts({ items }: { items: [string, ReactNode][] }) {
  */
 export default async function InquiryPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  await requirePermissionPage("inquiries.manage", `/staff/inquiries/${id}`);
+  await requirePermissionPage("inquiries.manage");
   const t = await getTranslations("Staff.inquiries");
   const inquiry = await getInquiry(id);
   if (!inquiry) notFound();
   const [owners, tierName] = await Promise.all([inquiryOwners(), tierNamer()]);
   const q = inquiry;
-  const when = (iso: string) => `${givingDate(iso)} · ${formatTime(new Date(iso), "en-US")}`;
+  const when = (iso: string) => `${shortDate(iso)} · ${formatTime(new Date(iso), "en-US")}`;
 
   const contact: [string, ReactNode][] = [];
   if (q.businessName) contact.push([t("detail.business"), q.businessName]);
@@ -59,9 +59,9 @@ export default async function InquiryPage({ params }: { params: Promise<{ id: st
       title={q.name ?? t("noName")}
       lead={
         <span className="flex flex-wrap items-center gap-3">
-          <span>{t("detail.lead", { type: t(`type.${q.type}`), date: givingDate(q.createdAt) })}</span>
+          <span>{t("detail.lead", { type: t(`type.${q.type}`), date: shortDate(q.createdAt) })}</span>
           <Badge tone={INQUIRY_TONE[q.status]}>{t(`status.${q.status}`)}</Badge>
-          {q.closedAt ? <span>{t("detail.closedOn", { date: givingDate(q.closedAt) })}</span> : null}
+          {q.closedAt ? <span>{t("detail.closedOn", { date: shortDate(q.closedAt) })}</span> : null}
         </span>
       }
       actions={<TextLink href="/staff/inquiries">{t("detail.back")}</TextLink>}

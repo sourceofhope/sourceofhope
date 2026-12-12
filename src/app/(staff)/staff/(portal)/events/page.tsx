@@ -16,7 +16,7 @@ const STATUS_TONE = { draft: "neutral", published: "success", cancelled: "danger
 
 /* /staff/events (slice 5.3): every event, newest first, with where it's published. */
 export default async function EventsPage() {
-  const { staff } = await requireAnyPermissionPage(["events.manage", "events.publish"], "/staff/events");
+  const { staff } = await requireAnyPermissionPage(["events.manage", "events.publish"]);
   const t = await getTranslations("Staff.events");
   const events = await listEditorEvents();
   const canEdit = hasPermission(staff, "events.manage");

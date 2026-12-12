@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: "Edit event" };
 /* /staff/events/:id (slices 5.3, 5.4): the editor and the publishing panel. */
 export default async function EditEventPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> }) {
   const { id } = await params;
-  const { staff } = await requireAnyPermissionPage(["events.manage", "events.publish"], `/staff/events/${id}`);
+  const { staff } = await requireAnyPermissionPage(["events.manage", "events.publish"]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const event = await loadEditorEvent(id);
   if (!event) notFound();

@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "People & Access" };
 
 /* /staff/people (slice 5.2): everyone with a staff account, and invites. people.manage with a second factor. */
 export default async function PeoplePage() {
-  await requirePermissionPage("people.manage", "/staff/people");
+  await requirePermissionPage("people.manage");
   const t = await getTranslations("Staff.people");
   const { data: staff, error } = await db()
     .from("staff_users")

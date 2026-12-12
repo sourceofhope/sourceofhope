@@ -6,13 +6,8 @@ import {
   CalendarDaysIcon,
   ChartBarIcon,
   HandRaisedIcon,
-  ClipboardDocumentListIcon,
-  GiftIcon,
   InboxIcon,
-  HomeIcon,
   LinkIcon,
-  PuzzlePieceIcon,
-  ShieldCheckIcon,
   ShoppingBagIcon,
   UsersIcon,
 } from "@heroicons/react/24/outline";
@@ -23,18 +18,13 @@ import { SkipLink } from "@/components/ui/skip-link";
 import { usePathname } from "@/i18n/navigation";
 
 const ICONS = {
-  home: HomeIcon,
   calendar: CalendarDaysIcon,
   hand: HandRaisedIcon,
   link: LinkIcon,
-  gift: GiftIcon,
   inbox: InboxIcon,
   bag: ShoppingBagIcon,
   chart: ChartBarIcon,
   users: UsersIcon,
-  log: ClipboardDocumentListIcon,
-  plug: PuzzlePieceIcon,
-  shield: ShieldCheckIcon,
 } as const;
 
 export type PortalNavItem = {

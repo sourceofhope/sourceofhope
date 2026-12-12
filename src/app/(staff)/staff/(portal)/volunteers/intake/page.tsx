@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Eventbrite review queue" };
  * orders cancelled on Eventbrite still to be dealt with here.
  */
 export default async function IntakePage() {
-  const { staff } = await requirePermissionPage("volunteers.manage", "/staff/volunteers/intake");
+  const { staff } = await requirePermissionPage("volunteers.manage");
   const t = await getTranslations("Staff.volunteers.intake");
   const queue = await intakeQueue({ withContact: hasPermission(staff, "volunteers.contact") });
 

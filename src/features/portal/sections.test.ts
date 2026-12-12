@@ -6,38 +6,37 @@ const staff = (overrides: Partial<StaffMember> = {}): StaffMember => ({ id: "s1"
 const keys = (member: StaffMember) => visibleSections(member).map((s) => s.key);
 
 describe("visibleSections", () => {
-  it("shows a new staff member only the overview and their security settings", () => {
-    expect(keys(staff())).toEqual(["overview", "security"]);
+  it("shows a new staff member nothing until they're given toggles", () => {
+    expect(keys(staff())).toEqual([]);
   });
 
   it("shows each section to the toggles that grant it", () => {
-    expect(keys(staff({ permissions: ["events.manage"] }))).toEqual(["overview", "events", "security"]);
-    expect(keys(staff({ permissions: ["events.publish"] }))).toEqual(["overview", "events", "links", "security"]);
-    expect(keys(staff({ permissions: ["people.manage"] }))).toEqual(["overview", "people", "audit", "security"]);
-    expect(keys(staff({ permissions: ["integrations.manage"] }))).toEqual(["overview", "integrations", "security"]);
-    expect(keys(staff({ permissions: ["volunteers.manage"] }))).toEqual(["overview", "volunteers", "security"]);
-    expect(keys(staff({ permissions: ["agreements.manage"] }))).toEqual(["overview", "volunteers", "security"]);
-    expect(keys(staff({ permissions: ["giving.view"] }))).toEqual(["overview", "giving", "security"]);
-    expect(keys(staff({ permissions: ["inquiries.manage"] }))).toEqual(["overview", "inquiries", "security"]);
-    expect(keys(staff({ permissions: ["store.manage"] }))).toEqual(["overview", "store", "security"]);
-    expect(keys(staff({ permissions: ["reports.view"] }))).toEqual(["overview", "reports", "security"]);
+    expect(keys(staff({ permissions: ["events.manage"] }))).toEqual(["events"]);
+    expect(keys(staff({ permissions: ["events.publish"] }))).toEqual(["events", "links"]);
+    expect(keys(staff({ permissions: ["people.manage"] }))).toEqual(["people"]);
+    expect(keys(staff({ permissions: ["volunteers.manage"] }))).toEqual(["volunteers"]);
+    expect(keys(staff({ permissions: ["agreements.manage"] }))).toEqual(["volunteers"]);
+    expect(keys(staff({ permissions: ["inquiries.manage"] }))).toEqual(["inquiries"]);
+    expect(keys(staff({ permissions: ["store.manage"] }))).toEqual(["store"]);
+    expect(keys(staff({ permissions: ["reports.view"] }))).toEqual(["reports"]);
+    // The giving report is the one place giving.view opens.
+    expect(keys(staff({ permissions: ["giving.view"] }))).toEqual(["reports"]);
     // Contact alone adds columns to a roster the person can already open; it opens nothing by itself.
-    expect(keys(staff({ permissions: ["volunteers.contact"] }))).toEqual(["overview", "security"]);
+    expect(keys(staff({ permissions: ["volunteers.contact"] }))).toEqual([]);
   });
 
-  it("shows admins everything and deactivated staff nothing beyond the basics", () => {
-    expect(keys(staff({ isAdmin: true }))).toEqual(["overview", "events", "volunteers", "links", "giving", "inquiries", "store", "reports", "people", "audit", "integrations", "security"]);
-    expect(keys(staff({ active: false, isAdmin: true }))).toEqual(["overview", "security"]);
+  it("shows admins everything and deactivated staff nothing", () => {
+    expect(keys(staff({ isAdmin: true }))).toEqual(["events", "volunteers", "links", "inquiries", "store", "reports", "people"]);
+    expect(keys(staff({ active: false, isAdmin: true }))).toEqual([]);
   });
 });
 
 describe("currentSection", () => {
   it("matches the longest section path", () => {
-    expect(currentSection("/staff")).toBe("overview");
+    expect(currentSection("/staff")).toBeNull();
     expect(currentSection("/staff/events/abc/edit")).toBe("events");
     expect(currentSection("/staff/people")).toBe("people");
     expect(currentSection("/staff/volunteers/intake")).toBe("volunteers");
-    expect(currentSection("/staff/giving/monthly/abc")).toBe("giving");
     expect(currentSection("/elsewhere")).toBeNull();
   });
 });

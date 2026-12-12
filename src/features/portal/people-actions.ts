@@ -16,7 +16,7 @@ import { deactivateStaff, inviteStaff, PeopleError, setAdmin, setPermissions } f
 
 const log = createLogger("portal.people");
 
-export type PeopleResult = { ok: true } | { ok: false; error: "denied" | "second_factor" | "last_admin" | "already_staff" | "invalid" | "failed" };
+export type PeopleResult = { ok: true } | { ok: false; error: "denied" | "last_admin" | "already_staff" | "invalid" | "failed" };
 
 async function run(fn: () => Promise<unknown>): Promise<PeopleResult> {
   try {
@@ -24,7 +24,7 @@ async function run(fn: () => Promise<unknown>): Promise<PeopleResult> {
     revalidatePath("/staff/people", "layout");
     return { ok: true };
   } catch (error) {
-    if (error instanceof PermissionError) return { ok: false, error: error.denial.reason === "second_factor_required" ? "second_factor" : "denied" };
+    if (error instanceof PermissionError) return { ok: false, error: "denied" };
     if (error instanceof PeopleError) return { ok: false, error: error.code === "last_admin" || error.code === "already_staff" ? error.code : "failed" };
     log.error("people action failed", { error });
     return { ok: false, error: "failed" };

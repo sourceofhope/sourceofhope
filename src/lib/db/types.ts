@@ -347,20 +347,6 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"payment_drift": {
-                  Row: {
-                    "field": string,"first_seen_at": string,"id": string,"last_seen_at": string,"ours": string | null,"provider": string,"provider_ref": string,"record_id": string,"resolved_at": string | null,"source": string,"theirs": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "field": string,"first_seen_at"?: string,"id"?: string,"last_seen_at"?: string,"ours"?: string | null,"provider": string,"provider_ref": string,"record_id": string,"resolved_at"?: string | null,"source": string,"theirs"?: string | null
-                  }
-                  Update: {
-                    "field"?: string,"first_seen_at"?: string,"id"?: string,"last_seen_at"?: string,"ours"?: string | null,"provider"?: string,"provider_ref"?: string,"record_id"?: string,"resolved_at"?: string | null,"source"?: string,"theirs"?: string | null
-                  }
-                  Relationships: [
-                    
-                  ]
                 },"payments": {
                   Row: {
                     "amount_cents": number,"created_at": string,"designation": string | null,"failed_at": string | null,"fee_covered_cents": number,"id": string,"kind": string,"landing_path": string | null,"person_id": string | null,"provider": string,"provider_ref": string,"public_ref": string,"receipt_sent_at": string | null,"refunded_cents": number,"status": string,"subscription_id": string | null,"tribute_name": string | null,"tribute_type": string | null,"updated_at": string,"utm_campaign": string | null,"utm_content": string | null,"utm_medium": string | null,"utm_source": string | null
@@ -712,9 +698,6 @@ isOneToOne: false
 "create_volunteer_party":
 { Args: { "p": Json }; Returns: Json
                            },
-"giving_summary":
-{ Args: { "p_from"?: string,"p_kinds": (string)[],"p_to"?: string }; Returns: Json
-                           },
 "import_eventbrite_order":
 { Args: { "p": Json }; Returns: Json
                            },
@@ -743,11 +726,6 @@ isOneToOne: false
 "shift_spots_taken":
 { Args: { "p_event_ids": (string)[] }; Returns: {
               "shift_id": string,"taken": number
-            }[]
-                           },
-"subscription_summary":
-{ Args: Record<PropertyKey, never>; Returns: {
-              "kind": string,"monthly_cents": number,"status": string,"subscriptions": number
             }[]
                            },
 "undo_check_in":

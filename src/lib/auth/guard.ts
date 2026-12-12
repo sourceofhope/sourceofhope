@@ -4,10 +4,10 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db/client";
 import { env } from "@/lib/env.server";
-import { checkPermission, PermissionError, type Assurance, type PermissionKey, type Requirement, type StaffMember } from "@/lib/permissions";
+import { checkPermission, PermissionError, type PermissionKey, type Requirement, type StaffMember } from "@/lib/permissions";
 import { authClient } from "./supabase-session";
 
-export type StaffSession = { staff: StaffMember & { name: string; email: string }; assurance: Assurance; hasVerifiedFactor: boolean };
+export type StaffSession = { staff: StaffMember & { name: string; email: string } };
 
 /**
  * The signed-in staff member, or null. Checked on every request: a user
@@ -35,8 +35,6 @@ export const getStaffSession = cache(async (): Promise<StaffSession | null> => {
     .maybeSingle();
   if (!row) return null;
 
-  const { data: aal } = await auth.auth.mfa.getAuthenticatorAssuranceLevel();
-  const { data: factors } = await auth.auth.mfa.listFactors();
   return {
     staff: {
       id: row.id,
@@ -46,8 +44,6 @@ export const getStaffSession = cache(async (): Promise<StaffSession | null> => {
       isAdmin: row.is_admin,
       permissions: row.staff_permissions.map((p) => p.permission_key as PermissionKey),
     },
-    assurance: aal?.currentLevel === "aal2" ? "aal2" : "aal1",
-    hasVerifiedFactor: (factors?.totp ?? []).some((f) => f.status === "verified"),
   };
 });
 
@@ -57,7 +53,7 @@ export const getStaffSession = cache(async (): Promise<StaffSession | null> => {
  */
 export async function requirePermission(requirement: Requirement): Promise<StaffSession> {
   const session = await getStaffSession();
-  const result = checkPermission(session?.staff ?? null, session?.assurance ?? null, requirement);
+  const result = checkPermission(session?.staff ?? null, requirement);
   if (!result.ok) throw new PermissionError(result.denial);
   return session!;
 }
@@ -69,25 +65,16 @@ export async function requireStaffPage(): Promise<StaffSession> {
   return session;
 }
 
-/** For pages behind a permission: redirect to sign-in, the second-factor step, or the overview. */
-export async function requirePermissionPage(requirement: Requirement, path = "/staff"): Promise<StaffSession> {
+/** For pages behind a permission: redirect to sign-in, or to the portal home with a notice. */
+export async function requirePermissionPage(requirement: Requirement): Promise<StaffSession> {
   const session = await requireStaffPage();
-  const result = checkPermission(session.staff, session.assurance, requirement);
-  if (result.ok) return session;
-  if (result.denial.reason === "second_factor_required") redirect(`/staff/security?next=${encodeURIComponent(safeStaffPath(path))}`);
+  if (checkPermission(session.staff, requirement).ok) return session;
   redirect("/staff?denied=1");
 }
 
 /** For pages any one of several toggles opens (Events: manage or publish). */
-export async function requireAnyPermissionPage(requirements: readonly Requirement[], path = "/staff"): Promise<StaffSession> {
+export async function requireAnyPermissionPage(requirements: readonly Requirement[]): Promise<StaffSession> {
   const session = await requireStaffPage();
-  const results = requirements.map((r) => checkPermission(session.staff, session.assurance, r));
-  if (results.some((r) => r.ok)) return session;
-  if (results.some((r) => !r.ok && r.denial.reason === "second_factor_required")) redirect(`/staff/security?next=${encodeURIComponent(safeStaffPath(path))}`);
+  if (requirements.some((r) => checkPermission(session.staff, r).ok)) return session;
   redirect("/staff?denied=1");
-}
-
-/** Only portal paths are allowed as a return address (no open redirect). */
-export function safeStaffPath(path: string | undefined | null): string {
-  return path && /^\/staff(\/[A-Za-z0-9/_-]*)?$/.test(path) ? path : "/staff";
 }

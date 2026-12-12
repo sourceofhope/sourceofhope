@@ -1,6 +1,6 @@
-import { createHmac, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { parse } from "dotenv";
 
@@ -49,40 +49,16 @@ export async function createStaff(options: { permissions?: string[]; isAdmin?: b
   return { id: row.id, email, name };
 }
 
-/** Sign the page in as this staff member and land on the Overview. */
+/** Sign the page in as this staff member and land on their first section (or the portal home without any). */
 export async function signIn(page: Page, staff: TestStaff) {
   const { data, error } = await adminDb().auth.admin.generateLink({ type: "magiclink", email: staff.email });
   if (error || !data.properties?.hashed_token) throw new Error(`link: ${error?.message}`);
   await page.goto(`/staff/auth/confirm?token_hash=${data.properties.hashed_token}&type=magiclink`);
-  await expect(page).toHaveURL(/\/staff$/);
+  await page.waitForURL((url) => url.pathname.startsWith("/staff") && !/^\/staff\/(auth|sign-in)/.test(url.pathname));
 }
 
 export async function signInAs(page: Page, options: Parameters<typeof createStaff>[0] = {}) {
   const staff = await createStaff(options);
   await signIn(page, staff);
   return staff;
-}
-
-function totp(secretBase32: string, at = Date.now()): string {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  let bits = "";
-  for (const c of secretBase32.replace(/=+$/, "").toUpperCase()) bits += alphabet.indexOf(c).toString(2).padStart(5, "0");
-  const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30000)));
-  const h = createHmac("sha1", key).update(counter).digest();
-  const o = h[h.length - 1] & 0xf;
-  return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, "0");
-}
-
-/** Set up an authenticator in /staff/security and verify, raising the session to two-step. */
-export async function completeTwoStep(page: Page) {
-  // Stay put if the guard already sent us here with a `next` to return to.
-  if (!new URL(page.url()).pathname.startsWith("/staff/security")) await page.goto("/staff/security");
-  await page.getByRole("button", { name: "Set up an authenticator app" }).click();
-  const text = await page.getByText(/Enter this key instead:/).textContent();
-  const secret = text!.split(":").pop()!.trim();
-  await page.getByRole("textbox", { name: "6-digit code" }).fill(totp(secret));
-  await page.getByRole("button", { name: "Verify" }).click();
-  await expect(page.getByText("Two-step sign-in is on for this session.")).toBeVisible();
 }

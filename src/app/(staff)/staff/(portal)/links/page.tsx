@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Links & QR codes" };
 
 /* /staff/links (slice 5.5): campaign links and QR codes with the right UTMs. events.publish. */
 export default async function LinksPage() {
-  await requirePermissionPage("events.publish", "/staff/links");
+  await requirePermissionPage("events.publish");
   const t = await getTranslations("Staff.links");
   const { data: rows, error } = await db()
     .from("events")

@@ -48,10 +48,7 @@ export default async function VolunteersPage({
 }: {
   searchParams: Promise<{ event?: string; shift?: string; status?: string }>;
 }) {
-  const { staff } = await requireAnyPermissionPage(
-    ["volunteers.manage", "agreements.manage"],
-    "/staff/volunteers",
-  );
+  const { staff } = await requireAnyPermissionPage(["volunteers.manage", "agreements.manage"]);
   const t = await getTranslations("Staff.volunteers");
   const params = await searchParams;
   const now = new Date();

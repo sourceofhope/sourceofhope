@@ -1,9 +1,9 @@
 import { utcToZoned, zonedToUtc } from "@/lib/events/time";
 
 /*
- * The portal's Giving view (slice 7.1): periods counted in Central time,
- * filters, how each payment reads, and links into the provider's dashboard.
- * Pure, so the rules are tested without a database.
+ * Shared portal rules: report periods counted in Central time, paging, and
+ * links into the payment provider's dashboard. Pure, so tested without a
+ * database.
  */
 
 export const GIVING_PERIODS = ["30d", "month", "lastMonth", "year", "lastYear", "all"] as const;
@@ -35,37 +35,6 @@ export function periodRange(period: GivingPeriod, now: Date): { from: string | n
     case "all":
       return { from: null, to: null };
   }
-}
-
-/** What staff filter by, and the payment kinds behind each. Store orders live in Store Orders (7.3). */
-export const GIVING_KINDS = { gift: ["gift"], monthly: ["subscription_invoice"], sponsor: ["sponsor_invoice"] } as const;
-export type GivingKind = keyof typeof GIVING_KINDS;
-export const ALL_GIVING_KINDS = ["gift", "subscription_invoice", "sponsor_invoice"];
-
-export function parseKind(value: string | undefined): GivingKind | null {
-  return value && Object.hasOwn(GIVING_KINDS, value) ? (value as GivingKind) : null;
-}
-
-export const PAYMENT_FILTERS = ["succeeded", "recovered", "failed", "pending", "refunded"] as const;
-export type PaymentFilter = (typeof PAYMENT_FILTERS)[number];
-
-export function parsePaymentFilter(value: string | undefined): PaymentFilter | null {
-  return (PAYMENT_FILTERS as readonly string[]).includes(value ?? "") ? (value as PaymentFilter) : null;
-}
-
-export type PaymentState = "succeeded" | "recovered" | "failed" | "pending" | "refunded" | "partially_refunded";
-
-/** How a payment reads: a success after a failed attempt is "recovered". */
-export function paymentState(row: { status: string; failed_at: string | null }): PaymentState {
-  if (row.status === "succeeded" && row.failed_at) return "recovered";
-  return row.status as PaymentState;
-}
-
-export const SUBSCRIPTION_FILTERS = ["active", "past_due", "canceled", "incomplete"] as const;
-export type SubscriptionFilter = (typeof SUBSCRIPTION_FILTERS)[number];
-
-export function parseSubscriptionFilter(value: string | undefined): SubscriptionFilter | null {
-  return (SUBSCRIPTION_FILTERS as readonly string[]).includes(value ?? "") ? (value as SubscriptionFilter) : null;
 }
 
 const STRIPE_PATHS: [prefix: string, path: string][] = [

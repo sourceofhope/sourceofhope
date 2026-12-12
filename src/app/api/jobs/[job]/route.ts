@@ -2,7 +2,6 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db/client";
 import { env } from "@/lib/env.server";
-import { runReconcile } from "@/lib/giving/reconcile";
 import { runRetention } from "@/lib/jobs/retention";
 import { runJob } from "@/lib/jobs/run";
 import { runEventbriteCapacity, runEventbriteIntake } from "@/lib/volunteer/intake";
@@ -13,7 +12,6 @@ import { runCutoff, runReminders } from "@/lib/volunteer/jobs";
  * GET /api/jobs/:job — scheduled jobs (02 §11), called with
  * `Authorization: Bearer <CRON_SECRET>`. Each run is recorded in job_runs.
  * exports-purge deletes roster exports after 30 days (02 §8.3).
- * reconcile-payments flags differences from Stripe and PayPal (slice 7.5).
  * retention clears personal fields once their period ends (02 §8.3).
  *
  * Vercel Hobby runs a cron at most once a day, so vercel.json schedules
@@ -33,12 +31,11 @@ const JOBS: Record<string, () => Promise<Record<string, unknown>>> = {
   "eventbrite-intake": () => runEventbriteIntake(),
   "eventbrite-capacity": () => runEventbriteCapacity(),
   "exports-purge": () => purgeExpiredExports(),
-  "reconcile-payments": () => runReconcile(),
   retention: () => runRetention(),
 };
 
 /** The daily run: import RSVPs first so they're counted, resync capacity after any removals. */
-const DAILY = ["eventbrite-intake", "cutoff", "reminders", "eventbrite-capacity", "exports-purge", "reconcile-payments", "retention"] as const;
+const DAILY = ["eventbrite-intake", "cutoff", "reminders", "eventbrite-capacity", "exports-purge", "retention"] as const;
 
 function authorized(request: Request): boolean {
   const secret = env().CRON_SECRET;

@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Check-in" };
  * No offline mode at launch; the printed roster is the fallback.
  */
 export default async function CheckInPage({ searchParams }: { searchParams: Promise<{ event?: string }> }) {
-  await requirePermissionPage("volunteers.manage", "/staff/volunteers/check-in");
+  await requirePermissionPage("volunteers.manage");
   const t = await getTranslations("Staff.volunteers");
   const params = await searchParams;
   const now = new Date();

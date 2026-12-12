@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { completeTwoStep, hasDatabase, signInAs } from "./staff-session";
+import { hasDatabase, signInAs } from "./staff-session";
 
 /*
  * Content Security Policy, enforced (slice 8.1): the public site with its
@@ -84,9 +84,7 @@ test("no violations in the Staff Portal, and its pages still run their scripts",
   test.skip(!hasDatabase(), "Needs the local Supabase stack");
   const violations = await watchViolations(page);
   await signInAs(page, { isAdmin: true });
-  // Admins set up two-step sign-in first; that page runs the most client code.
-  await completeTwoStep(page);
-  for (const path of ["/staff", "/staff/events", "/staff/volunteers", "/staff/giving", "/staff/reports", "/staff/people", "/staff/links"]) {
+  for (const path of ["/staff/events", "/staff/volunteers", "/staff/inquiries", "/staff/store", "/staff/reports", "/staff/people", "/staff/links"]) {
     await page.goto(path);
     await settle(page);
     await expect(page).toHaveURL(new RegExp(`${path}$`));

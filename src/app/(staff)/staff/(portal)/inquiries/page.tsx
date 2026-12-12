@@ -4,7 +4,7 @@ import { PortalPage } from "@/components/layout/portal-shell";
 import { Badge } from "@/components/ui/badge";
 import { TextLink } from "@/components/ui/link";
 import { Table, TableHead, Td, Th } from "@/components/ui/table";
-import { givingDate, INQUIRY_TONE } from "@/features/portal/giving-view";
+import { shortDate, INQUIRY_TONE } from "@/features/portal/format";
 import { Pager } from "@/features/portal/list-view";
 import { QueryFilters } from "@/features/portal/query-filters";
 import { requirePermissionPage } from "@/lib/auth/guard";
@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: "Inquiries" };
  * unseen. Each opens to its contact details, status, owner and notes.
  */
 export default async function InquiriesPage({ searchParams }: { searchParams: Promise<{ status?: string; type?: string; owner?: string; page?: string }> }) {
-  const { staff } = await requirePermissionPage("inquiries.manage", "/staff/inquiries");
+  const { staff } = await requirePermissionPage("inquiries.manage");
   const t = await getTranslations("Staff.inquiries");
   const params = await searchParams;
   const filter = parseInquiryFilter(params.status);
@@ -89,7 +89,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
                     <Badge tone={INQUIRY_TONE[row.status]}>{t(`status.${row.status}`)}</Badge>
                   </Td>
                   <Td>{row.owner ?? <span className="text-ink-soft">{t("noOwner")}</span>}</Td>
-                  <Td>{givingDate(row.createdAt)}</Td>
+                  <Td>{shortDate(row.createdAt)}</Td>
                 </tr>
               ))}
             </tbody>

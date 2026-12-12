@@ -7,7 +7,7 @@ import { axeViolations } from "./a11y";
  * Supabase stack: scripts/verify-staff-auth.mjs.
  */
 test.describe("staff portal, signed out", () => {
-  for (const path of ["/staff", "/staff/security"]) {
+  for (const path of ["/staff", "/staff/events"]) {
     test(`${path} sends signed-out visitors to sign-in`, async ({ page }) => {
       await page.goto(path);
       await expect(page).toHaveURL(/\/staff\/sign-in$/);

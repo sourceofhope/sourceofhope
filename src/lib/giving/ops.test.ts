@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dashboardUrl, parseKind, parsePage, parsePaymentFilter, parsePeriod, paymentState, periodRange } from "./ops";
+import { dashboardUrl, parsePage, parsePeriod, periodRange } from "./ops";
 
 describe("periodRange", () => {
   // 2026-12-09 02:00 UTC is still Dec 8 in Central.
@@ -28,21 +28,9 @@ describe("filters", () => {
   it("fall back to safe defaults", () => {
     expect(parsePeriod("year")).toBe("year");
     expect(parsePeriod("forever")).toBe("30d");
-    expect(parseKind("sponsor")).toBe("sponsor");
-    expect(parseKind("toString")).toBeNull();
-    expect(parsePaymentFilter("recovered")).toBe("recovered");
-    expect(parsePaymentFilter("x")).toBeNull();
     expect(parsePage("3")).toBe(3);
     expect(parsePage("-1")).toBe(1);
     expect(parsePage("1.5")).toBe(1);
-  });
-});
-
-describe("paymentState", () => {
-  it("calls a success after a failed attempt recovered", () => {
-    expect(paymentState({ status: "succeeded", failed_at: "2026-12-01T00:00:00Z" })).toBe("recovered");
-    expect(paymentState({ status: "succeeded", failed_at: null })).toBe("succeeded");
-    expect(paymentState({ status: "failed", failed_at: "2026-12-01T00:00:00Z" })).toBe("failed");
   });
 });
 

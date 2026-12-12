@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Create event" };
 
 /* /staff/events/new (slice 5.3): a new event, saved as a draft. */
 export default async function NewEventPage() {
-  await requirePermissionPage("events.manage", "/staff/events/new");
+  await requirePermissionPage("events.manage");
   const t = await getTranslations("Staff.events");
   const programs = (await getPrograms("en")).map((p) => ({ key: p.key, name: p.name }));
   return (

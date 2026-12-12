@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { axeViolations } from "./a11y";
 import { CRON_TEST_SECRET } from "../playwright.config";
-import { adminDb, completeTwoStep, createStaff, hasDatabase, signInAs } from "./staff-session";
+import { adminDb, createStaff, hasDatabase, signInAs } from "./staff-session";
 
 /*
  * Phase 5: the Staff Portal. Signs in real staff accounts on the local
@@ -16,12 +16,13 @@ test.beforeEach(({}, testInfo) => {
 const nav = (page: import("@playwright/test").Page) => page.getByRole("navigation", { name: "Staff Portal" });
 const toastSaying = (page: import("@playwright/test").Page, text: string) => page.locator('[data-slot="toast"]').filter({ hasText: text });
 
-test.describe("shell and overview (5.1)", () => {
-  test("a new staff member sees only the Overview and two-step sign-in; no WCAG A/AA violations", async ({ page }) => {
+test.describe("shell and home (5.1)", () => {
+  test("a new staff member has no sections yet and is told so; no WCAG A/AA violations", async ({ page }) => {
     await signInAs(page, { name: "New Person" });
+    await expect(page).toHaveURL(/\/staff$/);
     await expect(page.getByRole("heading", { level: 1, name: "Hello, New Person" })).toBeVisible();
-    await expect(nav(page).getByRole("link")).toHaveText(["Overview", "Two-step sign-in"]);
-    await expect(nav(page).getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
+    await expect(nav(page).getByRole("link")).toHaveCount(0);
+    await expect(page.getByText("Nothing here yet.")).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
   });
 
@@ -31,7 +32,7 @@ test.describe("shell and overview (5.1)", () => {
     await expect(page).toHaveURL(/\/staff\?denied=1$/);
     await expect(page.getByText("You don't have access to that page.")).toBeVisible();
     // Signed out entirely: straight to sign-in.
-    const anonymous = await request.get("/staff/audit", { maxRedirects: 0 });
+    const anonymous = await request.get("/staff/people", { maxRedirects: 0 });
     expect(anonymous.status()).toBe(307);
     expect(anonymous.headers()["location"]).toContain("/staff/sign-in");
   });
@@ -52,9 +53,6 @@ test.describe("shell and overview (5.1)", () => {
       "/staff/volunteers/intake",
       "/staff/volunteers/print",
       "/staff/links",
-      "/staff/giving",
-      "/staff/giving/monthly",
-      `/staff/giving/monthly/${id}`,
       "/staff/inquiries",
       `/staff/inquiries/${id}`,
       "/staff/store",
@@ -62,8 +60,6 @@ test.describe("shell and overview (5.1)", () => {
       "/staff/reports",
       "/staff/people",
       `/staff/people/${id}`,
-      "/staff/audit",
-      "/staff/integrations",
     ];
     for (const path of pages) {
       await page.goto(path);
@@ -74,30 +70,26 @@ test.describe("shell and overview (5.1)", () => {
     expect((await page.request.post("/api/staff/events/image", { multipart: { file: { name: "a.png", mimeType: "image/png", buffer: Buffer.from("x") } } })).status()).toBe(403);
   });
 
-  test("event toggles show the events section, the counts and Create event", async ({ page }) => {
+  test("event toggles land on Events, with Create event and the event list", async ({ page }) => {
     await signInAs(page, { permissions: ["events.manage", "events.publish"] });
-    await expect(nav(page).getByRole("link")).toHaveText(["Overview", "Events", "Links & QR codes", "Two-step sign-in"]);
+    await expect(page).toHaveURL(/\/staff\/events$/);
+    await expect(nav(page).getByRole("link")).toHaveText(["Events", "Links & QR codes"]);
     await expect(page.getByRole("link", { name: "Create event" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Upcoming events" })).toBeVisible();
-    await expect(page.getByRole("table").getByText("Serving Hope meal service")).toBeVisible();
+    await expect(page.getByRole("table").getByText("Serving Hope meal service").first()).toBeVisible();
   });
 });
 
 test.describe("people & access (5.2)", () => {
-  test("people.manage needs two-step sign-in, then returns to the page", async ({ page }) => {
+  test("people.manage lands on People & Access; no WCAG A/AA violations", async ({ page }) => {
     await signInAs(page, { permissions: ["people.manage"] });
-    await page.goto("/staff/people");
-    await expect(page).toHaveURL(/\/staff\/security\?next=%2Fstaff%2Fpeople$/);
-    await completeTwoStep(page);
-    await page.getByRole("link", { name: "Continue" }).click();
+    await expect(page).toHaveURL(/\/staff\/people$/);
     await expect(page.getByRole("heading", { level: 1, name: "People & Access" })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
   });
 
   test("a toggle saves at once and is audited; deactivating asks first, names the person and is audited", async ({ page }) => {
     const target = await createStaff({ name: "Toggle Target" });
-    await signInAs(page, { permissions: ["people.manage"], name: "People Manager" });
-    await completeTwoStep(page);
+    const manager = await signInAs(page, { permissions: ["people.manage"], name: "People Manager" });
     await page.goto(`/staff/people/${target.id}`);
     await expect(page.getByRole("heading", { level: 1, name: "Toggle Target" })).toBeVisible();
     // Switches work once the page has hydrated.
@@ -115,10 +107,10 @@ test.describe("people & access (5.2)", () => {
     await dialog.getByRole("button", { name: "Deactivate Toggle Target" }).click();
     await expect(page.getByText("This account is deactivated. The person can't sign in.")).toBeVisible();
 
-    await page.goto("/staff/audit");
-    const rows = page.getByRole("table").getByRole("row");
-    await expect(rows.filter({ hasText: "staff.deactivate" }).first()).toContainText("People Manager");
-    await expect(rows.filter({ hasText: "staff.permissions.set" }).first()).toContainText("events.manage");
+    // No audit page, but every change is still recorded.
+    const { data: trail } = await adminDb().from("audit_log").select("action, after").eq("target_id", target.id).eq("actor_staff_id", manager.id).order("at");
+    expect(trail?.map((e) => e.action)).toEqual(["staff.permissions.set", "staff.deactivate"]);
+    expect(trail?.[0].after).toEqual({ permissions: ["events.manage"] });
   });
 });
 
@@ -191,7 +183,7 @@ test.describe("events: editor and publishing (5.3, 5.4)", () => {
   });
 });
 
-test.describe("links, QR codes and integrations (5.5, 5.6)", () => {
+test.describe("links and QR codes (5.5)", () => {
   test("a generated link opens the right Hub state with the UTMs; the QR code downloads as SVG and PNG", async ({ page }) => {
     await signInAs(page, { permissions: ["events.publish"] });
     await page.goto("/staff/links");
@@ -215,21 +207,6 @@ test.describe("links, QR codes and integrations (5.5, 5.6)", () => {
     await page.goto(new URL(url).pathname + new URL(url).search);
     await expect(page.getByRole("dialog").getByRole("radio", { name: /One-time/ })).toBeChecked();
     expect(new URL(page.url()).searchParams.get("utm_campaign")).toMatch(/^giving_tuesday_/);
-  });
-
-  test("integrations need two-step sign-in, check connections and never show a secret", async ({ page }) => {
-    await signInAs(page, { permissions: ["integrations.manage"] });
-    await page.goto("/staff/integrations");
-    await expect(page).toHaveURL(/\/staff\/security\?next=%2Fstaff%2Fintegrations$/);
-    await completeTwoStep(page);
-    await page.getByRole("link", { name: "Continue" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Integrations" })).toBeVisible();
-    await page.waitForLoadState("networkidle");
-    await page.getByRole("button", { name: "Check connection: Database (Supabase)" }).click();
-    await expect(page.getByText("It answered.").first()).toBeVisible();
-    const text = await page.locator("main").innerText();
-    expect(text).not.toMatch(/sk_(test|live)_|whsec_|eyJhbGci/);
-    expect(await axeViolations(page)).toEqual([]);
   });
 });
 
@@ -279,7 +256,7 @@ test.describe("volunteers & agreements (6.6)", () => {
   test("the roster shows names only, until the contact toggle adds email and phone; no WCAG A/AA violations", async ({ page }) => {
     const party = await seedParty([{ first: "Ava", status: "confirmed", email: "ava-contact@example.org" }]);
     await signInAs(page, { permissions: ["volunteers.manage"] });
-    await expect(nav(page).getByRole("link")).toHaveText(["Overview", "Volunteers", "Two-step sign-in"]);
+    await expect(nav(page).getByRole("link")).toHaveText(["Volunteers"]);
     await roster(page);
     await expect(page.getByRole("heading", { level: 1, name: "Volunteers" })).toBeVisible();
     await expect(page.getByRole("row", { name: rowName(party.name(0)) })).toContainText("Confirmed");

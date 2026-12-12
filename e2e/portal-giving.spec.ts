@@ -1,12 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CRON_TEST_SECRET } from "../playwright.config";
 import { axeViolations } from "./a11y";
 import { adminDb, createStaff, hasDatabase, signInAs } from "./staff-session";
 
 /*
- * Phase 7: giving operations in the Staff Portal. Rows are written the way
- * the Stripe and PayPal webhooks leave them (the handlers have their own
- * tests); these check what staff see, and that totals match the database.
+ * Phase 7: inquiries, store orders and reports in the Staff Portal. Rows
+ * are written the way the webhooks and forms leave them (those have their
+ * own tests); these check what staff see.
  */
 
 test.beforeEach(({}, testInfo) => {
@@ -15,130 +14,6 @@ test.beforeEach(({}, testInfo) => {
 });
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Staff Portal" });
-const usd = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
-const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
-const GIVING_KINDS = ["gift", "subscription_invoice", "sponsor_invoice"];
-
-/** A donor with a monthly gift, its payments (one recovered, one failed), and two one-time gifts. */
-async function seedGiving() {
-  const db = adminDb();
-  const tag = Math.random().toString(36).slice(2, 8);
-  const email = `gia-${tag}@example.org`;
-  const { data: person } = await db.from("people").insert({ first_name: "Gia", last_name: `Giver-${tag}`, email }).select("id").single();
-  const { data: sub } = await db
-    .from("subscriptions")
-    .insert({ provider: "stripe", provider_ref: `sub_${tag}`, provider_customer_ref: `cus_${tag}`, person_id: person!.id, kind: "monthly_gift", amount_cents: 2_500, status: "active", designation: "general" })
-    .select("id")
-    .single();
-  // A bulk insert sends null for any key a row leaves out, so every row has them all.
-  const base = { provider: "stripe", person_id: person!.id, designation: "general", fee_covered_cents: 0, refunded_cents: 0, failed_at: null, subscription_id: null };
-  const { error } = await db.from("payments").insert([
-    { ...base, provider_ref: `pi_${tag}_gift`, kind: "gift", amount_cents: 10_300, fee_covered_cents: 300, status: "succeeded", created_at: ago(40) },
-    { ...base, provider_ref: `pi_${tag}_part`, kind: "gift", amount_cents: 5_000, status: "partially_refunded", refunded_cents: 1_500, created_at: ago(30) },
-    { ...base, provider_ref: `in_${tag}_ok`, kind: "subscription_invoice", amount_cents: 2_500, status: "succeeded", failed_at: ago(15), subscription_id: sub!.id, created_at: ago(20) },
-    { ...base, provider_ref: `in_${tag}_no`, kind: "subscription_invoice", amount_cents: 2_500, status: "failed", failed_at: ago(5), subscription_id: sub!.id, created_at: ago(10) },
-  ]);
-  if (error) throw new Error(error.message);
-  return { tag, email, name: `Gia Giver-${tag}`, subscriptionId: sub!.id };
-}
-
-test.describe("giving & memberships (7.1)", () => {
-  test("payments read as the providers report them, with Stripe links; totals match the database", async ({ page }) => {
-    const seed = await seedGiving();
-    await signInAs(page, { permissions: ["giving.view"] });
-    await page.goto("/staff");
-    await nav(page).getByRole("link", { name: "Giving" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Giving" })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Giving" }).getByRole("link", { name: "Payments" })).toHaveAttribute("aria-current", "page");
-
-    const rows = page.getByRole("row").filter({ hasText: seed.email });
-    await expect(rows).toHaveCount(4);
-    const gift = rows.filter({ hasText: "Includes $3.00 for fees" });
-    await expect(gift).toContainText("$103.00");
-    await expect(gift).toContainText("One-time gift");
-    await expect(gift.getByRole("link", { name: /^Stripe/ })).toHaveAttribute("href", new RegExp(`^https://dashboard\\.stripe\\.com(/test)?/payments/pi_${seed.tag}_gift$`));
-    await expect(rows.filter({ hasText: "Partly refunded" })).toContainText("$15.00 refunded");
-    await expect(rows.filter({ hasText: "Recovered" })).toContainText("Last failed");
-    await expect(rows.filter({ hasText: "Failed" }).filter({ hasNotText: "Recovered" })).toContainText("Monthly gift");
-    expect(await axeViolations(page)).toEqual([]);
-
-    // Totals for all time match what Postgres counts, whatever other tests have added meanwhile.
-    await page.getByRole("combobox", { name: "Period" }).click();
-    await page.getByRole("option", { name: "All time" }).click();
-    await expect(page).toHaveURL(/period=all/);
-    const db = adminDb();
-    await expect(async () => {
-      const { data } = await db.rpc("giving_summary", { p_kinds: GIVING_KINDS });
-      const totals = data as { received_cents: number; refunded_cents: number; failed_count: number };
-      await page.reload();
-      const stats = page.getByRole("region", { name: "Totals for all time" }).getByRole("definition");
-      await expect(stats).toHaveText([usd(totals.received_cents), usd(totals.refunded_cents), usd(totals.received_cents - totals.refunded_cents), String(totals.failed_count)], { timeout: 1_000 });
-    }).toPass({ timeout: 15_000 });
-
-    // Only the ones that went through after a failed try.
-    await page.getByRole("combobox", { name: "Status" }).click();
-    await page.getByRole("option", { name: "Paid after a failed try" }).click();
-    await expect(page).toHaveURL(/status=recovered/);
-    await expect(rows).toHaveCount(1);
-
-    // The monthly gift's own page: both payments, and links to Stripe.
-    await rows.getByRole("link", { name: "Monthly gift" }).click();
-    await expect(page).toHaveURL(new RegExp(`/staff/giving/monthly/${seed.subscriptionId}$`));
-    await expect(page.getByRole("heading", { level: 1, name: seed.name })).toBeVisible();
-    const history = page.getByRole("table", { name: "Payments for this monthly gift" }).getByRole("row");
-    await expect(history.filter({ hasText: "Recovered" })).toHaveCount(1);
-    await expect(history.filter({ hasText: "Failed" }).filter({ hasNotText: "Recovered" })).toHaveCount(1);
-    await expect(page.getByRole("link", { name: /^Subscription/ })).toHaveAttribute("href", new RegExp(`/subscriptions/sub_${seed.tag}$`));
-    await expect(page.getByRole("link", { name: /^Customer/ })).toHaveAttribute("href", new RegExp(`/customers/cus_${seed.tag}$`));
-    expect(await axeViolations(page)).toEqual([]);
-  });
-
-  test("monthly gifts and sponsors: what they bring in each month, who's past due, and each latest payment", async ({ page }) => {
-    const seed = await seedGiving();
-    const db = adminDb();
-    await db.from("subscriptions").insert({ provider: "stripe", provider_ref: `sub_${seed.tag}_biz`, kind: "business_sponsor", amount_cents: 25_000, status: "past_due", business_name: `Acme ${seed.tag}`, tier_key: "community-partner" });
-    await signInAs(page, { permissions: ["giving.view"] });
-    await page.goto("/staff/giving/monthly");
-    await expect(page.getByRole("navigation", { name: "Giving" }).getByRole("link", { name: "Monthly & sponsors" })).toHaveAttribute("aria-current", "page");
-
-    const mine = page.getByRole("row").filter({ hasText: seed.email });
-    await expect(mine).toContainText("$25.00");
-    await expect(mine).toContainText("Active");
-    // The latest payment is the failed retry.
-    await expect(mine).toContainText("Failed ·");
-    const sponsor = page.getByRole("row").filter({ hasText: `Acme ${seed.tag}` });
-    await expect(sponsor).toContainText("Sponsorship");
-    await expect(sponsor).toContainText("Past due");
-    await expect(sponsor).toContainText("None yet");
-
-    await expect(async () => {
-      const { data } = await db.rpc("subscription_summary");
-      const active = ((data ?? []) as { kind: string; status: string; monthly_cents: number }[]).find((r) => r.kind === "monthly_gift" && r.status === "active");
-      await page.reload();
-      await expect(page.getByRole("region", { name: "Right now" }).getByRole("definition").first()).toHaveText(usd(Number(active?.monthly_cents ?? 0)), { timeout: 1_000 });
-    }).toPass({ timeout: 15_000 });
-
-    await page.getByRole("combobox", { name: "Status" }).click();
-    await page.getByRole("option", { name: "Past due" }).click();
-    await expect(page).toHaveURL(/status=past_due/);
-    await expect(page.getByRole("row").filter({ hasText: seed.email })).toHaveCount(0);
-    await expect(sponsor).toBeVisible();
-    expect(await axeViolations(page)).toEqual([]);
-  });
-
-  test("without giving.view there is no Giving section, page or record", async ({ page, request }) => {
-    const seed = await seedGiving();
-    await signInAs(page, { permissions: ["volunteers.manage", "reports.view"] });
-    await expect(nav(page).getByRole("link", { name: "Giving" })).toHaveCount(0);
-    for (const path of ["/staff/giving", "/staff/giving/monthly", `/staff/giving/monthly/${seed.subscriptionId}`]) {
-      await page.goto(path);
-      await expect(page).toHaveURL(/\/staff\?denied=1$/);
-    }
-    const anonymous = await request.get("/staff/giving", { maxRedirects: 0 });
-    expect(anonymous.status()).toBe(307);
-    expect(anonymous.headers()["location"]).toContain("/staff/sign-in");
-  });
-});
 
 async function seedInquiry() {
   const db = adminDb();
@@ -419,86 +294,19 @@ test.describe("reports (7.4)", () => {
     expect(await response.text()).toContain(`${campaign},2,150.00,10.00,140.00`);
   });
 
-  test("without reports.view there are no reports or files", async ({ page, request }) => {
+  test("giving.view alone opens only the giving report; without either toggle there are no reports", async ({ page, request }) => {
     await signInAs(page, { permissions: ["giving.view"] });
+    await expect(page).toHaveURL(/\/staff\/reports$/);
+    await expect(page.getByRole("heading", { name: "Giving by designation" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Events and volunteer hours" })).toHaveCount(0);
+    expect((await page.request.get("/staff/reports/export?report=events&period=30d")).status()).toBe(403);
+    expect((await page.request.get("/staff/reports/export?report=campaign&period=30d")).status()).toBe(200);
+    expect((await request.get("/staff/reports/export?report=events&period=30d")).status()).toBe(401);
+
+    await page.context().clearCookies();
+    await signInAs(page, { permissions: ["inquiries.manage"] });
     await expect(nav(page).getByRole("link", { name: "Reports" })).toHaveCount(0);
     await page.goto("/staff/reports");
     await expect(page).toHaveURL(/\/staff\?denied=1$/);
-    expect((await page.request.get("/staff/reports/export?report=events&period=30d")).status()).toBe(403);
-    expect((await request.get("/staff/reports/export?report=events&period=30d")).status()).toBe(401);
-  });
-});
-
-test.describe("payment differences (7.5)", () => {
-  /**
-   * Open differences as the daily reconcile-payments job records them. The
-   * record ids aren't in any table, so a daily run in a parallel test never
-   * re-checks (and resolves) them, and they're dated a day ahead so its own
-   * rows don't push them off the newest 20.
-   */
-  async function seedDrift() {
-    const tag = Math.random().toString(36).slice(2, 8);
-    const ids = { payment: crypto.randomUUID(), subscription: crypto.randomUUID(), order: crypto.randomUUID() };
-    const seen = new Date(Date.now() + 86_400_000).toISOString();
-    const base = { provider: "stripe", first_seen_at: seen, last_seen_at: seen };
-    const { error } = await adminDb()
-      .from("payment_drift")
-      .insert([
-        { ...base, source: "payment", record_id: ids.payment, provider_ref: `pi_${tag}`, field: "status", ours: "succeeded", theirs: "refunded" },
-        { ...base, source: "payment", record_id: ids.payment, provider_ref: `pi_${tag}`, field: "refunded", ours: "0", theirs: "10300" },
-        { ...base, source: "subscription", record_id: ids.subscription, provider_ref: `sub_${tag}`, field: "status", ours: "past_due", theirs: "active" },
-        { ...base, source: "store_order", record_id: ids.order, provider_ref: `pi_${tag}o`, field: "missing", ours: "paid", theirs: "missing" },
-      ]);
-    if (error) throw new Error(error.message);
-    return { tag, ...ids };
-  }
-
-  const driftTable = (page: Page) => page.getByRole("table", { name: "Open differences between our records and Stripe or PayPal" });
-  const rowWith = (page: Page, selector: string) => driftTable(page).getByRole("row").filter({ has: page.locator(selector) });
-
-  test("the Overview lists open differences from Stripe and PayPal, each with its record", async ({ page }) => {
-    const seed = await seedDrift();
-    await signInAs(page, { permissions: ["giving.view"] });
-    await page.goto("/staff");
-    await expect(page.getByRole("region", { name: "Needs attention" })).toContainText("Payment differences");
-
-    const payment = rowWith(page, `a[href$="/payments/pi_${seed.tag}"]`);
-    await expect(payment).toHaveCount(2);
-    await expect(payment.filter({ hasText: "Succeeded" }).getByRole("cell")).toHaveText([/^Payment/, "Status", "Succeeded", "Refunded", /\d{4}$/]);
-    await expect(payment.filter({ hasText: "$103.00" }).getByRole("cell")).toHaveText([/^Payment/, "Refunded", "$0.00", "$103.00", /\d{4}$/]);
-
-    const subscription = rowWith(page, `a[href="/staff/giving/monthly/${seed.subscription}"]`);
-    await expect(subscription.getByRole("cell")).toHaveText([/^Monthly or sponsor/, "Status", "Past due", "Active", /\d{4}$/]);
-    await expect(subscription.getByRole("link", { name: /^Stripe/ })).toHaveAttribute("href", new RegExp(`/subscriptions/sub_${seed.tag}$`));
-
-    // Store orders are for store.manage, not giving.view.
-    await expect(page.locator(`a[href="/staff/store/${seed.order}"]`)).toHaveCount(0);
-    expect(await axeViolations(page)).toEqual([]);
-  });
-
-  test("store staff see store order differences only; staff without either see none", async ({ page, browser }) => {
-    const seed = await seedDrift();
-    await signInAs(page, { permissions: ["store.manage"] });
-    await page.goto("/staff");
-    const order = rowWith(page, `a[href="/staff/store/${seed.order}"]`);
-    await expect(order.getByRole("cell")).toHaveText([/^Store order/, "Not found", "Paid", "Not found", /\d{4}$/]);
-    await expect(page.locator(`a[href$="/payments/pi_${seed.tag}"]`)).toHaveCount(0);
-    await expect(page.locator(`a[href="/staff/giving/monthly/${seed.subscription}"]`)).toHaveCount(0);
-
-    const other = await browser.newPage();
-    await signInAs(other, { permissions: ["events.manage"] });
-    await other.goto("/staff");
-    await expect(other.getByText("Payment differences")).toHaveCount(0);
-    await other.close();
-  });
-
-  test("the job runs on its own URL with the cron secret, and records its run", async ({ request }) => {
-    test.setTimeout(60_000);
-    expect((await request.get("/api/jobs/reconcile-payments")).status()).toBe(401);
-    const run = await request.get("/api/jobs/reconcile-payments", { headers: { authorization: `Bearer ${CRON_TEST_SECRET}` } });
-    expect(run.status()).toBe(200);
-    expect(((await run.json()) as { ok: boolean }).ok).toBe(true);
-    const { data: last } = await adminDb().from("job_runs").select("status").eq("job", "reconcile-payments").order("started_at", { ascending: false }).limit(1).single();
-    expect(last?.status).toBe("succeeded");
   });
 });

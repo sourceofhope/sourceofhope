@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Print roster" };
  * Printing and every PDF are audited (the button records the print).
  */
 export default async function PrintRosterPage({ searchParams }: { searchParams: Promise<{ event?: string; shift?: string }> }) {
-  const { staff } = await requirePermissionPage("rosters.export", "/staff/volunteers/print");
+  const { staff } = await requirePermissionPage("rosters.export");
   const t = await getTranslations("Staff.volunteers");
   const params = await searchParams;
   const now = new Date();
