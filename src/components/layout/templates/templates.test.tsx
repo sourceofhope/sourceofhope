@@ -66,7 +66,8 @@ describe("page templates", () => {
   it("program: sections come in the fixed order and empty slots are left out", () => {
     renderWithIntl(TEMPLATES.program);
     const h2s = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(h2s).toEqual(["What it is", "When and where", "Upcoming events", "Questions and answers"]);
+    // Design review 2026-12-12: the questions come before the events.
+    expect(h2s).toEqual(["What it is", "When and where", "Questions and answers", "Upcoming events"]);
   });
 
   it("detail: the back link comes before the h1", () => {

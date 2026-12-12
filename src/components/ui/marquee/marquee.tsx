@@ -24,7 +24,9 @@ const marqueeStyles = tv({
     list: "m-0 flex list-none items-center gap-12 p-0 pr-12",
     copy: "motion-reduce:hidden",
     item: "flex shrink-0 items-center",
-    toggle: "shrink-0 motion-reduce:hidden",
+    // Out of sight until a keyboard reaches it (design review 2026-12-12), like a skip link.
+    // On a wrapper, so the button's own size can't undo sr-only.
+    toggle: "sr-only shrink-0 focus-within:not-sr-only motion-reduce:hidden",
   },
   variants: {
     paused: { true: { track: "animation-paused" } },
@@ -42,9 +44,9 @@ export type MarqueeProps = {
 
 /**
  * Marquee: a row of logos that drifts at a constant speed (the sponsor strip,
- * spec §9.1). It stops while the logos are hovered or focused, has its own
- * pause button (WCAG 2.2.2) independent of any other on the page,
- * and stands still and scrolls by hand for reduced motion. The list is drawn
+ * spec §9.1). It stops while the logos are hovered or focused, and stands
+ * still and scrolls by hand for reduced motion. Its pause button (WCAG
+ * 2.2.2) shows only when a keyboard focuses it. The list is drawn
  * twice for a seamless loop; the copy is hidden from screen readers and keys.
  */
 export function Marquee({ label, secondsPerItem = 4, children }: MarqueeProps) {
@@ -73,15 +75,17 @@ export function Marquee({ label, secondsPerItem = 4, children }: MarqueeProps) {
           {list(true)}
         </div>
       </div>
-      <button
-        type="button"
-        className={buttonStyles({ variant: "tertiary", size: "sm", iconOnly: true, class: s.toggle() })}
-        aria-label={paused ? t("playAnimation") : t("pauseAnimation")}
-        aria-pressed={paused}
-        onClick={() => setPaused((value) => !value)}
-      >
-        {paused ? <PlayIcon aria-hidden="true" /> : <PauseIcon aria-hidden="true" />}
-      </button>
+      <span className={s.toggle()}>
+        <button
+          type="button"
+          className={buttonStyles({ variant: "tertiary", size: "sm", iconOnly: true })}
+          aria-label={paused ? t("playAnimation") : t("pauseAnimation")}
+          aria-pressed={paused}
+          onClick={() => setPaused((value) => !value)}
+        >
+          {paused ? <PlayIcon aria-hidden="true" /> : <PauseIcon aria-hidden="true" />}
+        </button>
+      </span>
     </section>
   );
 }

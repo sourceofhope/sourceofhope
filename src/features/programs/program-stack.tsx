@@ -4,11 +4,12 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 /**
  * ProgramStack: the Programs index's scroll effect (the user's original
- * design). On wide screens each program is a sticky full-height banner;
- * as the list reaches the top its side margins close so the banners grow
- * to full width, and a banner still below the fold sits a little darker
- * until it slides into place. It writes two CSS variables per frame and
- * never re-renders; with reduced motion the banners are full width.
+ * design, cleaned up in the 2026-12-12 review). On wide screens each
+ * program is a sticky full-height banner; as the list rises toward the
+ * header its side margins close, reaching full width exactly when it meets
+ * the header, and the corners square off with them. It writes one CSS
+ * variable per frame and never re-renders; with reduced motion the banners
+ * are full width from the start.
  */
 export function ProgramStack({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -20,14 +21,11 @@ export function ProgramStack({ children }: { children: ReactNode }) {
     let frame = 0;
     const update = () => {
       frame = 0;
-      const height = window.innerHeight;
-      const top = root.getBoundingClientRect().top;
-      const inset = reduce.matches ? 0 : Math.min(Math.max(top / height, 0), 1);
+      const header = parseFloat(getComputedStyle(root).getPropertyValue("--header-height")) * parseFloat(getComputedStyle(document.documentElement).fontSize) || 0;
+      // Closes over the last half screen before the list meets the header.
+      const distance = root.getBoundingClientRect().top - header;
+      const inset = reduce.matches ? 0 : Math.min(Math.max(distance / (window.innerHeight * 0.5), 0), 1);
       root.style.setProperty("--stack-inset", inset.toFixed(3));
-      for (const panel of Array.from(root.children) as HTMLElement[]) {
-        const below = Math.min(Math.max(panel.getBoundingClientRect().top / height, 0), 1);
-        panel.style.setProperty("--panel-dim", reduce.matches ? "1" : (1 - below * 0.35).toFixed(3));
-      }
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);

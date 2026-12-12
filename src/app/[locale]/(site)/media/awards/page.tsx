@@ -18,10 +18,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("awardsTitle"), description: t("awardsMeta"), alternates: localeAlternates("/media/awards", locale) };
 }
 
-/* Awards & Recognition (spec §10.7; design review 2026-12-05): the original intro, flip cards and a wide timeline. */
+/* Awards & Recognition (spec §10.7; design reviews 2026-12-05, 2026-12-12): the original intro, photo cards and a wide timeline. */
 export default async function AwardsPage() {
   const t = await getTranslations("About");
   const years = [...new Set(AWARDS.map((a) => a.year))];
+  // An award with a second photo shows both, side by side.
+  const tiles = AWARD_PHOTOS.flatMap(({ back, ...front }) => (back ? [front, { ...back, caption: back.caption ?? front.caption }] : [front]));
   return (
     <ContentTemplate header={{ title: t("awardsTitle"), lead: t("awardsLead"), image: { src: "/v2/core/awards-humanitarian-stage-light.webp", alt: "", width: 5184, height: 3456 } }}>
       <Section>
@@ -47,7 +49,7 @@ export default async function AwardsPage() {
       </Section>
       <Section title={t("highlights")} tone="muted">
         <ul className="m-0 grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
-          {AWARD_PHOTOS.map((photo) => (
+          {tiles.map((photo) => (
             <li key={photo.src}>
               <AwardPhotoCard photo={photo} />
             </li>

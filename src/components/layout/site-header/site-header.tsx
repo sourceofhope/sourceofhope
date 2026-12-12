@@ -90,6 +90,15 @@ export function SiteHeader({ overlay: overlayProp }: SiteHeaderProps) {
           <nav aria-label={t("mainNav")} className="hidden lg:block">
             <ul className="m-0 flex list-none items-center gap-5 p-0">
               <li>
+                <Menu label={t("nav.about")} surface={surface} current={inAbout}>
+                  {ABOUT_LINKS.map((link) => (
+                    <MenuLink key={link.key} href={link.href} current={current === link.href}>
+                      {t(`about.${link.key}`)}
+                    </MenuLink>
+                  ))}
+                </Menu>
+              </li>
+              <li>
                 {/* Every program page is one click away on desktop too (design review 2026-12-05). */}
                 <Menu label={t("nav.programs")} surface={surface} current={current?.startsWith(NAV_HREFS.programs)}>
                   <MenuLink href={NAV_HREFS.programs} current={current === NAV_HREFS.programs}>
@@ -106,15 +115,6 @@ export function SiteHeader({ overlay: overlayProp }: SiteHeaderProps) {
                 <NavLink href={NAV_HREFS.events} surface={surface} current={current === NAV_HREFS.events}>
                   {t("nav.events")}
                 </NavLink>
-              </li>
-              <li>
-                <Menu label={t("nav.about")} surface={surface} current={inAbout}>
-                  {ABOUT_LINKS.map((link) => (
-                    <MenuLink key={link.key} href={link.href} current={current === link.href}>
-                      {t(`about.${link.key}`)}
-                    </MenuLink>
-                  ))}
-                </Menu>
               </li>
               <li>
                 <NavLink href={NAV_HREFS.store} surface={surface} current={current === NAV_HREFS.store}>

@@ -5,10 +5,15 @@ import { axeViolations } from "./a11y";
 const PROGRAMS = ["servingHope", "sharingHope", "educationHope", "wellnessHope", "outdoorHope", "internationalHope"];
 
 test.describe("programs", () => {
-  test("the index lists six programs, one h1, no WCAG A/AA violations", async ({ page }) => {
+  test("the index has the intro, six programs and the serving guidelines; one h1, no WCAG A/AA violations", async ({ page }) => {
     await page.goto("/programs");
     await expect(page.getByRole("heading", { level: 1, name: "Our programs" })).toBeVisible();
-    await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveCount(6);
+    await expect(page.getByRole("main").getByRole("article")).toHaveCount(6);
+    const h2s = await page.locator("main h2").allTextContents();
+    expect(h2s[0]).toBe("Be the Source of Hope");
+    expect(h2s[1]).toBe("Make an impact today");
+    expect(h2s.at(-1)).toBe("Serving guidelines");
+    await expect(page.getByRole("heading", { level: 3, name: "Who can volunteer?" })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
   });
 
@@ -19,7 +24,7 @@ test.describe("programs", () => {
       const h2s = await page.locator("main h2").allTextContents();
       expect(h2s[0]).toBe("What it is");
       expect(h2s).toContain("Upcoming events");
-      expect(h2s).toContain("How to help");
+      expect(h2s).toContain("Support this program");
       await expect(page.getByRole("link", { name: "Give to this program" }).first()).toHaveAttribute("href", `/programs/${key}?action=give&designation=${key}`);
       expect(await axeViolations(page)).toEqual([]);
     });

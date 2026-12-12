@@ -35,9 +35,9 @@
       "audience": "Who it serves",
       "schedule": "When and where",
       "events": "Upcoming events",
-      "help": "How to help",
       "gallery": "Gallery",
-      "faq": "Questions and answers"
+      "faq": "Questions and answers",
+      "support": "Support this program"
     }
   },
   "Shell": {
@@ -1049,29 +1049,14 @@
       "more": "Read our story"
     },
     "involved": {
-      "title": "Get involved",
-      "lead": "There's a place for everyone. Choose the way that fits you.",
+      "eyebrow": "Get involved",
+      "title": "Let's explore your next steps, together",
       "ways": {
-        "volunteer": {
-          "label": "Volunteer at an event",
-          "hint": "Serve meals, sort donations or help on the day."
-        },
-        "tutor": {
-          "label": "Become a tutor or mentor",
-          "hint": "Help students with reading and writing through Education for Hope."
-        },
-        "sponsor": {
-          "label": "Become a Community Sponsor",
-          "hint": "Support our work every month as a business."
-        },
-        "epp": {
-          "label": "Join the Emerging Professionals Program",
-          "hint": "Gain work experience in a real nonprofit."
-        },
-        "connect": {
-          "label": "Stay in touch",
-          "hint": "Questions, partnerships or press: contact us."
-        }
+        "sponsor": "Become a Community Sponsor",
+        "tutor": "Become a tutor or mentor",
+        "volunteer": "Volunteer for an event",
+        "connect": "Stay connected",
+        "epp": "Apply for the Emerging Professionals Program"
       }
     }
   },
@@ -1106,8 +1091,6 @@
     "indexTitle": "Our programs",
     "indexLead": "Six programs, one mission: meals, education, wellness and resources that uplift our neighbors in Dallas–Fort Worth and beyond.",
     "indexMetaDescription": "Serving Hope, Sharing Hope, Education for Hope, Wellness of Hope, Hope for the Outdoors and Hope Beyond Borders.",
-    "helpLead": "Volunteer at an event, or give to support {program}.",
-    "volunteer": "Volunteer",
     "give": "Give to this program",
     "getHelp": "Get help from this program",
     "eventsEmpty": "No upcoming events for this program right now. New dates are posted about a month ahead.",
@@ -1115,7 +1098,59 @@
     "galleryPhoto": "Photo {n} of {total}",
     "whoFor": "Who it's for",
     "when": "When and where",
-    "learnMoreAbout": "Learn more about {program}"
+    "learnMoreAbout": "Learn more about {program}",
+    "intro": {
+      "title": "Be the Source of Hope",
+      "eyebrow": "Every meal served, smile shared and act of love makes a difference",
+      "p1": "At The Source of Hope, we're not just another nonprofit. We're a movement dedicated to creating <b>lasting, sustainable change</b>. Our mission goes beyond temporary fixes: we focus on <b>empowering individuals with skills, education and opportunities</b> that transform their lives and communities for generations to come.",
+      "p2": "Think of us as <b>five nonprofits in one</b>: a united force for holistic health and wellness, outdoor education and survival skills, entrepreneurship and workforce development, community service, and academic mentorship.",
+      "quote": "Give a man a fish, and you feed him for a day. Teach a man to fish, and you feed him for a lifetime.",
+      "p3": "By equipping individuals with practical tools and real-world experience, we make every dollar invested a ripple of impact, <b>creating independent leaders, stronger families and thriving communities.</b> From nourishing the body to uplifting the spirit, we believe true hope lasts when it's shared.",
+      "p4": "That's our guiding principle: <b>empower, educate and elevate.</b>"
+    },
+    "list": {
+      "title": "Make an impact today",
+      "eyebrow": "Volunteer for one of our programs"
+    },
+    "guidelines": {
+      "title": "Serving guidelines",
+      "who": {
+        "title": "Who can volunteer?",
+        "p1": "We welcome volunteers of all ages, from kids and students to adults and seniors. Whether you need volunteer hours for school, want to serve as a family or want to give back to your community, there's a place for you.",
+        "p2": "Some local schools offer service hours for volunteering with us. <link>Contact us</link> to check if your school takes part."
+      },
+      "expected": {
+        "title": "What's expected of me?",
+        "lead": "We value every volunteer and their contribution. For a meaningful, productive day:",
+        "items": [
+          "Arrive on time and ready to help",
+          "Take part in the tasks our team assigns",
+          "Respect our mission and stay engaged through your shift",
+          "If you're unsure what to do, ask a team member"
+        ],
+        "after": "Signing up means you agree to our volunteer agreement and guidelines. Thank you for being the Source of Hope in our community!"
+      },
+      "bring": {
+        "title": "What should I bring?",
+        "lead": "Dress comfortably for the activity. Closed-toe shoes are required, and wear clothes you don't mind getting a little messy.",
+        "items": [
+          "A reusable water bottle",
+          "Weather-appropriate clothing (a hat, sunscreen or a light jacket)",
+          "A positive attitude and a willingness to serve"
+        ],
+        "after": "We provide all the tools and materials for the day unless the event says otherwise."
+      },
+      "signup": {
+        "title": "How do I sign up?",
+        "p1": "Choose an upcoming event and sign up online. You'll sign the volunteer agreement online too, and get a confirmation with your shift details.",
+        "p2": "Prefer to talk first? <link>Contact us</link>."
+      },
+      "group": {
+        "title": "Can I volunteer as a group?",
+        "p1": "Absolutely. We welcome groups from schools, churches, clubs and companies. Serving together builds teamwork and community.",
+        "p2": "Sign your group up together for an event, or <link>contact us</link> to plan something bigger."
+      }
+    }
   },
   "About": {
     "storyTitle": "Our Story",
@@ -1129,8 +1164,6 @@
     "team": "Meet our team",
     "teamText": "The volunteers, board members and students who run The Source of Hope.",
     "candid": "See our profile on Candid",
-    "ctaTitle": "Be part of the story",
-    "ctaText": "Volunteer at an event, or give once or monthly.",
     "teamTitle": "Our team",
     "teamLead": "The people who keep our programs running, from our board to our student cohorts.",
     "teamMeta": "Meet the board, staff and student volunteers of The Source of Hope.",
@@ -1147,8 +1180,6 @@
     "awardsSeeAll": "See every award",
     "awardsHeroAlt": "Quynh Chau Stone holding her 2020 Presidential Volunteer Service Award medal beside the framed certificate",
     "awardsHeroCaption": "2020 Presidential Volunteer Service Award",
-    "awardsFlipHint": "2 photos",
-    "awardsFlip": "show the other photo",
     "highlights": "Highlights",
     "timeline": "Every award",
     "eppTitle": "Emerging Professionals",

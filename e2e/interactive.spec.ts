@@ -116,13 +116,18 @@ test.describe("interactive primitives", () => {
     await expect(carousel.getByRole("tab", { name: "2 of 4" })).toHaveAttribute("aria-selected", "true");
   });
 
-  test("the sponsor strip moves at a constant speed and pauses", async ({ page }) => {
+  test("the sponsor strip moves at a constant speed; its pause button appears only for the keyboard", async ({ page }) => {
     await open(page, "media");
     const strip = page.getByRole("region", { name: "Our sponsors" });
     const track = strip.locator(".animate-marquee");
     expect(await track.evaluate((el) => getComputedStyle(el).animationPlayState)).toBe("running");
     expect(await track.evaluate((el) => getComputedStyle(el).animationTimingFunction)).toBe("linear");
-    await strip.getByRole("button", { name: "Pause moving content" }).click();
+    const pause = strip.getByRole("button", { name: "Pause moving content" });
+    // Out of sight for pointer users (design review 2026-12-12)…
+    expect(await pause.evaluate((el) => el.parentElement!.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+    // …and there for keyboard users (WCAG 2.2.2).
+    await pause.focus();
+    await page.keyboard.press("Enter");
     expect(await track.evaluate((el) => getComputedStyle(el).animationPlayState)).toBe("paused");
   });
 

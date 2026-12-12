@@ -39,6 +39,19 @@ export function MobileMenu({ surface, current }: { surface: "default" | "inverse
           <nav aria-label={t("mainNav")}>
             <ul className="m-0 flex list-none flex-col divide-y divide-line border-y border-line p-0">
               <li className="py-1">
+                <Disclosure look="row" label={t("nav.about")}>
+                  <ul className="m-0 flex list-none flex-col p-0 pl-4">
+                    {ABOUT_LINKS.map((link) => (
+                      <li key={link.key}>
+                        <NavLink href={link.href} size="lg" current={isCurrent(link.href)} onClick={close}>
+                          {t(`about.${link.key}`)}
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </Disclosure>
+              </li>
+              <li className="py-1">
                 <Disclosure look="row" label={t("nav.programs")}>
                   <ul className="m-0 flex list-none flex-col p-0 pl-4">
                     <li>
@@ -60,19 +73,6 @@ export function MobileMenu({ surface, current }: { surface: "default" | "inverse
                 <NavLink href={NAV_HREFS.events} size="lg" current={isCurrent(NAV_HREFS.events)} onClick={close}>
                   {t("nav.events")}
                 </NavLink>
-              </li>
-              <li className="py-1">
-                <Disclosure look="row" label={t("nav.about")}>
-                  <ul className="m-0 flex list-none flex-col p-0 pl-4">
-                    {ABOUT_LINKS.map((link) => (
-                      <li key={link.key}>
-                        <NavLink href={link.href} size="lg" current={isCurrent(link.href)} onClick={close}>
-                          {t(`about.${link.key}`)}
-                        </NavLink>
-                      </li>
-                    ))}
-                  </ul>
-                </Disclosure>
               </li>
               <li className="py-1">
                 <NavLink href={NAV_HREFS.store} size="lg" current={isCurrent(NAV_HREFS.store)} onClick={close}>

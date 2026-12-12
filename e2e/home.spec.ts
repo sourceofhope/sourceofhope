@@ -7,7 +7,7 @@ test.describe("home", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Empowering and providing hope through education, health, and wellness");
     const h2s = await page.locator("main h2").allTextContents();
-    expect(h2s.slice(0, 6)).toEqual(["Who we are", "Our sponsors", "Our impact", "Upcoming events", "Our programs", "Get involved"]);
+    expect(h2s.slice(0, 6)).toEqual(["Who we are", "Our sponsors", "Our impact", "Upcoming events", "Our programs", "Let's explore your next steps, together"]);
     // The co-founder's words beside the team photo, right under the hero.
     await expect(page.getByRole("region", { name: "Who we are" }).locator("blockquote")).toContainText("Bringing hope and healing");
     expect(await axeViolations(page)).toEqual([]);
@@ -19,11 +19,13 @@ test.describe("home", () => {
     expect(html).toContain("Free meals served");
   });
 
-  test("links to all six programs and opens the Hub from the hero", async ({ page }) => {
+  test("links to all six programs; the Hub buttons live in the header, not repeated in the hero", async ({ page }) => {
     await page.goto("/");
     const programs = page.getByRole("region", { name: "Our programs" }).getByRole("listitem").getByRole("link");
     await expect(programs).toHaveCount(6);
-    await expect(page.getByRole("main").getByRole("link", { name: "Give" }).first()).toHaveAttribute("href", "/?action=give");
+    await expect(page.getByRole("banner").getByRole("link", { name: "Give", exact: true }).first()).toHaveAttribute("href", "/?action=give");
+    // Design review 2026-12-12: one set of Volunteer / Give / Get Help per page.
+    await expect(page.getByRole("main").getByRole("link", { name: "Give", exact: true })).toHaveCount(0);
   });
 
   test("the header is transparent over the hero, then solid", async ({ page }) => {

@@ -155,7 +155,6 @@ function ProgramDemo() {
         title: "Serving Hope",
         summary: "Sample program page: hot meals and groceries at monthly community events.",
         image: { src: "/v2/servingHope/Carousel-1.webp", alt: "Volunteers serving meals", ...PHOTO },
-        actions: <HubActions />,
       }}
       about={
         <Prose>
@@ -173,11 +172,6 @@ function ProgramDemo() {
         </Prose>
       }
       events={<EventCards />}
-      help={
-        <div className="flex flex-wrap gap-3">
-          <HubActions />
-        </div>
-      }
       gallery={
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {[4, 6, 7, 8].map((n) => (
@@ -197,7 +191,6 @@ function ProgramDemo() {
           </AccordionItem>
         </Accordion>
       }
-      cta={closing}
     />
   );
 }

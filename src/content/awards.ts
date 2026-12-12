@@ -10,7 +10,7 @@ export type AwardPhoto = {
   title: string;
   /** CSS object-position, so faces stay in frame. */
   position?: string;
-  /** A second photo of the same award, shown when the card flips. */
+  /** A second photo of the same award, shown as its own card. */
   back?: { src: string; alt: string; caption?: string; title: string; position?: string; contain?: boolean };
 };
 

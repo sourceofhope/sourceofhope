@@ -101,7 +101,7 @@ test.describe("header on desktop", () => {
   test("tab order runs logo, nav, then the Hub actions", async ({ page }) => {
     await gotoNotFound(page);
     await page.keyboard.press("Tab"); // skip link
-    const expected = ["The Source of Hope", "Programs", "Events", "About", "Store", "Get Help", "Volunteer", "Give"];
+    const expected = ["The Source of Hope", "About", "Programs", "Events", "Store", "Get Help", "Volunteer", "Give"];
     for (const name of expected) {
       await page.keyboard.press("Tab");
       const focused = await page.evaluate(() => (document.activeElement as HTMLElement)?.innerText.trim());

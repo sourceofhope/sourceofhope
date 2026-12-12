@@ -234,13 +234,14 @@ body {
 /* Phone takeovers (the Hub) keep their header and action bar clear of the
    notch and home indicator (spec §9.3). */
 /* Programs index scroll cards (review 2026-12-05): ProgramStack writes
-   --stack-inset (1 → 0 as the list reaches the top) and each panel's
-   --panel-dim; these read them. */
+   --stack-inset (1 → 0 as the list reaches the header); this reads it. */
 @utility stack-inset-x {
   padding-inline: calc(var(--stack-inset, 1) * 5rem);
 }
-@utility panel-dim {
-  filter: brightness(var(--panel-dim, 1));
+/* Panel corners round only while the banners are inset; full width is square. */
+@utility stack-radius {
+  border-start-start-radius: calc(var(--stack-inset, 1) * var(--radius-lg));
+  border-start-end-radius: calc(var(--stack-inset, 1) * var(--radius-lg));
 }
 /* While the Hub boots from a URL (src/features/hub/hub-boot.tsx). */
 @custom-variant hub-boot (&:where(:root[data-hub-boot], :root[data-hub-boot] *));

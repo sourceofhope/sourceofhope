@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { HubLinkButton } from "@/components/layout/hub-link";
+import { HubTextLink } from "@/components/layout/hub-link";
 import { Prose } from "@/components/layout/prose";
 import { ProgramTemplate } from "@/components/layout/templates";
 import { Accordion, AccordionItem } from "@/components/ui/accordion";
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/* A program page (spec §10.3), on the Program template. */
+/* A program page (spec §10.3; design review 2026-12-12), on the Program template. */
 export default async function ProgramPage({ params }: Props) {
   const { program: key } = await params;
   if (!isProgramKey(key)) notFound();
@@ -48,25 +48,9 @@ export default async function ProgramPage({ params }: Props) {
   const [program, events] = await Promise.all([getProgram(key, locale), getUpcomingEvents({ locale: locale.slice(0, 2), programKey: key, limit: 6 })]);
   const faqs = PROGRAM_FAQS[key] ?? [];
 
-  const helpButtons = (surface: "default" | "inverse" = "default") => (
-    <>
-      <HubLinkButton hub={{ action: "volunteer" }} surface={surface}>
-        {t("volunteer")}
-      </HubLinkButton>
-      <HubLinkButton hub={{ action: "give", designation: key }} variant="secondary" surface={surface}>
-        {t("give")}
-      </HubLinkButton>
-      {program.participantNeed ? (
-        <HubLinkButton hub={{ action: "help", need: program.participantNeed }} variant="tertiary" surface={surface} withIcon>
-          {t("getHelp")}
-        </HubLinkButton>
-      ) : null}
-    </>
-  );
-
   return (
     <ProgramTemplate
-      header={{ title: program.name, summary: program.summary, image: program.image, actions: helpButtons("default") }}
+      header={{ title: program.name, summary: program.summary, image: program.image }}
       about={
         <Prose>
           {program.about.map((p) => (
@@ -74,8 +58,20 @@ export default async function ProgramPage({ params }: Props) {
           ))}
         </Prose>
       }
-      audience={program.audience ? <p className="max-w-prose text-lg text-ink-soft">{program.audience}</p> : undefined}
-      schedule={program.schedule ? <p className="max-w-prose text-lg text-ink-soft">{program.schedule}</p> : undefined}
+      audience={program.audience ? <p className="m-0">{program.audience}</p> : undefined}
+      schedule={program.schedule ? <p className="m-0">{program.schedule}</p> : undefined}
+      support={
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          <li>
+            <HubTextLink hub={{ action: "give", designation: key }}>{t("give")}</HubTextLink>
+          </li>
+          {program.participantNeed ? (
+            <li>
+              <HubTextLink hub={{ action: "help", need: program.participantNeed }}>{t("getHelp")}</HubTextLink>
+            </li>
+          ) : null}
+        </ul>
+      }
       events={
         events.length ? (
           <ul className="m-0 grid list-none gap-6 p-0 sm:grid-cols-2 lg:grid-cols-3">
@@ -94,12 +90,6 @@ export default async function ProgramPage({ params }: Props) {
             }
           />
         )
-      }
-      help={
-        <div className="flex flex-col gap-6">
-          <p className="max-w-prose text-lg text-ink-soft">{t("helpLead", { program: program.name })}</p>
-          <div className="flex flex-wrap gap-3">{helpButtons("default")}</div>
-        </div>
       }
       gallery={
         program.gallery.length ? (

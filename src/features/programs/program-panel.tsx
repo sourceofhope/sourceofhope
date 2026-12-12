@@ -1,6 +1,5 @@
 import { useTranslations } from "next-intl";
 import { MapPinIcon } from "@heroicons/react/20/solid";
-import { HubLinkButton } from "@/components/layout/hub-link";
 import { LinkButton } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { Image } from "@/components/ui/image";
@@ -17,7 +16,7 @@ export function ProgramPanel({ program, side }: { program: ProgramContent; side:
   return (
     <article
       aria-labelledby={headingId}
-      className="relative overflow-hidden rounded-lg border border-line bg-surface lg:sticky lg:top-(--header-height) lg:h-below-header lg:rounded-none lg:rounded-t-lg lg:border-0 lg:bg-transparent lg:panel-dim"
+      className="relative overflow-hidden rounded-lg border border-line bg-surface lg:sticky lg:top-(--header-height) lg:h-below-header lg:rounded-none lg:stack-radius lg:border-0 lg:bg-transparent"
     >
       <Image
         src={program.banner.src}
@@ -45,9 +44,6 @@ export function ProgramPanel({ program, side }: { program: ProgramContent; side:
             <LinkButton href={`/programs/${program.key}`} aria-label={t("learnMoreAbout", { program: program.name })}>
               {t("learnMore")}
             </LinkButton>
-            <HubLinkButton hub={{ action: "volunteer" }} variant="secondary">
-              {t("volunteer")}
-            </HubLinkButton>
           </div>
         </div>
       </div>

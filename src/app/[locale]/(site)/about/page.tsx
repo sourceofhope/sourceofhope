@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
-import { CtaBand } from "@/components/layout/cta-band";
-import { HubLinkButton } from "@/components/layout/hub-link";
 import { Prose } from "@/components/layout/prose";
 import { Section } from "@/components/layout/section";
 import { ContentTemplate } from "@/components/layout/templates";
@@ -24,28 +22,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function OurStoryPage() {
   const locale = (await getLocale()) as AppLocale;
   const t = await getTranslations("About");
-  const actions = await getTranslations("Shell.actions");
   const story = await getOurStory(locale);
 
   return (
     <ContentTemplate
       header={{ title: t("storyTitle"), lead: t("storyLead"), image: PAGE_IMAGES.family }}
-      cta={
-        <CtaBand
-          title={t("ctaTitle")}
-          text={t("ctaText")}
-          actions={
-            <>
-              <HubLinkButton hub={{ action: "give" }} surface="inverse">
-                {actions("give")}
-              </HubLinkButton>
-              <HubLinkButton hub={{ action: "volunteer" }} variant="secondary" surface="inverse">
-                {actions("volunteer")}
-              </HubLinkButton>
-            </>
-          }
-        />
-      }
     >
       <Section>
         <figure aria-labelledby="principle" className="m-0 mb-10 flex flex-col gap-3">
