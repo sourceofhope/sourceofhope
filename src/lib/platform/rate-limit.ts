@@ -28,6 +28,9 @@ export const RATE_LIMITS = {
   inquiry: { name: "inquiry", limit: 5, windowSeconds: 600 },
   linkExchange: { name: "link-exchange", limit: 20, windowSeconds: 600 },
   paymentCreate: { name: "payment-create", limit: 10, windowSeconds: 600 },
+  storeCheckout: { name: "store-checkout", limit: 10, windowSeconds: 600 },
+  // Each call asks DocuSign for a new signing session.
+  signing: { name: "signing", limit: 10, windowSeconds: 600 },
   volunteerSignup: { name: "volunteer-signup", limit: 10, windowSeconds: 600 },
   statusLookup: { name: "status-lookup", limit: 60, windowSeconds: 600 },
   // Eventbrite calls from a few addresses; each call only makes us fetch an order ourselves.

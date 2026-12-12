@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { assertEnv } from "./src/lib/env";
+import { publicCsp, REPORTING_ENDPOINTS } from "./src/lib/security/csp";
 
 // Fail a deployed build early when configuration is missing (02 §10).
 assertEnv();
@@ -8,15 +9,10 @@ assertEnv();
 // Wires src/i18n/request.ts into every server render (ADR-0004).
 const withNextIntl = createNextIntlPlugin();
 
-// Baseline security headers applied to every response. The CSP below only
-// sets directives that can't break third-party embeds (Stripe, PayPal, GTM,
-// YouTube, maps); script/connect allow-lists can be layered on later.
+// Security headers on every response. The CSP (src/lib/security/csp.ts) is
+// set here for the public site and in the proxy, with a nonce, for /staff.
 const securityHeaders = [
-  {
-    key: "Content-Security-Policy",
-    value:
-      "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
-  },
+  { key: "Reporting-Endpoints", value: REPORTING_ENDPOINTS },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -58,7 +54,11 @@ const nextConfig: NextConfig = {
     ],
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Everything but the Staff Portal, which the proxy covers.
+      { source: "/:path((?!staff(?:/|$)).*)", headers: [{ key: "Content-Security-Policy", value: publicCsp({ dev: process.env.NODE_ENV === "development" }) }] },
+    ];
   },
   async redirects() {
     // Spec §8.5: permanent (308); Next keeps the incoming query string, so UTMs survive.

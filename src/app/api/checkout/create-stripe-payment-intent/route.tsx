@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getEnvironment } from '@/lib/environment.server';
 import Stripe from 'stripe';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimited } from '@/lib/rate-limit';
+import { RATE_LIMITS } from '@/lib/platform/rate-limit';
 import { PricingError, quoteStoreOrder, toCents } from '@/lib/store-pricing';
 import { readJsonObject } from '@/lib/validation';
 import { recordStoreOrder } from '@/lib/store/orders.server';
@@ -67,7 +68,7 @@ export async function OPTIONS() {
 
 export async function POST(request: Request) {
     try {
-        const limited = rateLimit(request, 'store-checkout', 10, 10 * 60 * 1000);
+        const limited = await rateLimited(request, RATE_LIMITS.storeCheckout);
         if (limited) return limited;
 
         const { stripeSecretKey } = getEnvironment();

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEnvironment } from '@/lib/environment.server';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimited } from '@/lib/rate-limit';
+import { RATE_LIMITS } from '@/lib/platform/rate-limit';
 import { isDatabaseConfigured } from '@/lib/db/client';
 import { storePayPalCaptured } from '@/lib/store/order-events';
 import { postgresStoreOrderRepo } from '@/lib/store/orders.server';
@@ -22,7 +23,7 @@ type PaypalOrderDetails = {
 export async function GET(request: Request) {
     try {
         // 30 status lookups per IP per 10 minutes.
-        const limited = rateLimit(request, 'payment-status', 30, 10 * 60 * 1000);
+        const limited = await rateLimited(request, RATE_LIMITS.statusLookup);
         if (limited) return limited;
 
         const { paypalClientId, paypalClientSecret, paypalApiUrl } = getEnvironment();
