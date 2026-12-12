@@ -1,5 +1,6 @@
 import "server-only";
 import { audit } from "@/lib/audit";
+import { printInviteLink, staffLinksToConsole } from "@/lib/auth/dev-links";
 import { requirePermission } from "@/lib/auth/guard";
 import { db } from "@/lib/db/client";
 import { requireEnv } from "@/lib/env.server";
@@ -27,12 +28,19 @@ export async function inviteStaff(input: { email: string; name: string; permissi
   const { data: existing } = await db().from("staff_users").select("id").eq("email", email).maybeSingle();
   if (existing) throw new PeopleError("already_staff");
 
-  const { data: invited, error } = await db().auth.admin.inviteUserByEmail(email, { redirectTo: confirmUrl() });
-  if (error || !invited.user) throw new PeopleError("invite_failed");
+  // Local testing prints the invite link to the terminal instead of emailing it.
+  let authUserId: string | null;
+  if (staffLinksToConsole()) {
+    authUserId = await printInviteLink(email);
+  } else {
+    const { data: invited, error } = await db().auth.admin.inviteUserByEmail(email, { redirectTo: confirmUrl() });
+    authUserId = error ? null : (invited.user?.id ?? null);
+  }
+  if (!authUserId) throw new PeopleError("invite_failed");
 
   const { data: created, error: insertError } = await db()
     .from("staff_users")
-    .insert({ auth_user_id: invited.user.id, email, name: input.name.trim() })
+    .insert({ auth_user_id: authUserId, email, name: input.name.trim() })
     .select("id")
     .single();
   if (insertError || !created) throw new PeopleError("invite_failed");

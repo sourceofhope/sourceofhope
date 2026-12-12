@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { z } from "zod";
+import { printSignInLink, staffLinksToConsole } from "@/lib/auth/dev-links";
 import { authClient } from "@/lib/auth/supabase-session";
 import { postgresRateLimitStore } from "@/lib/db/platform";
 import { requireEnv } from "@/lib/env.server";
@@ -24,6 +25,12 @@ export async function requestSignInLink(_previous: SignInState, form: FormData):
 
   const limit = await checkRateLimit(postgresRateLimitStore(), STAFF_SIGN_IN_LIMIT, callerIdFrom(await headers()));
   if (!limit.allowed) return { status: "too_many" };
+
+  // Local testing: the link goes to the terminal instead of an email (src/lib/auth/dev-links.ts).
+  if (staffLinksToConsole()) {
+    await printSignInLink(email.data);
+    return { status: "sent" };
+  }
 
   const auth = await authClient();
   const { error } = await auth.auth.signInWithOtp({
