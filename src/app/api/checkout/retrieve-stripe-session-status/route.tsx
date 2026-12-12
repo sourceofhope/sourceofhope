@@ -3,6 +3,9 @@ import { getEnvironment } from '@/lib/environment.server';
 import { rateLimited } from '@/lib/rate-limit';
 import { RATE_LIMITS } from '@/lib/platform/rate-limit';
 import Stripe from 'stripe';
+import { createLogger } from '@/lib/platform/log';
+
+const log = createLogger('store.checkout');
 
 /**
  * Get Stripe Session Status
@@ -37,7 +40,7 @@ export async function GET(request: Request) {
             customer_email: session.customer_details?.email || '',
         });
     } catch (error) {
-        console.error('Retrieve session status error:', error);
+        log.error('Retrieve session status error', { error: error });
         return NextResponse.json(
             {
                 error: 'Failed to retrieve session status',

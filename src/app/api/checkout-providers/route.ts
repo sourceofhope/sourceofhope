@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { fetchCheckoutProviders } from "@/lib/sanity-content";
+import { createLogger } from "@/lib/platform/log";
+
+const log = createLogger("store.checkout");
 
 export async function GET() {
   try {
@@ -13,7 +16,7 @@ export async function GET() {
       data: enabledProviders,
     });
   } catch (error) {
-    console.error(error);
+    log.error('checkout providers failed', { error });
     return NextResponse.json(
       {
         success: false,

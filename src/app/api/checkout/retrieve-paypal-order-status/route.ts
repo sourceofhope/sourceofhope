@@ -5,6 +5,9 @@ import { RATE_LIMITS } from '@/lib/platform/rate-limit';
 import { isDatabaseConfigured } from '@/lib/db/client';
 import { storePayPalCaptured } from '@/lib/store/order-events';
 import { postgresStoreOrderRepo } from '@/lib/store/orders.server';
+import { createLogger } from '@/lib/platform/log';
+
+const log = createLogger('store.checkout');
 
 type PaypalOrderDetails = {
     status?: string;
@@ -88,7 +91,7 @@ export async function GET(request: Request) {
             );
 
             if (!captureResponse.ok) {
-                console.error('PayPal capture error:', await captureResponse.text());
+                log.error('PayPal capture error', { error: await captureResponse.text() });
                 throw new Error('Failed to capture PayPal order');
             }
 
@@ -99,7 +102,7 @@ export async function GET(request: Request) {
         // second path, so a failure here is logged, not shown to the customer.
         if (order.status === 'COMPLETED' && isDatabaseConfigured()) {
             await storePayPalCaptured(postgresStoreOrderRepo(), token, order as Parameters<typeof storePayPalCaptured>[2]).catch((error) =>
-                console.error('Store order capture record error:', error),
+                log.error('Store order capture record error', { error: error }),
             );
         }
 
@@ -112,7 +115,7 @@ export async function GET(request: Request) {
             customer_email: customerEmail,
         });
     } catch (error) {
-        console.error('Retrieve PayPal order status error:', error);
+        log.error('Retrieve PayPal order status error', { error: error });
         return NextResponse.json(
             {
                 error: 'Failed to retrieve PayPal order status',

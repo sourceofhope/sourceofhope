@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getEnvironment } from '@/lib/environment.server';
+import { createLogger } from '@/lib/platform/log';
+
+const log = createLogger('store.checkout');
 
 /**
  * Retrieve the Stripe publishable key
@@ -31,7 +34,7 @@ export async function POST() {
 
     return NextResponse.json({ publishableKey: stripePublishableKey });
   } catch (error) {
-    console.error('Retrieve Stripe publishable key error:', error);
+    log.error('Retrieve Stripe publishable key error', { error: error });
     return NextResponse.json(
       {
         error: 'Failed to retrieve Stripe publishable key',

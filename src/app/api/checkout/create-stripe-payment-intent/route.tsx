@@ -6,6 +6,9 @@ import { RATE_LIMITS } from '@/lib/platform/rate-limit';
 import { PricingError, quoteStoreOrder, toCents } from '@/lib/store-pricing';
 import { readJsonObject } from '@/lib/validation';
 import { recordStoreOrder } from '@/lib/store/orders.server';
+import { createLogger } from '@/lib/platform/log';
+
+const log = createLogger('store.checkout');
 
 type CheckoutAddress = {
     firstName?: string;
@@ -288,7 +291,7 @@ export async function POST(request: Request) {
         if (error instanceof PricingError) {
             return NextResponse.json({ error: error.message }, { status: 400 });
         }
-        console.error('Payment Intent creation error:', error);
+        log.error('Payment Intent creation error', { error: error });
         return NextResponse.json(
             {
                 error: 'Failed to create payment intent',

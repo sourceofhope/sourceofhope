@@ -6,6 +6,9 @@ import { RATE_LIMITS } from '@/lib/platform/rate-limit';
 import { PricingError, getSiteOrigin, quoteStoreOrder, toCents } from '@/lib/store-pricing';
 import { readJsonObject } from '@/lib/validation';
 import { recordStoreOrder } from '@/lib/store/orders.server';
+import { createLogger } from '@/lib/platform/log';
+
+const log = createLogger('store.checkout');
 
 function buildStripeShippingOptions(
     shippingName: string,
@@ -149,7 +152,7 @@ export async function POST(request: Request) {
         if (error instanceof PricingError) {
             return NextResponse.json({ error: error.message }, { status: 400 });
         }
-        console.error('Stripe checkout error:', error);
+        log.error('Stripe checkout error', { error: error });
         return NextResponse.json(
             { error: 'Failed to create Stripe checkout session' },
             { status: 500 },

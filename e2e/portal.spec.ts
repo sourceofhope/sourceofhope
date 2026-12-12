@@ -36,6 +36,44 @@ test.describe("shell and overview (5.1)", () => {
     expect(anonymous.headers()["location"]).toContain("/staff/sign-in");
   });
 
+  // The permission-denial coverage (slice 8.1): every protected page and
+  // file, opened by staff with no toggles, is refused on the server.
+  test("every protected page, file and upload refuses staff without its toggle", async ({ page }) => {
+    test.setTimeout(120_000);
+    await signInAs(page);
+    const id = "00000000-0000-4000-8000-000000000000";
+    const pages = [
+      "/staff/events",
+      "/staff/events/new",
+      `/staff/events/${id}`,
+      "/staff/volunteers",
+      "/staff/volunteers/check-in",
+      "/staff/volunteers/closeout",
+      "/staff/volunteers/intake",
+      "/staff/volunteers/print",
+      "/staff/links",
+      "/staff/giving",
+      "/staff/giving/monthly",
+      `/staff/giving/monthly/${id}`,
+      "/staff/inquiries",
+      `/staff/inquiries/${id}`,
+      "/staff/store",
+      `/staff/store/${id}`,
+      "/staff/reports",
+      "/staff/people",
+      `/staff/people/${id}`,
+      "/staff/audit",
+      "/staff/integrations",
+    ];
+    for (const path of pages) {
+      await page.goto(path);
+      await expect(page, path).toHaveURL(/\/staff\?denied=1$/);
+    }
+    expect((await page.request.get("/staff/reports/export?report=events&period=30d")).status()).toBe(403);
+    expect((await page.request.get(`/staff/exports/${id}`)).status()).toBe(403);
+    expect((await page.request.post("/api/staff/events/image", { multipart: { file: { name: "a.png", mimeType: "image/png", buffer: Buffer.from("x") } } })).status()).toBe(403);
+  });
+
   test("event toggles show the events section, the counts and Create event", async ({ page }) => {
     await signInAs(page, { permissions: ["events.manage", "events.publish"] });
     await expect(nav(page).getByRole("link")).toHaveText(["Overview", "Events", "Links & QR codes", "Two-step sign-in"]);

@@ -5,6 +5,9 @@ import { RATE_LIMITS } from '@/lib/platform/rate-limit';
 import { PricingError, getSiteOrigin, quoteStoreOrder } from '@/lib/store-pricing';
 import { readJsonObject } from '@/lib/validation';
 import { recordStoreOrder } from '@/lib/store/orders.server';
+import { createLogger } from '@/lib/platform/log';
+
+const log = createLogger('store.checkout');
 
 type PaypalLink = {
   rel: string;
@@ -66,7 +69,7 @@ export async function POST(request: Request) {
 
         if (!tokenResponse.ok) {
             const errorText = await tokenResponse.text();
-            console.error('PayPal auth error:', errorText);
+            log.error('PayPal auth error', { error: errorText });
             throw new Error(`Failed to get PayPal access token: ${tokenResponse.status}`);
         }
 
@@ -138,7 +141,7 @@ export async function POST(request: Request) {
 
         if (!orderResponse.ok) {
             const errorText = await orderResponse.text();
-            console.error('PayPal order creation error:', errorText);
+            log.error('PayPal order creation error', { error: errorText });
             throw new Error(`Failed to create PayPal order: ${orderResponse.status}`);
         }
 
@@ -160,7 +163,7 @@ export async function POST(request: Request) {
         if (error instanceof PricingError) {
             return NextResponse.json({ error: error.message }, { status: 400 });
         }
-        console.error('PayPal checkout error:', error);
+        log.error('PayPal checkout error', { error: error });
         return NextResponse.json(
             { error: 'Failed to create PayPal checkout session' },
             { status: 500 },

@@ -3,6 +3,9 @@ import { getEnvironment } from '@/lib/environment.server';
 import { rateLimited } from '@/lib/rate-limit';
 import { RATE_LIMITS } from '@/lib/platform/rate-limit';
 import Stripe from 'stripe';
+import { createLogger } from '@/lib/platform/log';
+
+const log = createLogger('store.checkout');
 
 /**
  * Get Stripe Payment Intent Status
@@ -42,7 +45,7 @@ export async function GET(request: Request) {
             currency: paymentIntent.currency,
         });
     } catch (error) {
-        console.error('Retrieve Payment Intent status error:', error);
+        log.error('Retrieve Payment Intent status error', { error: error });
         return NextResponse.json(
             {
                 error: 'Failed to retrieve Payment Intent status',
