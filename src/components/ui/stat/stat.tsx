@@ -4,9 +4,10 @@ import { tv, type VariantProps } from "../lib/tv";
 const statStyles = tv({
   slots: {
     list: "m-0 grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4",
-    item: "flex flex-col-reverse gap-1 border-l-4 border-action pl-4",
+    // min-w-0 and wrap-anywhere: a long figure still fits a narrow column under WCAG text spacing (1.4.12).
+    item: "flex min-w-0 flex-col-reverse gap-1 border-l-4 border-action pl-4",
     label: "text-sm md:text-base",
-    value: "m-0 font-heading text-3xl font-bold md:text-4xl",
+    value: "m-0 font-heading text-3xl font-bold wrap-anywhere md:text-4xl",
   },
   variants: {
     surface: {
