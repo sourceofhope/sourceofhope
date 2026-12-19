@@ -6,12 +6,12 @@ const staff = (overrides: Partial<StaffMember> = {}): StaffMember => ({ id: "s1"
 
 describe("event workspace tabs", () => {
   it("shows each tab only to the toggles that use it", () => {
-    expect(eventTabs(staff({ permissions: ["events.manage"] }))).toEqual(["details"]);
+    expect(eventTabs(staff({ permissions: ["events.manage"] }))).toEqual(["details", "photos"]);
     expect(eventTabs(staff({ permissions: ["events.publish"] }))).toEqual(["details", "links"]);
     expect(eventTabs(staff({ permissions: ["volunteers.manage"] }))).toEqual(["attendees", "checkIn", "closeout"]);
     expect(eventTabs(staff({ permissions: ["agreements.manage"] }))).toEqual(["attendees"]);
     expect(eventTabs(staff({ permissions: ["rosters.export"] }))).toEqual(["print"]);
-    expect(eventTabs(staff({ isAdmin: true }))).toEqual(["details", "attendees", "checkIn", "print", "closeout", "links"]);
+    expect(eventTabs(staff({ isAdmin: true }))).toEqual(["details", "attendees", "checkIn", "print", "closeout", "photos", "links"]);
     expect(eventTabs(staff({ permissions: ["store.manage"] }))).toEqual([]);
   });
 

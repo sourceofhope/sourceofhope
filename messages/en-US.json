@@ -1055,7 +1055,8 @@
         "checkIn": "Check-in",
         "print": "Print & exports",
         "closeout": "Close out",
-        "links": "Links & QR codes"
+        "links": "Links & QR codes",
+        "photos": "Photos"
       }
     },
     "toolbox": {
@@ -1136,6 +1137,30 @@
         "failed": "Something went wrong. Try again, or use the event's check-in list.",
         "missing": "There's no code here. Scan a group's QR code to open it."
       }
+    },
+    "photos": {
+      "lead": "Photos from this event. Once you confirm everyone pictured agreed to photos, they appear as this event's album on its program's page.",
+      "notConnected": "Photo uploads need the Sanity connection. Ask your developer to set it up.",
+      "choose": "Photos",
+      "chooseHint": "JPEG, PNG or WebP, up to 10 MB each. You can choose several.",
+      "consent": "Everyone pictured agreed to photos",
+      "consentHint": "Leave this off if you're not sure; you can clear each photo later.",
+      "consentOne": "Everyone pictured agreed to photos (show in the album)",
+      "add": "Add photos",
+      "uploading": "Uploading {n} of {total}…",
+      "uploadFailed": "Some photos didn't upload. Check them and try again.",
+      "added": "{count, plural, one {# photo added.} other {# photos added.}}",
+      "count": "{count, plural, one {# photo} other {# photos}}, {cleared} shown publicly",
+      "none": "No photos yet.",
+      "photoN": "Photo {n}",
+      "alt": "Description of {name}",
+      "altHint": "What the photo shows, for people who can't see it.",
+      "save": "Save",
+      "saved": "{name} saved.",
+      "remove": "Remove {name}",
+      "removeConfirm": "Remove {name} from this event?",
+      "removed": "{name} removed.",
+      "failed": "Something went wrong. Try again."
     }
   },
   "Home": {
@@ -1267,6 +1292,10 @@
         "p1": "Absolutely. We welcome groups from schools, churches, clubs and companies. Serving together builds teamwork and community.",
         "p2": "Sign your group up together for an event, or <link>contact us</link> to plan something bigger."
       }
+    },
+    "albums": {
+      "meta": "{date} · {count, plural, one {# photo} other {# photos}}",
+      "openFull": "(opens the full-size photo)"
     }
   },
   "About": {

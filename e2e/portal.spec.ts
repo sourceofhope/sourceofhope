@@ -225,6 +225,52 @@ test.describe("agreement library (design review 2026-12-12)", () => {
   });
 });
 
+test.describe("event photos and program albums (design review 2026-12-12)", () => {
+  test("staff clear an event's photos; the event becomes an album on its program's page, showing only cleared photos", async ({ page }) => {
+    test.setTimeout(90_000);
+    const db = adminDb();
+    const tag = Math.random().toString(36).slice(2, 8);
+    const day = new Date(Date.now() - 20 * 86_400_000);
+    const { data: event } = await db
+      .from("events")
+      .insert({ slug: `camp-out-${tag}`, status: "archived", ownership: "tsoh", program_key: "outdoorHope", starts_at: day.toISOString(), ends_at: new Date(day.getTime() + 5 * 3_600_000).toISOString(), venue_name: "Park", address: "1 Lake Rd", open_to_public: false, published_at: day.toISOString() })
+      .select("id")
+      .single();
+    await db.from("event_texts").insert({ event_id: event!.id, locale: "en", title: `Camp-out ${tag}` });
+    await db.from("event_photos").insert([
+      { event_id: event!.id, asset_id: `image-${"a".repeat(8)}${tag.replace(/[^a-f0-9]/g, "")}0-1200x800-jpg`, alt: "", position: 0, consent_cleared: false },
+      { event_id: event!.id, asset_id: `image-${"b".repeat(8)}${tag.replace(/[^a-f0-9]/g, "")}0-1200x800-jpg`, alt: "", position: 1, consent_cleared: false },
+    ]);
+
+    const me = await signInAs(page, { permissions: ["events.manage"] });
+    await page.goto(`/staff/events/${event!.id}/photos`);
+    await expect(page.getByRole("navigation", { name: "Event sections" }).getByRole("link", { name: "Photos" })).toHaveAttribute("aria-current", "page");
+    // No Sanity write token in e2e: uploads say so; clearing and describing still work.
+    await expect(page.getByText("Photo uploads need the Sanity connection.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "2 photos, 0 shown publicly" })).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+    const first = page.getByRole("listitem").filter({ has: page.getByRole("textbox", { name: "Description of Photo 1" }) });
+    await first.getByRole("textbox", { name: "Description of Photo 1" }).fill("Kids around the campfire");
+    await first.getByRole("checkbox", { name: /Everyone pictured agreed/ }).click();
+    await first.getByRole("button", { name: "Save" }).click();
+    await expect(toastSaying(page, "Photo 1 saved.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "2 photos, 1 shown publicly" })).toBeVisible();
+    const { data: audited } = await db.from("audit_log").select("action").eq("target_id", event!.id).eq("actor_staff_id", me.id);
+    expect(audited?.map((a) => a.action)).toContain("event.photos.update");
+
+    // Public: the program page shows the album; the album shows only the cleared photo.
+    await page.goto("/programs/outdoorHope");
+    const album = page.getByRole("link", { name: `Camp-out ${tag}` });
+    await expect(album).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ has: album })).toContainText("1 photo");
+    await album.click();
+    await expect(page.getByRole("heading", { level: 1, name: `Camp-out ${tag}` })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("img")).toHaveCount(1);
+    await expect(page.getByRole("img", { name: "Kids around the campfire" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Hope for the Outdoors" })).toHaveAttribute("href", "/programs/outdoorHope");
+  });
+});
+
 test.describe("links and QR codes (5.5)", () => {
   test("a generated link opens the right Hub state with the UTMs; the QR code downloads as SVG and PNG", async ({ page }) => {
     await signInAs(page, { permissions: ["events.publish"] });

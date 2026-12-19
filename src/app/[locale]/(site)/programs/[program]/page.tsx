@@ -10,10 +10,12 @@ import { Image } from "@/components/ui/image";
 import { LinkButton } from "@/components/ui/button";
 import { PROGRAM_FAQS } from "@/content/faqs";
 import { PROGRAM_KEYS, type ProgramKey } from "@/content/programs";
+import { AlbumStack } from "@/features/programs/album-stack";
 import { EventCard } from "@/features/events/event-card";
 import type { AppLocale } from "@/i18n/locales";
 import { localeAlternates } from "@/i18n/metadata";
 import { eventImage, getProgram } from "@/lib/content/loaders";
+import { getProgramAlbums } from "@/lib/events/photos";
 import { getUpcomingEvents } from "@/lib/db/events";
 
 type Props = { params: Promise<{ program: string }> };
@@ -45,7 +47,12 @@ export default async function ProgramPage({ params }: Props) {
   if (!isProgramKey(key)) notFound();
   const locale = (await getLocale()) as AppLocale;
   const t = await getTranslations("Programs");
-  const [program, events] = await Promise.all([getProgram(key, locale), getUpcomingEvents({ locale: locale.slice(0, 2), programKey: key, limit: 6 })]);
+  const [program, events, albums] = await Promise.all([
+    getProgram(key, locale),
+    getUpcomingEvents({ locale: locale.slice(0, 2), programKey: key, limit: 6 }),
+    // Albums are a nice-to-have: the page still renders if they can't load.
+    getProgramAlbums(key, locale.slice(0, 2)).catch(() => []),
+  ]);
   const faqs = PROGRAM_FAQS[key] ?? [];
 
   return (
@@ -92,7 +99,13 @@ export default async function ProgramPage({ params }: Props) {
         )
       }
       gallery={
-        program.gallery.length ? (
+        albums.length ? (
+          <ul className="m-0 grid list-none gap-x-6 gap-y-10 p-0 sm:grid-cols-2 lg:grid-cols-3">
+            {albums.map((album) => (
+              <AlbumStack key={album.slug} album={album} href={`/programs/${key}/albums/${album.slug}`} locale={locale} />
+            ))}
+          </ul>
+        ) : program.gallery.length ? (
           <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 md:grid-cols-4">
             {program.gallery.map((photo, i) => (
               <li key={photo.src}>

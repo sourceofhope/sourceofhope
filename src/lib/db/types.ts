@@ -123,6 +123,32 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"event_photos": {
+                  Row: {
+                    "alt": string,"asset_id": string,"consent_cleared": boolean,"created_at": string,"created_by": string | null,"event_id": string,"id": string,"position": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alt"?: string,"asset_id": string,"consent_cleared"?: boolean,"created_at"?: string,"created_by"?: string | null,"event_id": string,"id"?: string,"position"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "alt"?: string,"asset_id"?: string,"consent_cleared"?: boolean,"created_at"?: string,"created_by"?: string | null,"event_id"?: string,"id"?: string,"position"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_photos_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "staff_users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_photos_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"event_publications": {
                   Row: {
                     "created_at": string,"event_id": string,"external_id": string | null,"external_url": string | null,"id": string,"last_error": string | null,"last_published_at": string | null,"platform": string,"status": string,"updated_at": string

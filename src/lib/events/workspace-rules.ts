@@ -7,7 +7,7 @@ import { hasPermission, type Requirement, type StaffMember } from "@/lib/permiss
  * action checks again on the server.
  */
 
-export const EVENT_TABS = ["details", "attendees", "checkIn", "print", "closeout", "links"] as const;
+export const EVENT_TABS = ["details", "attendees", "checkIn", "print", "closeout", "photos", "links"] as const;
 export type EventTab = (typeof EVENT_TABS)[number];
 
 /** Any one of these opens the tab. */
@@ -17,10 +17,12 @@ export const TAB_REQUIRES: Record<EventTab, readonly Requirement[]> = {
   checkIn: ["volunteers.manage"],
   print: ["rosters.export"],
   closeout: ["volunteers.manage"],
+  // The event's album on its program's page (design review 2026-12-12).
+  photos: ["events.manage"],
   links: ["events.publish"],
 };
 
-const SEGMENT: Record<EventTab, string> = { details: "", attendees: "/attendees", checkIn: "/check-in", print: "/print", closeout: "/closeout", links: "/links" };
+const SEGMENT: Record<EventTab, string> = { details: "", attendees: "/attendees", checkIn: "/check-in", print: "/print", closeout: "/closeout", photos: "/photos", links: "/links" };
 
 export const tabHref = (eventId: string, tab: EventTab) => `/staff/events/${eventId}${SEGMENT[tab]}`;
 
