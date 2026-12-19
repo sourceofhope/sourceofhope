@@ -197,6 +197,16 @@ function Manage({ view, reload }: { view: LinkView; reload: () => void }) {
           />
         </div>
       ) : null}
+      {view.checkInQrSvg && active.length ? (
+        <section aria-labelledby="checkin-code" className="flex flex-col items-start gap-2 rounded-md border border-line p-4">
+          <Heading level={3} size="xl" id="checkin-code">
+            {t("checkInTitle")}
+          </Heading>
+          <p className="m-0 text-sm text-ink-soft">{t("checkInText")}</p>
+          {/* Markup from our own QR generator on the server, never from user input. */}
+          <div role="img" aria-label={t("checkInAlt")} className="w-44" dangerouslySetInnerHTML={{ __html: view.checkInQrSvg }} />
+        </section>
+      ) : null}
       <p className="m-0 text-sm text-muted">
         {t("addPeople")} <TextLink href={`/events?action=volunteer&event=${view.event.slug}&step=shift`}>{t("signUpMore")}</TextLink>
       </p>

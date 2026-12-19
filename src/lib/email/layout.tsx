@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Body, Button, Container, Head, Hr, Html, Preview, Section, Text } from "@react-email/components";
+import { Body, Button, Container, Head, Hr, Html, Img, Preview, Section, Text } from "@react-email/components";
 import { ORGANIZATION } from "@/content/organization";
 
 /*
@@ -69,5 +69,14 @@ export function EmailButton({ href, children }: { href: string; children: ReactN
     >
       {children}
     </Button>
+  );
+}
+
+/** An image sent with the email (see InlineImage in send.ts), centered. */
+export function EmailInlineImage({ contentId, alt, size }: { contentId: string; alt: string; size: number }) {
+  return (
+    <Section style={{ margin: "0 0 16px", textAlign: "center" }}>
+      <Img src={`cid:${contentId}`} alt={alt} width={size} height={size} style={{ display: "inline-block", border: `1px solid ${EMAIL_COLORS.line}`, borderRadius: 8 }} />
+    </Section>
   );
 }

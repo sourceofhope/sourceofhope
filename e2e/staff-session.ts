@@ -20,6 +20,9 @@ function dbEnv() {
 
 export const hasDatabase = () => dbEnv() !== null;
 
+/** The service role key the app derives its link-signing secret from (when LINK_SESSION_SECRET isn't set, as in e2e). */
+export const serviceRoleKey = () => dbEnv()?.key ?? "";
+
 let client: SupabaseClient | null = null;
 export function adminDb(): SupabaseClient {
   const env = dbEnv();

@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { axeViolations } from "./a11y";
 import { CRON_TEST_SECRET } from "../playwright.config";
-import { adminDb, createStaff, hasDatabase, signInAs } from "./staff-session";
+import { createHash } from "node:crypto";
+import { checkInCode } from "../src/lib/volunteer/checkin-code";
+import { adminDb, createStaff, hasDatabase, serviceRoleKey, signInAs } from "./staff-session";
 
 /*
  * Phase 5: the Staff Portal. Signs in real staff accounts on the local
@@ -387,7 +389,7 @@ test.describe("event day (6.7)", () => {
       .select("id, person_id");
     await db.from("registration_shifts").insert(regs!.map((r) => ({ registration_id: r.id, shift_id: shift!.id, event_id: event.id })));
     const reg = (i: number) => regs!.find((r) => r.person_id === rows![i].id)!.id;
-    return { id: event.id, title: `Day ${tag}`, name: (i: number) => `${people[i].first} Day-${tag}`, reg };
+    return { id: event.id, partyId: party!.id, title: `Day ${tag}`, name: (i: number) => `${people[i].first} Day-${tag}`, reg };
   }
 
   test("check-in works at 360px with 44px targets: search, counts, and five seconds to undo", async ({ page }) => {
@@ -505,6 +507,36 @@ test.describe("event day (6.7)", () => {
     for await (const chunk of csv) text += chunk;
     expect(text).toContain("No-shows,1");
     expect(text).toContain(`${event.name(1)},${event.name(0)},No-show`);
+  });
+
+  test("a party's QR opens the group and checks in everyone ready in one tap; anyone missing an agreement is named, not checked in", async ({ page }) => {
+    const event = await startedEvent([{ first: "Kim" }, { first: "Lou" }, { first: "Max", status: "awaiting_agreement" }]);
+    // The app signs codes with a secret derived from the service key when LINK_SESSION_SECRET isn't set.
+    const secret = createHash("sha256").update(`link-session:${serviceRoleKey()}`).digest("base64url");
+    const code = checkInCode(event.partyId, secret);
+    const me = await signInAs(page, { permissions: ["volunteers.manage"] });
+    await page.goto(`/staff/scan#c=${code}`);
+    await expect(page.getByText(event.title)).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: event.name(2) })).toContainText("Waiting on agreement");
+    expect(await axeViolations(page)).toEqual([]);
+    await page.getByRole("button", { name: "Check in 2 people" }).click();
+    await expect(page.getByText("2 people checked in")).toBeVisible();
+    await expect(page.getByText(`Not checked in: ${event.name(2)}.`)).toBeVisible();
+
+    const db = adminDb();
+    const { data: regs } = await db.from("volunteer_registrations").select("id, status").eq("party_id", event.partyId);
+    expect(regs!.map((r) => r.status).sort()).toEqual(["awaiting_agreement", "checked_in", "checked_in"]);
+    const { data: audited } = await db.from("audit_log").select("after").eq("action", "party.check_in").eq("actor_staff_id", me.id).single();
+    expect(audited?.after).toEqual({ checkedIn: 2, notReady: 1 });
+
+    // A forged or altered code opens nothing.
+    await page.goto(`/staff/scan#c=${event.partyId}.AAAAAAAAAAAAAAAAAAAAAA`);
+    await expect(page.getByText("This isn't a check-in code we recognize")).toBeVisible();
+    // Staff without volunteers.manage can't use it.
+    await page.context().clearCookies();
+    await signInAs(page, { permissions: ["events.manage"] });
+    await page.goto(`/staff/scan#c=${code}`);
+    await expect(page).toHaveURL(/\/staff\?denied=1/);
   });
 
   test("group action: tick events, download their attendee lists in one file, audited; contact only with the toggle", async ({ page }) => {

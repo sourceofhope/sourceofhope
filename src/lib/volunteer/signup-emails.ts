@@ -1,3 +1,4 @@
+import { partyCheckInQr } from "./party-checkin";
 import "server-only";
 import { db } from "@/lib/db/client";
 import { intervalToHours } from "@/lib/db/public-events";
@@ -88,11 +89,13 @@ export async function sendSignupEmails(partyId: string): Promise<void> {
       ? await issueLink({ purpose: "sign", subjectType: "party", subjectId: party.id, expiresAt: linkExpiresAt("sign", { issuedAt, event: timing }) })
       : null;
 
+  const qr = await partyCheckInQr(party.id);
   await sendEmail({
     to: registrant.person.email,
     subject: `You're signed up: ${line.title}`,
     tag: "volunteer-signup",
-    body: SignupConfirmationEmail({ firstName: registrant.person.first_name, event: line, people, signUrl, manageUrl, cutoff }),
+    body: SignupConfirmationEmail({ firstName: registrant.person.first_name, event: line, people, signUrl, manageUrl, cutoff, checkInImage: "checkin-qr" }),
+    inline: [{ contentId: "checkin-qr", filename: "check-in-code.png", content: qr.png, contentType: "image/png" }],
   });
 
   for (const r of party.volunteer_registrations) {

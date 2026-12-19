@@ -1064,6 +1064,24 @@
         "title": "Giving report",
         "lead": "Gifts by designation and by campaign, for a period."
       }
+    },
+    "scan": {
+      "title": "Check in a group",
+      "loading": "Looking up this code…",
+      "notToday": "This sign-up is for another day. Check the date before checking anyone in.",
+      "closed": "This event is closed out, so no one else can be checked in.",
+      "checkInReady": "{count, plural, =0 {No one is ready to check in} one {Check in # person} other {Check in # people}}",
+      "someNotReady": "People still missing an agreement or a finished sign-up stay as they are.",
+      "doneTitle": "{count, plural, =0 {No one new was checked in} one {# person checked in} other {# people checked in}}",
+      "notReady": "Not checked in: {names}. They still need to sign or finish their sign-up.",
+      "scanAnother": "Scan another code",
+      "openCheckIn": "Open this event's check-in",
+      "errors": {
+        "denied": "You don't have access to check people in.",
+        "unknown": "This isn't a check-in code we recognize, or the group's sign-up is gone.",
+        "failed": "Something went wrong. Try again, or use the event's check-in list.",
+        "missing": "There's no code here. Scan a group's QR code to open it."
+      }
     }
   },
   "Home": {
@@ -1647,7 +1665,10 @@
           "shift_full": "That shift just filled up. Choose another.",
           "not_allowed": "That change isn't possible from this link.",
           "failed": "Something went wrong. Please try again."
-        }
+        },
+        "checkInTitle": "Your check-in code",
+        "checkInText": "Show this at the door and we'll check in your whole group at once.",
+        "checkInAlt": "Your group's check-in QR code"
       },
       "confirm": {
         "doneTitle": "Thanks! You're almost done",

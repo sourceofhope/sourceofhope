@@ -175,6 +175,8 @@ test.describe("emailed links (6.2)", () => {
     expect(seen.some((url) => url.includes(token))).toBe(false);
     expect(page.url()).not.toContain(token);
     await expect(hub(page).getByRole("heading", { name: `Kim Grp${tag}` })).toBeVisible();
+    // The group's check-in code (design review 2026-12-12).
+    await expect(hub(page).getByRole("img", { name: "Your group's check-in QR code" }).locator("svg")).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
 
     await page.waitForLoadState("networkidle");

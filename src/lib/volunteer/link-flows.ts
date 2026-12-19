@@ -1,4 +1,5 @@
 import "server-only";
+import { partyCheckInSvg } from "./party-checkin";
 import { db } from "@/lib/db/client";
 import { intervalToHours } from "@/lib/db/public-events";
 import type { LinkSession } from "@/lib/links/session";
@@ -39,6 +40,8 @@ export type LinkView = {
   registrantName: string;
   /** finish links for an Eventbrite RSVP (6.5): who was imported, to prefill the normal sign-up. */
   intake: LinkIntake | null;
+  /** manage and sign links: the party's check-in QR as SVG (design review 2026-12-12). */
+  checkInQrSvg: string | null;
 };
 
 export type LinkIntake = {
@@ -158,6 +161,8 @@ export async function getLinkView(session: LinkSession): Promise<LinkView> {
     subjectRegistrationId: registrationId,
     registrantName: registrant?.person ? `${registrant.person.first_name} ${registrant.person.last_name}` : "",
     intake,
+    // Only links that cover the whole party carry its code.
+    checkInQrSvg: session.purpose === "manage" || session.purpose === "sign" ? await partyCheckInSvg(partyId) : null,
   };
 }
 

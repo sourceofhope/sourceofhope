@@ -1,4 +1,4 @@
-import { EmailButton, EmailHeading, EmailLayout, EmailText } from "../layout";
+import { EmailButton, EmailHeading, EmailInlineImage, EmailLayout, EmailText } from "../layout";
 
 /*
  * Volunteer sign-up emails (slice 6.2, spec §9.6). Plain, dated, one action
@@ -37,6 +37,7 @@ export function SignupConfirmationEmail({
   signUrl,
   manageUrl,
   cutoff,
+  checkInImage,
 }: {
   firstName: string;
   event: EventLine;
@@ -44,6 +45,8 @@ export function SignupConfirmationEmail({
   signUrl: string | null;
   manageUrl: string;
   cutoff: string;
+  /** The party's check-in QR, sent inline (design review 2026-12-12). */
+  checkInImage?: string;
 }) {
   const needSigning = people.filter((p) => p.status === "signs_now");
   const emailed = people.filter((p) => p.status === "emailed");
@@ -68,6 +71,12 @@ export function SignupConfirmationEmail({
       ) : null}
       {needSigning.length && !signUrl ? <EmailText>We&apos;ll email the volunteer agreement for {needSigning.map((p) => p.name).join(", ")} to sign before {cutoff}.</EmailText> : null}
       {emailed.length ? <EmailText>We emailed {emailed.map((p) => p.name).join(", ")} to finish their own sign-up by {cutoff}.</EmailText> : null}
+      {checkInImage ? (
+        <>
+          <EmailText>Show this code at the door and we&apos;ll check in your whole group at once. It&apos;s on your manage page too.</EmailText>
+          <EmailInlineImage contentId={checkInImage} alt="Your group's check-in code" size={180} />
+        </>
+      ) : null}
       <EmailText>See who&apos;s coming, change shifts or cancel: {manageUrl}</EmailText>
     </EmailLayout>
   );
