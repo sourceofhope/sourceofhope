@@ -13,17 +13,23 @@ import { eventReport, hours } from "./reports";
 
 const stamp = (now: Date) => now.toISOString().slice(0, 10);
 
-/** Every person signed up for the chosen events, one row each, event by event. Email and phone only with the contact toggle. */
+/**
+ * Every person signed up for the chosen events, one row each, event by
+ * event. Email and phone only with the contact toggle. The Group ID stays
+ * the same for everyone who signed up together, so a sheet built from this
+ * file (allocations per group, say) can be matched back to its group.
+ */
 export async function attendeesCsv(eventIds: string[], withContact: boolean, now: Date): Promise<{ fileName: string; body: string }> {
   const t = await getTranslations({ locale: "en-US", namespace: "Staff.volunteers" });
   const te = await getTranslations({ locale: "en-US", namespace: "Staff.events" });
   const rosters = (await Promise.all(eventIds.map((id) => getRoster(id, { status: null, withContact })))).filter((r) => r !== null);
   rosters.sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt));
-  const headings = [te("columns.event"), te("columns.when"), t("columns.name"), t("columns.party"), t("columns.shifts"), t("columns.status"), t("columns.agreement"), ...(withContact ? [t("csv.email"), t("csv.phone")] : [])];
+  const headings = [te("columns.event"), te("columns.when"), t("csv.groupId"), t("columns.name"), t("columns.party"), t("columns.shifts"), t("columns.status"), t("columns.agreement"), ...(withContact ? [t("csv.email"), t("csv.phone")] : [])];
   const rows = rosters.flatMap((roster) =>
     roster.rows.map((row) => [
       roster.event.title,
       formatDate(new Date(roster.event.startsAt), "en-US", "medium"),
+      row.partyId,
       row.name,
       row.isRegistrant ? t("registrant") : t("partyOf", { name: row.registrantName }),
       shiftLabels(row, roster, t("noShift")),

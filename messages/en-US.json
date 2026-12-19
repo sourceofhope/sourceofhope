@@ -757,7 +757,8 @@
       "noRoster": "This event has no roster.",
       "csv": {
         "email": "Email",
-        "phone": "Phone"
+        "phone": "Phone",
+        "groupId": "Group ID"
       }
     },
     "lists": {

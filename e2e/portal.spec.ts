@@ -594,6 +594,9 @@ test.describe("event day (6.7)", () => {
     let text = "";
     for await (const chunk of await file.createReadStream()) text += chunk;
     expect(text).toContain(`${first.title},`);
+    // One Group ID per party, to match a sheet back to its group.
+    expect(text).toContain(`,${second.partyId},${second.name(0)},`);
+    expect(text).toContain(`,${second.partyId},${second.name(1)},`);
     expect(text).toContain(`,${second.name(1)},`);
     expect(text).toContain("Waiting on agreement");
     expect(text).not.toContain("Email");
