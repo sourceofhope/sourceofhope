@@ -15,7 +15,10 @@ export type DocuSignConfig = {
   privateKey: string;
   /** API base, e.g. https://demo.docusign.net. */
   baseUri: string;
-  templates: Partial<Record<"general" | "serving_hope_addendum", string>>;
+  /** DocuSign template ids by agreement key (the agreement library). */
+  templates: Record<string, string>;
+  /** A minor's version of an agreement, where there is one. */
+  minorTemplates?: Record<string, string>;
 };
 
 export type Deps = { fetch: typeof fetch; now: () => number };
@@ -69,11 +72,11 @@ export function resetDocuSignToken() {
   cached = null;
 }
 
-async function api<T>(config: DocuSignConfig, path: string, body: unknown, deps: Deps, method: "POST" | "PUT" = "POST"): Promise<T> {
+async function api<T>(config: DocuSignConfig, path: string, body: unknown, deps: Deps, method: "GET" | "POST" | "PUT" = "POST"): Promise<T> {
   const response = await deps.fetch(`${config.baseUri}/restapi/v2.1/accounts/${config.accountId}${path}`, {
     method,
     headers: { Authorization: `Bearer ${await accessToken(config, deps)}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: method === "GET" ? undefined : JSON.stringify(body),
     cache: "no-store",
   });
   if (!response.ok) {
@@ -89,7 +92,12 @@ async function api<T>(config: DocuSignConfig, path: string, body: unknown, deps:
 }
 
 /** One document in the envelope: an agreement type for one subject (the signer, or a minor they sign for). */
-export type EnvelopeDocument = { type: "general" | "serving_hope_addendum"; subjectName: string; subjectIsMinor: boolean };
+export type EnvelopeDocument = { type: string; subjectName: string; subjectIsMinor: boolean };
+
+/** The template one document uses: the minor's version when there is one and the subject is a minor. */
+export function templateFor(config: DocuSignConfig, doc: Pick<EnvelopeDocument, "type" | "subjectIsMinor">): string | undefined {
+  return (doc.subjectIsMinor ? config.minorTemplates?.[doc.type] : undefined) ?? config.templates[doc.type];
+}
 
 export type EnvelopeRequest = {
   signer: { name: string; email: string; clientUserId: string };
@@ -107,7 +115,7 @@ export function envelopeBody(config: DocuSignConfig, request: EnvelopeRequest) {
     notification: { useAccountDefaults: "false", reminders: { reminderEnabled: "false" }, expirations: { expireEnabled: "false" } },
     customFields: { textCustomFields: Object.entries(request.customFields).map(([name, value]) => ({ name, value, show: "false" })) },
     compositeTemplates: request.documents.map((doc, index) => {
-      const templateId = config.templates[doc.type];
+      const templateId = templateFor(config, doc);
       if (!templateId) throw new DocuSignError(`No template for ${doc.type}`, 0);
       return {
         compositeTemplateId: String(index + 1),
@@ -142,6 +150,12 @@ export function envelopeBody(config: DocuSignConfig, request: EnvelopeRequest) {
 export async function createEnvelope(config: DocuSignConfig, request: EnvelopeRequest, deps: Deps = defaultDeps): Promise<string> {
   const result = await api<{ envelopeId: string }>(config, "/envelopes", envelopeBody(config, request), deps);
   return result.envelopeId;
+}
+
+/** The account's templates, by name, for the agreement library (design review 2026-12-12). */
+export async function listTemplates(config: DocuSignConfig, deps: Deps = defaultDeps): Promise<{ id: string; name: string }[]> {
+  const result = await api<{ envelopeTemplates?: { templateId: string; name: string }[] }>(config, "/templates?count=200&order_by=name", null, deps, "GET");
+  return (result.envelopeTemplates ?? []).map((t) => ({ id: t.templateId, name: t.name }));
 }
 
 /** A fresh embedded-signing URL; never stored or emailed (02 §5.5). */

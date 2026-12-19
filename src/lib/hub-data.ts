@@ -8,6 +8,8 @@ import { getEventBySlug, getUpcomingEvents } from "@/lib/db/events";
 import type { PublicEvent } from "@/lib/db/public-events";
 import type { HelpNeed } from "@/lib/hub-url";
 import { createLogger } from "@/lib/platform/log";
+import { agreementPolicy } from "@/lib/volunteer/agreement-library";
+import { requiredAgreements } from "@/lib/volunteer/agreements";
 
 /*
  * What the Hub shows, shaped for the browser (slices 4.2, 4.3). Public data
@@ -35,6 +37,8 @@ export type HubEvent = {
   minAge: number | null;
   accompanyUnderAge: number;
   requiredAgreements: string[];
+  /** Names of every agreement a volunteer signs for this event, always-required ones first (design review 2026-12-12). */
+  agreementNames: string[];
   guest: { who: string | null; bring: string | null; cost: string | null; accessibility: string | null };
   volunteer: { expect: string | null; wear: string | null };
   shifts: HubShift[];
@@ -51,6 +55,17 @@ export type HelpData = { services: HelpService[]; events: HubEventSummary[] };
 
 const log = createLogger("hub.data");
 
+/** The agreements a volunteer signs for an event, by name, from the agreement library. */
+async function agreementNames(required: string[]): Promise<string[]> {
+  try {
+    const policy = await agreementPolicy();
+    return requiredAgreements({ requiredAgreements: required }, policy.always).map(policy.name);
+  } catch (error) {
+    log.error("agreement names failed", { error });
+    return [];
+  }
+}
+
 async function spotsTaken(eventIds: string[]): Promise<Map<string, number>> {
   if (!eventIds.length || !isDatabaseConfigured()) return new Map();
   const { data, error } = await db().rpc("shift_spots_taken", { p_event_ids: eventIds });
@@ -62,7 +77,7 @@ async function spotsTaken(eventIds: string[]): Promise<Map<string, number>> {
   return new Map(data.map((row) => [row.shift_id, row.taken]));
 }
 
-function toHubEvent(event: PublicEvent, taken: Map<string, number>, now = Date.now()): HubEvent {
+function toHubEvent(event: PublicEvent, taken: Map<string, number>, now = Date.now(), agreementNames: string[] = []): HubEvent {
   return {
     slug: event.slug,
     title: event.text.title,
@@ -81,6 +96,7 @@ function toHubEvent(event: PublicEvent, taken: Map<string, number>, now = Date.n
     minAge: event.minAge,
     accompanyUnderAge: event.accompanyUnderAge,
     requiredAgreements: event.requiredAgreements,
+    agreementNames,
     guest: { who: event.text.guestWho, bring: event.text.guestBring, cost: event.text.guestCost, accessibility: event.text.accessibility },
     volunteer: { expect: event.text.volunteerExpect, wear: event.text.volunteerWear },
     shifts: event.shifts.map((s) => ({ ...s, spotsLeft: Math.max(0, s.capacity - (taken.get(s.id) ?? 0)) })),
@@ -98,7 +114,7 @@ function summarize(event: HubEvent): HubEventSummary {
 export async function getHubEvent(slug: string, locale = "en"): Promise<HubEvent | null> {
   const event = await getEventBySlug(slug, locale);
   if (!event) return null;
-  return toHubEvent(event, await spotsTaken([event.id]));
+  return toHubEvent(event, await spotsTaken([event.id]), Date.now(), await agreementNames(event.requiredAgreements));
 }
 
 /** Does an event serve this Get Help need? Its categories say so; an open event of the need's program counts too. */

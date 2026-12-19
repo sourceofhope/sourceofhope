@@ -12,7 +12,7 @@ import { RadioCards } from "@/components/ui/radio-cards";
 import { Select } from "@/components/ui/select";
 import { PROGRAM_KEYS } from "@/content/programs";
 import { useRouter } from "@/i18n/navigation";
-import { AGREEMENT_KEYS, eventFormSchema, LANGUAGE_KEYS, NEED_KEYS, slugify, type EventForm } from "@/lib/events/editor-schema";
+import { eventFormSchema, LANGUAGE_KEYS, NEED_KEYS, slugify, type EventForm } from "@/lib/events/editor-schema";
 import { saveEventAction, type SaveResult } from "./event-actions";
 import { EventPreview } from "./event-preview";
 
@@ -23,6 +23,8 @@ type Props = {
   programs: { key: string; name: string }[];
   imageBase: { projectId: string; dataset: string } | null;
   canUpload: boolean;
+  /** From the agreement library: optional ones are checkboxes; `always` ones every volunteer signs anyway. */
+  agreements: { key: string; name: string; always: boolean }[];
 };
 
 const SECTION = "flex flex-col gap-4 rounded-md border border-line p-5";
@@ -39,7 +41,7 @@ function flatErrors(errors: FieldErrors<EventForm>, prefix = ""): { path: string
 }
 
 /** The event editor (slice 5.3, spec §15): Basics · Guest info · Volunteer info · Image, with a live preview. */
-export function EventEditor({ id, initial, lockedShifts, programs, imageBase, canUpload }: Props) {
+export function EventEditor({ id, initial, lockedShifts, programs, imageBase, canUpload, agreements }: Props) {
   const t = useTranslations("Staff.editor");
   const router = useRouter();
   const form = useZodForm(eventFormSchema, { defaultValues: initial });
@@ -256,9 +258,14 @@ export function EventEditor({ id, initial, lockedShifts, programs, imageBase, ca
           </div>
           <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
             <legend className="mb-1 font-semibold">{t("labels.requiredAgreements")}</legend>
-            {AGREEMENT_KEYS.map((key) => (
-              <Checkbox key={key} label={t(`agreements.${key}`)} checked={values.requiredAgreements.includes(key)} onCheckedChange={(checked) => toggleIn("requiredAgreements", key, checked === true)} />
-            ))}
+            {agreements.some((a) => a.always) ? (
+              <p className="m-0 text-sm text-ink-soft">{t("hints.alwaysSigned", { names: agreements.filter((a) => a.always).map((a) => a.name).join(", ") })}</p>
+            ) : null}
+            {agreements
+              .filter((a) => !a.always)
+              .map(({ key, name }) => (
+                <Checkbox key={key} label={name} checked={values.requiredAgreements.includes(key)} onCheckedChange={(checked) => toggleIn("requiredAgreements", key, checked === true)} />
+              ))}
           </fieldset>
           <Field label={t("labels.volunteerExpect")} optional>
             <Textarea id={fieldId("volunteerExpect")} rows={3} {...form.register("volunteerExpect")} />

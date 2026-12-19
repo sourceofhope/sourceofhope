@@ -11,6 +11,7 @@ import { loadEditorEvent } from "@/lib/events/editor";
 import { canUploadImages } from "@/lib/events/image-upload";
 import { publishingState } from "@/lib/events/publishing";
 import { hasPermission } from "@/lib/permissions";
+import { editorAgreementOptions } from "@/lib/volunteer/agreement-options";
 
 export const metadata: Metadata = { title: "Event details" };
 
@@ -30,7 +31,7 @@ export default async function EventDetailsPage({ params, searchParams }: { param
       {created ? <Alert tone="success">{t("createdNote")}</Alert> : null}
       {hasPermission(staff, "events.publish") ? <PublishPanel eventId={event.id} state={publishingState(event)} /> : null}
       {hasPermission(staff, "events.manage") ? (
-        <EventEditor id={event.id} initial={event.form} lockedShifts={event.lockedShifts} programs={programs} imageBase={sanityConfig()} canUpload={canUploadImages()} />
+        <EventEditor id={event.id} initial={event.form} lockedShifts={event.lockedShifts} programs={programs} imageBase={sanityConfig()} canUpload={canUploadImages()} agreements={await editorAgreementOptions(event.form.requiredAgreements)} />
       ) : (
         <Alert tone="info">{t("readOnly")}</Alert>
       )}

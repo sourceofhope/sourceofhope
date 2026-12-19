@@ -13,7 +13,6 @@ const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "time");
 
 export const NEED_KEYS = ["food", "health", "education", "outdoors"] as const;
 export const LANGUAGE_KEYS = ["en", "es", "vi"] as const;
-export const AGREEMENT_KEYS = ["general", "serving_hope_addendum"] as const;
 
 export const shiftSchema = z
   .object({
@@ -55,7 +54,8 @@ export const eventFormSchema = z
     shifts: z.array(shiftSchema).max(20),
     minAge: z.number().int("whole").min(0).max(100).nullable(),
     accompanyUnderAge: z.number().int("whole").min(0).max(21),
-    requiredAgreements: z.array(z.enum(AGREEMENT_KEYS)),
+    // Keys from the agreement library; the database refuses any it doesn't have.
+    requiredAgreements: z.array(z.string().regex(/^[a-z][a-z0-9_]{1,40}$/)).max(10),
     volunteerExpect: text(1000),
     volunteerWear: text(500),
     cutoffHours: z.number().int("whole").min(0).max(168),
@@ -99,7 +99,7 @@ export const EMPTY_EVENT: EventForm = {
   shifts: [],
   minAge: null,
   accompanyUnderAge: 16,
-  requiredAgreements: ["general"],
+  requiredAgreements: [],
   volunteerExpect: "",
   volunteerWear: "",
   cutoffHours: 24,

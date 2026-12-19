@@ -75,7 +75,7 @@ function VolunteerSide({ event }: { event: HubEvent }) {
   const rules = [
     event.minAge ? t("minAge", { age: event.minAge }) : null,
     t("accompany", { age: event.accompanyUnderAge }),
-    event.requiredAgreements.includes("serving_hope_addendum") ? t("agreementAddendum") : t("agreement"),
+    event.agreementNames.length ? t("agreementsNamed", { names: new Intl.ListFormat(locale, { type: "conjunction" }).format(event.agreementNames) }) : t("agreement"),
   ].filter((rule): rule is string => rule !== null);
   return (
     <div className="flex flex-col gap-5">

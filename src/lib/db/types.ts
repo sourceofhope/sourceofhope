@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "agreements": {
+            "agreement_templates": {
+                  Row: {
+                    "active": boolean,"always_required": boolean,"created_at": string,"docusign_template_id": string | null,"id": string,"key": string,"minor_template_id": string | null,"name": string,"updated_at": string,"valid_months": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"always_required"?: boolean,"created_at"?: string,"docusign_template_id"?: string | null,"id"?: string,"key": string,"minor_template_id"?: string | null,"name": string,"updated_at"?: string,"valid_months"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"always_required"?: boolean,"created_at"?: string,"docusign_template_id"?: string | null,"id"?: string,"key"?: string,"minor_template_id"?: string | null,"name"?: string,"updated_at"?: string,"valid_months"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"agreements": {
                   Row: {
                     "completed_at": string | null,"created_at": string,"envelope_id": string | null,"id": string,"locale": string,"sent_at": string | null,"signer_person_id": string,"status": string,"subject_person_id": string,"template_id": string,"template_version": string,"type": string,"updated_at": string,"valid_until": string | null
                   }
@@ -29,6 +43,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "people"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "agreements_type_fkey"
+      columns: ["type"]
+isOneToOne: false
+      referencedRelation: "agreement_templates"
+      referencedColumns: ["key"]
     }
                   ]
                 },"audit_log": {

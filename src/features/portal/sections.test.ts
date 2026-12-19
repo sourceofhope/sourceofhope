@@ -11,10 +11,11 @@ describe("visibleSections", () => {
   });
 
   it("puts everything about events under Events (design review 2026-12-12)", () => {
-    for (const permission of ["events.manage", "agreements.manage", "rosters.export", "reports.view"] as const) {
+    for (const permission of ["events.manage", "rosters.export", "reports.view"] as const) {
       expect(keys(staff({ permissions: [permission] }))).toEqual(["events"]);
     }
     // These also open a tool.
+    expect(keys(staff({ permissions: ["agreements.manage"] }))).toEqual(["events", "toolbox"]);
     expect(keys(staff({ permissions: ["volunteers.manage"] }))).toEqual(["events", "toolbox"]);
     expect(keys(staff({ permissions: ["events.publish"] }))).toEqual(["events", "toolbox"]);
   });

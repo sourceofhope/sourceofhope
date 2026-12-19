@@ -9,8 +9,8 @@ import { REGISTRATION_STATUSES, type RegistrationStatus } from "./registration";
 /** on_file: every agreement the event needs is signed and valid. pending: an envelope is out. */
 export type AgreementIndicator = "on_file" | "pending" | "declined" | "none";
 
-export function agreementIndicator(agreements: readonly Agreement[], event: { startsAt: Date; requiredAgreements: readonly AgreementType[] }): AgreementIndicator {
-  const needed = requiredAgreements(event);
+export function agreementIndicator(agreements: readonly Agreement[], event: { startsAt: Date; requiredAgreements: readonly AgreementType[] }, always?: readonly AgreementType[]): AgreementIndicator {
+  const needed = requiredAgreements(event, always);
   if (needed.every((type) => agreements.some((a) => a.type === type && covers(a, event.startsAt)))) return "on_file";
   if (agreements.some((a) => a.status === "sent" || a.status === "delivered")) return "pending";
   if (agreements.some((a) => a.status === "declined")) return "declined";

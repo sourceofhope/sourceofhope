@@ -1,8 +1,9 @@
 import "server-only";
 import { db } from "@/lib/db/client";
-import { createEnvelope, recipientView, type ConnectEvent, type DocuSignConfig, type EnvelopeDocument, agreementStatusFor } from "@/lib/docusign/client";
+import { createEnvelope, recipientView, templateFor, type ConnectEvent, type DocuSignConfig, type EnvelopeDocument, agreementStatusFor } from "@/lib/docusign/client";
 import { env } from "@/lib/env.server";
 import type { LinkSession } from "@/lib/links/session";
+import { agreementPolicy, templateIds } from "./agreement-library";
 import { missingAgreements, validUntil, type Agreement, type AgreementType } from "./agreements";
 import { isDocuSignConfigured } from "./docusign-config";
 import { canTransition, type RegistrationStatus } from "./registration";
@@ -14,16 +15,12 @@ import { canTransition, type RegistrationStatus } from "./registration";
  * Connect webhooks; the signing URL is fetched fresh each time.
  */
 
-export function docuSignConfig(): DocuSignConfig | null {
+/** The account's credentials and, from the agreement library, which template each agreement uses. */
+export async function docuSignConfig(): Promise<DocuSignConfig | null> {
   if (!isDocuSignConfigured()) return null;
   const e = env();
-  let templates: DocuSignConfig["templates"] = {};
-  try {
-    templates = JSON.parse(e.DOCUSIGN_TEMPLATES!) as DocuSignConfig["templates"];
-  } catch {
-    return null;
-  }
-  return { integrationKey: e.DOCUSIGN_INTEGRATION_KEY!, userId: e.DOCUSIGN_USER_ID!, accountId: e.DOCUSIGN_ACCOUNT_ID!, privateKey: e.DOCUSIGN_PRIVATE_KEY!, baseUri: e.DOCUSIGN_BASE_URI!, templates };
+  const { adult, minor } = await templateIds();
+  return { integrationKey: e.DOCUSIGN_INTEGRATION_KEY!, userId: e.DOCUSIGN_USER_ID!, accountId: e.DOCUSIGN_ACCOUNT_ID!, privateKey: e.DOCUSIGN_PRIVATE_KEY!, baseUri: e.DOCUSIGN_BASE_URI!, templates: adult, minorTemplates: minor };
 }
 
 type Person = { id: string; first_name: string; last_name: string; email: string | null; birth_year: number | null };
@@ -95,8 +92,9 @@ async function onFile(personIds: string[]): Promise<Map<string, Agreement[]>> {
 
 /** Start (or resume) signing and return a fresh embedded-signing URL. */
 export async function startSigning(session: LinkSession, returnUrl: string): Promise<string> {
-  const config = docuSignConfig();
+  const config = await docuSignConfig();
   if (!config) throw new SigningError("notConfigured");
+  const policy = await agreementPolicy();
   const p = await plan(session);
   if (!p.subjects.length || !p.signer.email) throw new SigningError("nothingToSign");
   const signer = { name: `${p.signer.first_name} ${p.signer.last_name}`, email: p.signer.email, clientUserId: `${p.partyId}:${p.signer.id}` };
@@ -115,9 +113,11 @@ export async function startSigning(session: LinkSession, returnUrl: string): Pro
 
   const agreements = await onFile(p.subjects.map((s) => s.person.id));
   const documents: (EnvelopeDocument & { subjectId: string })[] = p.subjects.flatMap((s) =>
-    missingAgreements(agreements.get(s.person.id) ?? [], p.event).map((type) => ({ type, subjectName: `${s.person.first_name} ${s.person.last_name}`, subjectIsMinor: s.isMinor, subjectId: s.person.id })),
+    missingAgreements(agreements.get(s.person.id) ?? [], p.event, policy.always).map((type) => ({ type, subjectName: `${s.person.first_name} ${s.person.last_name}`, subjectIsMinor: s.isMinor, subjectId: s.person.id })),
   );
   if (!documents.length) throw new SigningError("nothingToSign");
+  // An agreement with no template yet can't be signed online.
+  if (documents.some((d) => !templateFor(config, d))) throw new SigningError("notConfigured");
 
   const envelopeId = await createEnvelope(config, {
     signer,
@@ -133,8 +133,8 @@ export async function startSigning(session: LinkSession, returnUrl: string): Pro
         subject_person_id: d.subjectId,
         signer_person_id: p.signer.id,
         type: d.type,
-        template_id: config.templates[d.type]!,
-        template_version: config.templates[d.type]!,
+        template_id: templateFor(config, d)!,
+        template_version: templateFor(config, d)!,
         locale: "en",
         envelope_id: envelopeId,
         status: "sent",
@@ -153,7 +153,7 @@ export async function applyConnectEvent(event: ConnectEvent): Promise<void> {
   const status = agreementStatusFor(event);
   const envelopeId = event.data?.envelopeId;
   if (!status || !envelopeId) return;
-  const { data: rows, error } = await db().from("agreements").select("id, subject_person_id, status, people!agreements_subject_person_id_fkey (birth_year)").eq("envelope_id", envelopeId);
+  const { data: rows, error } = await db().from("agreements").select("id, type, subject_person_id, status, people!agreements_subject_person_id_fkey (birth_year)").eq("envelope_id", envelopeId);
   if (error) throw new Error(`agreements: ${error.message}`);
   if (!rows?.length) return;
 
@@ -163,9 +163,10 @@ export async function applyConnectEvent(event: ConnectEvent): Promise<void> {
     return;
   }
   const completedAt = new Date(event.data?.envelopeSummary?.completedDateTime ?? event.generatedDateTime ?? Date.now());
+  const policy = await agreementPolicy();
   for (const row of rows) {
     const birthYear = (row.people as unknown as { birth_year: number | null } | null)?.birth_year ?? null;
-    await db().from("agreements").update({ status: "completed", completed_at: completedAt.toISOString(), valid_until: validUntil(completedAt, birthYear).toISOString() }).eq("id", row.id);
+    await db().from("agreements").update({ status: "completed", completed_at: completedAt.toISOString(), valid_until: validUntil(completedAt, birthYear, policy.validMonths(row.type)).toISOString() }).eq("id", row.id);
   }
 
   // Confirm waiting registrations now fully covered.
@@ -178,7 +179,7 @@ export async function applyConnectEvent(event: ConnectEvent): Promise<void> {
     .eq("status", "awaiting_agreement");
   for (const r of waiting ?? []) {
     const ev = r.events as unknown as { starts_at: string; required_agreements: string[] };
-    const covered = missingAgreements(agreements.get(r.person_id) ?? [], { startsAt: new Date(ev.starts_at), requiredAgreements: ev.required_agreements as AgreementType[] }).length === 0;
+    const covered = missingAgreements(agreements.get(r.person_id) ?? [], { startsAt: new Date(ev.starts_at), requiredAgreements: ev.required_agreements as AgreementType[] }, policy.always).length === 0;
     if (covered && canTransition("awaiting_agreement", "confirmed")) {
       await db().rpc("set_registration_status", { p_registration: r.id, p_from: "awaiting_agreement", p_to: "confirmed", p_actor_kind: "system", p_actor_staff: null as unknown as string, p_reason: "agreement signed" });
     }

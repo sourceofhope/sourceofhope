@@ -5,8 +5,14 @@ import { earliestEighteenthBirthday } from "./age";
  * records; the database and DocuSign layers supply the data.
  */
 
-export const AGREEMENT_TYPES = ["general", "serving_hope_addendum"] as const;
-export type AgreementType = (typeof AGREEMENT_TYPES)[number];
+/**
+ * An agreement's key in the library (agreement_templates, design review
+ * 2026-12-12): "general", "serving_hope_addendum", or any entry staff add.
+ */
+export type AgreementType = string;
+
+/** Signed by every volunteer for every event, unless the library says otherwise. */
+export const DEFAULT_ALWAYS_REQUIRED: readonly AgreementType[] = ["general"];
 
 export const AGREEMENT_STATUSES = ["sent", "delivered", "completed", "declined", "voided"] as const;
 export type AgreementStatus = (typeof AGREEMENT_STATUSES)[number];
@@ -27,20 +33,20 @@ function addMonths(date: Date, months: number): Date {
 }
 
 /**
- * When a completed agreement stops covering events: 12 months after it was
- * signed, or for a minor the moment they could first turn 18, whichever is
- * sooner.
+ * When a completed agreement stops covering events: its validity (12 months
+ * unless the library says otherwise) after it was signed, or for a minor
+ * the moment they could first turn 18, whichever is sooner.
  */
-export function validUntil(completedAt: Date, subjectBirthYear?: number | null): Date {
-  const twelveMonths = addMonths(completedAt, AGREEMENT_VALIDITY_MONTHS);
-  if (subjectBirthYear == null) return twelveMonths;
+export function validUntil(completedAt: Date, subjectBirthYear?: number | null, validMonths = AGREEMENT_VALIDITY_MONTHS): Date {
+  const expires = addMonths(completedAt, validMonths);
+  if (subjectBirthYear == null) return expires;
   const adult = earliestEighteenthBirthday(subjectBirthYear);
-  return adult < twelveMonths ? adult : twelveMonths;
+  return adult < expires ? adult : expires;
 }
 
-/** The agreements an event needs: the general one, plus any addenda it lists. */
-export function requiredAgreements(event: { requiredAgreements: readonly AgreementType[] }): AgreementType[] {
-  return Array.from(new Set<AgreementType>(["general", ...event.requiredAgreements]));
+/** The agreements an event needs: the ones every volunteer signs, plus any it lists. */
+export function requiredAgreements(event: { requiredAgreements: readonly AgreementType[] }, always: readonly AgreementType[] = DEFAULT_ALWAYS_REQUIRED): AgreementType[] {
+  return Array.from(new Set<AgreementType>([...always, ...event.requiredAgreements]));
 }
 
 /** An agreement covers an event if it's completed and still valid when the event starts. */
@@ -52,6 +58,7 @@ export function covers(agreement: Agreement, eventStartsAt: Date): boolean {
 export function missingAgreements(
   agreements: readonly Agreement[],
   event: { startsAt: Date; requiredAgreements: readonly AgreementType[] },
+  always: readonly AgreementType[] = DEFAULT_ALWAYS_REQUIRED,
 ): AgreementType[] {
-  return requiredAgreements(event).filter((type) => !agreements.some((a) => a.type === type && covers(a, event.startsAt)));
+  return requiredAgreements(event, always).filter((type) => !agreements.some((a) => a.type === type && covers(a, event.startsAt)));
 }

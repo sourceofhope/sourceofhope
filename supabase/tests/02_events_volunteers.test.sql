@@ -19,7 +19,7 @@ select throws_ok(
 );
 select throws_ok(
   $$ insert into public.events (slug, starts_at, ends_at, required_agreements) values ('r', now(), now() + interval '1 hour', '{waiver}') $$,
-  '23514', null, 'only known agreement types are allowed'
+  '23503', 'unknown_agreement', 'only agreements in the library are allowed'
 );
 select is(
   (select count(*)::int from public.events where status = 'published'), 4,

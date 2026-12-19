@@ -8,6 +8,7 @@ import { getPrograms } from "@/lib/content/loaders";
 import { EMPTY_EVENT } from "@/lib/events/editor-schema";
 import { canUploadImages } from "@/lib/events/image-upload";
 import { sanityConfig } from "@/lib/content/sanity";
+import { editorAgreementOptions } from "@/lib/volunteer/agreement-options";
 
 export const metadata: Metadata = { title: "Create event" };
 
@@ -21,7 +22,7 @@ export default async function NewEventPage() {
       <p className="m-0">
         <TextLink href="/staff/events">{t("back")}</TextLink>
       </p>
-      <EventEditor id={null} initial={EMPTY_EVENT} lockedShifts={[]} programs={programs} imageBase={sanityConfig()} canUpload={canUploadImages()} />
+      <EventEditor id={null} initial={EMPTY_EVENT} lockedShifts={[]} programs={programs} imageBase={sanityConfig()} canUpload={canUploadImages()} agreements={await editorAgreementOptions()} />
     </PortalPage>
   );
 }

@@ -134,7 +134,7 @@ export async function runCutoff(now = new Date()) {
       // Void the unsigned envelopes of everyone removed.
       const personIds = [...removedHere, ...extra.map((id) => members.find((m) => m.id === id)!)].map((r) => r.person?.id).filter((id): id is string => Boolean(id));
       const { data: pending } = await db().from("agreements").select("id, envelope_id").in("subject_person_id", personIds).in("status", ["sent", "delivered"]);
-      const config = docuSignConfig();
+      const config = await docuSignConfig();
       for (const envelopeId of new Set((pending ?? []).map((a) => a.envelope_id).filter((id): id is string => Boolean(id)))) {
         if (config) await voidEnvelope(config, envelopeId, "Not signed before the sign-up deadline");
         voided++;

@@ -189,6 +189,42 @@ test.describe("events: editor and publishing (5.3, 5.4)", () => {
   });
 });
 
+test.describe("agreement library (design review 2026-12-12)", () => {
+  test("staff add an agreement from a DocuSign template; the event editor offers it, audited", async ({ page }) => {
+    const tag = Math.random().toString(36).slice(2, 7);
+    const name = `Food Share partner agreement ${tag}`;
+    const me = await signInAs(page, { permissions: ["agreements.manage", "events.manage"] });
+    await page.goto("/staff/toolbox");
+    await page.getByRole("link", { name: "Agreements" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Volunteer agreement" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Serving Hope addendum" })).toBeVisible();
+    // No DocuSign account in e2e: the template's ID is typed in.
+    await expect(page.getByText("DocuSign isn't connected here")).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+
+    const add = page.getByRole("region", { name: "Add an agreement" });
+    await add.getByRole("textbox", { name: "Name" }).fill(name);
+    await add.getByRole("spinbutton", { name: "Valid for (months)" }).fill("6");
+    await add.getByRole("textbox", { name: "DocuSign template" }).fill("abcd1234-0000-4000-8000-000000000001");
+    await add.getByRole("button", { name: "Add agreement" }).click();
+    await expect(toastSaying(page, `${name} was added.`)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+
+    const db = adminDb();
+    const key = `food_share_partner_agreement_${tag}`;
+    const { data: row } = await db.from("agreement_templates").select("id, key, valid_months, docusign_template_id, always_required, active").eq("key", key).single();
+    expect(row).toMatchObject({ key, valid_months: 6, docusign_template_id: "abcd1234-0000-4000-8000-000000000001", always_required: false, active: true });
+    const { data: audited } = await db.from("audit_log").select("action").eq("target_id", row!.id).eq("actor_staff_id", me.id).single();
+    expect(audited?.action).toBe("agreement_template.create");
+
+    // The editor offers it; the agreement everyone signs is a note, not a choice.
+    await page.goto("/staff/events/new");
+    await expect(page.getByText("Everyone signs: Volunteer agreement.")).toBeVisible();
+    await expect(page.getByRole("checkbox", { name })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: "Volunteer agreement" })).toHaveCount(0);
+  });
+});
+
 test.describe("links and QR codes (5.5)", () => {
   test("a generated link opens the right Hub state with the UTMs; the QR code downloads as SVG and PNG", async ({ page }) => {
     await signInAs(page, { permissions: ["events.publish"] });

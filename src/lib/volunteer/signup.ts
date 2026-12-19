@@ -3,6 +3,7 @@ import { db } from "@/lib/db/client";
 import { intervalToHours } from "@/lib/db/public-events";
 import { createLogger } from "@/lib/platform/log";
 import { missingAgreements, type Agreement, type AgreementType } from "./agreements";
+import { agreementPolicy } from "./agreement-library";
 import { cutoffAt } from "./cutoff";
 import { isDocuSignConfigured } from "./docusign-config";
 import { samePerson } from "./intake-rules";
@@ -132,7 +133,8 @@ export async function signUp(request: SignupRequest, intake?: IntakeFinish): Pro
 
   const registrantIsAdult = !isMinor(members.find((m) => m.isRegistrant)!, event);
   const onFile = await agreementsFor(request.members);
-  const covered = (key: string) => missingAgreements(onFile.get(key) ?? [], event).length === 0;
+  const { always } = await agreementPolicy();
+  const covered = (key: string) => missingAgreements(onFile.get(key) ?? [], event, always).length === 0;
 
   const plan = request.members.map((m) => {
     const party = members.find((p) => p.key === m.key)!;

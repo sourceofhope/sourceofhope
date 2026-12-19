@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db/client";
 import { intervalToHours } from "@/lib/db/public-events";
 import type { Agreement, AgreementType } from "./agreements";
+import { agreementPolicy } from "./agreement-library";
 import { cutoffAt } from "./cutoff";
 import type { RegistrationStatus } from "./registration";
 import { agreementIndicator, statusesFor, type AgreementIndicator, type StatusFilter } from "./roster-rules";
@@ -93,6 +94,7 @@ export async function getRoster(eventId: string, options: { shiftId?: string | n
 
   const startsAt = new Date(event.starts_at);
   const timing = { startsAt, requiredAgreements: event.required_agreements as AgreementType[] };
+  const { always } = await agreementPolicy();
   const rows: RosterRow[] = regs.map((r) => ({
     id: r.id,
     partyId: r.party_id,
@@ -102,7 +104,7 @@ export async function getRoster(eventId: string, options: { shiftId?: string | n
     registrantName: registrantName.get(r.volunteer_parties.registrant_person_id) ?? "",
     status: r.status,
     shiftIds: r.registration_shifts.map((s) => s.shift_id),
-    agreement: agreementIndicator(r.person ? (bySubject.get(r.person.id) ?? []) : [], timing),
+    agreement: agreementIndicator(r.person ? (bySubject.get(r.person.id) ?? []) : [], timing, always),
     unfinishedRsvp: r.volunteer_parties.source === "eventbrite_intake" && !r.volunteer_parties.intake_finished_at,
     exceptionReason: r.exception_reason,
     ...(options.withContact

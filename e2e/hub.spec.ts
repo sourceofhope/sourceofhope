@@ -141,6 +141,8 @@ test.describe("event details", () => {
 
   test("Volunteer at this event moves to the volunteer flow", async ({ page }) => {
     await page.goto("/events?event=food-packing-night");
+    // The agreements, by name, from the agreement library (design review 2026-12-12).
+    await expect(hub(page).getByText("Everyone signs online when they sign up: Volunteer agreement and Serving Hope addendum.")).toBeVisible();
     await hub(page).getByRole("button", { name: "Volunteer at this event" }).click();
     await expect(page).toHaveURL(/\?action=volunteer&event=food-packing-night&step=shift$/);
   });

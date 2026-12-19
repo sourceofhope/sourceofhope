@@ -340,7 +340,8 @@
         "image": "JPEG, PNG or WebP, up to 8 MB.",
         "imageAlt": "What the photo shows, for people who can't see it.",
         "imageConsent": "Required before the photo can appear anywhere.",
-        "imageNotConnected": "Photo uploads need the Sanity connection. Ask your developer to set it up."
+        "imageNotConnected": "Photo uploads need the Sanity connection. Ask your developer to set it up.",
+        "alwaysSigned": "Everyone signs: {names}. Tick any others this event needs."
       },
       "ownership": {
         "tsoh": "The Source of Hope",
@@ -357,10 +358,6 @@
         "en": "English",
         "es": "Spanish",
         "vi": "Vietnamese"
-      },
-      "agreements": {
-        "general": "Volunteer agreement",
-        "serving_hope_addendum": "Serving Hope addendum"
       },
       "addShift": "Add a shift",
       "removeShift": "Remove shift {label}",
@@ -1063,6 +1060,41 @@
       "giving": {
         "title": "Giving report",
         "lead": "Gifts by designation and by campaign, for a period."
+      },
+      "agreements": {
+        "title": "Agreements",
+        "lead": "The agreements volunteers sign, each one of your DocuSign templates. Events pick from this list.",
+        "notConnected": "DocuSign isn't connected here, so type each template's ID. Once it's connected, you can pick templates by name.",
+        "unreachable": "DocuSign couldn't be reached just now, so type each template's ID, or try again later.",
+        "usesSetting": "Template from the DocuSign setting",
+        "validFor": "{months, plural, one {Valid for # month} other {Valid for # months}}",
+        "hasMinor": "Separate version for minors",
+        "everyone": "Everyone signs",
+        "inactive": "Not offered",
+        "edit": "Edit {name}",
+        "addTitle": "Add an agreement",
+        "name": "Name",
+        "validMonths": "Valid for (months)",
+        "validHint": "After this, people sign again. A minor's agreement also ends when they could turn 18.",
+        "template": "DocuSign template",
+        "templateHint": "The template volunteers sign.",
+        "minorTemplate": "Version for minors (optional)",
+        "minorHint": "A parent or guardian signs this one for a minor.",
+        "idHint": "The template's ID from DocuSign.",
+        "noTemplate": "None",
+        "alwaysRequired": "Everyone signs this for every event",
+        "alwaysHint": "Like the volunteer agreement. Otherwise each event chooses whether it's needed.",
+        "active": "Offered to events",
+        "activeHint": "Turn off to stop offering it. Events that already use it keep it.",
+        "add": "Add agreement",
+        "save": "Save changes",
+        "added": "{name} was added.",
+        "saved": "{name} was saved.",
+        "errors": {
+          "denied": "You don't have access to change agreements.",
+          "invalid": "Check the name, the months (1 to 60) and the template IDs.",
+          "failed": "Something went wrong. Try again."
+        }
       }
     },
     "scan": {
@@ -1465,7 +1497,6 @@
       "minAge": "Volunteers must be {age} or older.",
       "accompany": "Volunteers under {age} come with an adult from their group on the same shift.",
       "agreement": "Everyone signs our volunteer agreement when they sign up.",
-      "agreementAddendum": "Everyone signs our volunteer agreement and the Serving Hope addendum when they sign up.",
       "expect": "What to expect",
       "wear": "What to wear",
       "volunteerCta": "Volunteer at this event",
@@ -1475,7 +1506,8 @@
       "addToCalendar": "Add to calendar",
       "copyLink": "Copy link",
       "copied": "Link copied.",
-      "copyFailed": "We couldn't copy the link. You can copy it from the address bar."
+      "copyFailed": "We couldn't copy the link. You can copy it from the address bar.",
+      "agreementsNamed": "Everyone signs online when they sign up: {names}."
     },
     "help": {
       "door": "Get Help",
