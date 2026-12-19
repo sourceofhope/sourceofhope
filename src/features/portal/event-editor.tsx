@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useFieldArray, type FieldErrors } from "react-hook-form";
-import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { Alert } from "@/components/ui/alert";
 import { Button, IconButton } from "@/components/ui/button";
 import { Checkbox, ErrorSummary, Field, Input, Textarea, useZodForm } from "@/components/ui/field";
@@ -13,6 +13,7 @@ import { Select } from "@/components/ui/select";
 import { PROGRAM_KEYS } from "@/content/programs";
 import { useRouter } from "@/i18n/navigation";
 import { eventFormSchema, LANGUAGE_KEYS, NEED_KEYS, slugify, type EventForm } from "@/lib/events/editor-schema";
+import { QUESTION_KINDS } from "@/lib/events/questions";
 import { saveEventAction, type SaveResult } from "./event-actions";
 import { EventPreview } from "./event-preview";
 
@@ -46,6 +47,7 @@ export function EventEditor({ id, initial, lockedShifts, programs, imageBase, ca
   const router = useRouter();
   const form = useZodForm(eventFormSchema, { defaultValues: initial });
   const shifts = useFieldArray({ control: form.control, name: "shifts" });
+  const questions = useFieldArray({ control: form.control, name: "questions" });
   const [slugEdited, setSlugEdited] = useState(Boolean(id));
   const [result, setResult] = useState<SaveResult | null>(null);
   const [uploading, setUploading] = useState<"idle" | "busy" | "failed" | "notConnected">("idle");
@@ -273,6 +275,77 @@ export function EventEditor({ id, initial, lockedShifts, programs, imageBase, ca
           <Field label={t("labels.volunteerWear")} optional>
             <Input id={fieldId("volunteerWear")} {...form.register("volunteerWear")} />
           </Field>
+        </fieldset>
+
+        <fieldset className={SECTION} disabled={values.ownership === "partner"}>
+          <legend className="px-1">
+            <Heading level={2} size="xl">
+              {t("sections.questions")}
+            </Heading>
+          </legend>
+          <p className="m-0 text-sm text-ink-soft">{t("hints.questions")}</p>
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            {questions.fields.map((field, index) => {
+              const q = values.questions[index];
+              const qErrors = errors.questions?.[index];
+              const name = q?.label || t("questionNumber", { n: index + 1 });
+              return (
+                <li key={field.id} className="flex flex-col gap-3 rounded-md bg-surface-muted p-3">
+                  <div className="grid gap-3 sm:grid-cols-12">
+                    <div className="sm:col-span-7">
+                      <Field label={t("labels.question")} error={err(qErrors?.label?.message)}>
+                        <Input id={fieldId(`questions.${index}.label`)} {...form.register(`questions.${index}.label`)} />
+                      </Field>
+                    </div>
+                    <div className="sm:col-span-5">
+                      <Select
+                        label={t("labels.answerType")}
+                        name={`questions.${index}.kind`}
+                        options={QUESTION_KINDS.map((kind) => ({ value: kind, label: t(`questionKinds.${kind}`) }))}
+                        value={q?.kind ?? "text"}
+                        onValueChange={(kind) => kind && form.setValue(`questions.${index}.kind`, kind, { shouldDirty: true })}
+                      />
+                    </div>
+                  </div>
+                  {q?.kind === "choice" ? (
+                    <Field label={t("labels.choices")} description={t("hints.choices")} error={err(qErrors?.options?.message)}>
+                      <Textarea
+                        id={fieldId(`questions.${index}.options`)}
+                        rows={3}
+                        value={q.options.join("\n")}
+                        onChange={(e) =>
+                          form.setValue(
+                            `questions.${index}.options`,
+                            e.currentTarget.value.split("\n").map((line) => line.trim()).filter(Boolean),
+                            { shouldDirty: true },
+                          )
+                        }
+                      />
+                    </Field>
+                  ) : null}
+                  <Field label={t("labels.questionHelp")} optional>
+                    <Input id={fieldId(`questions.${index}.help`)} {...form.register(`questions.${index}.help`)} />
+                  </Field>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <Checkbox label={t("labels.questionRequired")} checked={q?.required ?? false} onCheckedChange={(on) => form.setValue(`questions.${index}.required`, on === true, { shouldDirty: true })} />
+                    <span className="flex gap-1">
+                      <IconButton label={t("moveUp", { name })} icon={<ArrowUpIcon aria-hidden="true" />} disabled={index === 0} onClick={() => questions.move(index, index - 1)} />
+                      <IconButton label={t("moveDown", { name })} icon={<ArrowDownIcon aria-hidden="true" />} disabled={index === questions.fields.length - 1} onClick={() => questions.move(index, index + 1)} />
+                      <IconButton label={t("removeQuestion", { name })} icon={<TrashIcon aria-hidden="true" />} onClick={() => questions.remove(index)} />
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {questions.fields.length < 15 ? (
+            <div>
+              <Button type="button" variant="secondary" size="sm" onClick={() => questions.append({ id: null, label: "", help: "", kind: "text", options: [], required: false })}>
+                <PlusIcon aria-hidden="true" />
+                {t("addQuestion")}
+              </Button>
+            </div>
+          ) : null}
         </fieldset>
 
         <fieldset className={SECTION}>

@@ -80,6 +80,81 @@ test.describe("sign-up in the Hub (6.1)", () => {
     await expect(hub(page)).toBeHidden();
   });
 
+  test("sign-up questions: asked once for the group, required ones checked, and the answers reach staff and the download", async ({ page }) => {
+    test.setTimeout(90_000);
+    const tag = unique();
+    const db = adminDb();
+    const startsAt = new Date(Date.now() + 14 * 86_400_000);
+    const { data: event, error } = await db
+      .from("events")
+      .insert({ slug: `food-share-${tag}`, status: "published", ownership: "tsoh", program_key: "sharingHope", starts_at: startsAt.toISOString(), ends_at: new Date(startsAt.getTime() + 3 * 3_600_000).toISOString(), venue_name: "Hall", address: "1 Main St", open_to_public: false, published_at: new Date().toISOString() })
+      .select("id")
+      .single();
+    if (error || !event) throw new Error(`event: ${error?.message}`);
+    await db.from("event_texts").insert({ event_id: event.id, locale: "en", title: `Food Share ${tag}` });
+    await db.from("event_shifts").insert({ event_id: event.id, label: "Pickup", starts_at: startsAt.toISOString(), ends_at: new Date(startsAt.getTime() + 3 * 3_600_000).toISOString(), capacity: 30 });
+    // A bulk insert sends null for any key a row leaves out, so every row has them all.
+    const { data: questions, error: questionError } = await db
+      .from("event_questions")
+      .insert([
+        { event_id: event.id, position: 0, label: "Organization name", kind: "text", options: [], help: null, required: true },
+        { event_id: event.id, position: 1, label: "Households served", kind: "number", options: [], help: "About how many families you serve each month.", required: false },
+        { event_id: event.id, position: 2, label: "Pickup window", kind: "choice", options: ["Morning", "Afternoon"], help: null, required: true },
+      ])
+      .select("id, label");
+    if (questionError) throw new Error(`questions: ${questionError.message}`);
+    const q = (label: string) => questions!.find((x) => x.label === label)!.id;
+
+    await page.goto(`/events?action=volunteer&event=food-share-${tag}&step=shift`);
+    await hub(page).getByRole("checkbox", { name: /Pickup/ }).check();
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+    await expect(title(page)).toHaveText("Who's coming?");
+    const you = hub(page).getByRole("group", { name: "You" });
+    await you.getByRole("textbox", { name: "First name" }).fill("Oli");
+    await you.getByRole("textbox", { name: "Last name" }).fill(`Share${tag}`);
+    await you.getByRole("textbox", { name: "Email" }).fill(`oli-${tag}@example.org`);
+    await you.getByRole("textbox", { name: "Phone" }).fill("(469) 555-0103");
+    const asked = hub(page).getByRole("group", { name: "A few questions from the organizers" });
+    await expect(asked.getByText("About how many families you serve each month.")).toBeVisible();
+    // Required answers are checked before the next step.
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+    await expect(asked.getByText("Answer this question to continue.").first()).toBeVisible();
+    await expect(title(page)).toHaveText("Who's coming?");
+    await asked.getByRole("textbox", { name: "Organization name" }).fill("Plano Pantry");
+    await asked.getByRole("spinbutton", { name: /Households served/ }).fill("120");
+    await asked.getByRole("combobox", { name: "Pickup window" }).click();
+    await page.getByRole("option", { name: "Afternoon" }).click();
+    expect(await axeViolations(page)).toEqual([]);
+    await hub(page).getByRole("button", { name: "Continue" }).click();
+
+    await expect(title(page)).toHaveText("Review and sign up");
+    await expect(hub(page).getByText("Plano Pantry")).toBeVisible();
+    await hub(page).getByRole("button", { name: "Sign up" }).click();
+    await expect(title(page)).toHaveText("You're signed up!");
+
+    const { data: party } = await db.from("volunteer_parties").select("id, party_answers (question_id, value)").eq("event_id", event.id).single();
+    expect(Object.fromEntries(party!.party_answers.map((a) => [a.question_id, a.value]))).toEqual({ [q("Organization name")]: "Plano Pantry", [q("Households served")]: "120", [q("Pickup window")]: "Afternoon" });
+
+    // The server checks too: a required answer missing is refused.
+    const refused = await page.request.post("/api/volunteer/signup", {
+      headers: { "x-forwarded-for": randomIp() },
+      data: {
+        event: `food-share-${tag}`,
+        members: [{ key: "me", firstName: "Ari", lastName: `Share${tag}`, email: `ari-${tag}@example.org`, phone: "4695550104", age: "adult", birthYear: null, isRegistrant: true, signedForByRegistrant: false, guardianEmail: "", photoConsent: false, shiftIds: [(await db.from("event_shifts").select("id").eq("event_id", event.id).single()).data!.id] }],
+        answers: { [q("Pickup window")]: "Evening" },
+        attribution: {},
+        locale: "en",
+        website: "",
+      },
+    });
+    const body = (await refused.json()) as { ok: boolean; issues?: { code: string; questionId: string }[] };
+    expect(body.ok).toBe(false);
+    expect(body.issues).toEqual([
+      { code: "answer_required", questionId: q("Organization name") },
+      { code: "answer_invalid", questionId: q("Pickup window") },
+    ]);
+  });
+
   test("each step is checked before the next: a group bigger than a shift's room stops at Who's coming", async ({ page }) => {
     const tag = unique();
     // The browser's checks are under test: it's told First shift has one place left.

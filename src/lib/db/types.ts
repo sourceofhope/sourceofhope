@@ -143,6 +143,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"event_questions": {
+                  Row: {
+                    "created_at": string,"event_id": string,"help": string | null,"id": string,"kind": string,"label": string,"options": (string)[],"position": number,"required": boolean,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"help"?: string | null,"id"?: string,"kind": string,"label": string,"options"?: (string)[],"position"?: number,"required"?: boolean,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"help"?: string | null,"id"?: string,"kind"?: string,"label"?: string,"options"?: (string)[],"position"?: number,"required"?: boolean,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_questions_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"event_shifts": {
                   Row: {
                     "capacity": number,"created_at": string,"ends_at": string,"event_id": string,"id": string,"label": string,"starts_at": string,"updated_at": string
@@ -366,6 +386,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"party_answers": {
+                  Row: {
+                    "created_at": string,"id": string,"party_id": string,"question_id": string,"updated_at": string,"value": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"party_id": string,"question_id": string,"updated_at"?: string,"value": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"party_id"?: string,"question_id"?: string,"updated_at"?: string,"value"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "party_answers_party_id_fkey"
+      columns: ["party_id"]
+isOneToOne: false
+      referencedRelation: "volunteer_parties"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "party_answers_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "event_questions"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"payments": {
                   Row: {

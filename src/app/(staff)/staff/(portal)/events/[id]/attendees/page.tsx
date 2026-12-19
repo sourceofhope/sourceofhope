@@ -101,6 +101,18 @@ export default async function AttendeesPage({ params, searchParams }: { params: 
                             {row.unfinishedRsvp ? <Badge tone="neutral">{t("rsvp")}</Badge> : null}
                           </span>
                           {row.exceptionReason ? <span className="text-sm text-ink-soft">{t("exception", { reason: row.exceptionReason })}</span> : null}
+                          {row.answers ? (
+                            <dl className="m-0 mt-1 flex flex-col gap-0.5 text-sm">
+                              {roster.event.questions
+                                .filter((q) => row.answers?.[q.id])
+                                .map((q) => (
+                                  <div key={q.id} className="flex flex-wrap gap-x-1">
+                                    <dt className="text-ink-soft">{q.label}:</dt>
+                                    <dd className="m-0 text-ink">{row.answers![q.id]}</dd>
+                                  </div>
+                                ))}
+                            </dl>
+                          ) : null}
                         </span>
                       </Td>
                       <Td>{shifts.length ? shifts.join(", ") : <span className="text-ink-soft">{t("noShift")}</span>}</Td>

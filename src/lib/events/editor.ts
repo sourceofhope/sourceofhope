@@ -55,7 +55,7 @@ export async function loadEditorEvent(id: string): Promise<EditorEvent | null> {
   const { data: e, error } = await db()
     .from("events")
     .select(
-      "id, slug, status, ownership, partner_name, partner_signup_url, program_key, starts_at, ends_at, timezone, venue_name, address, hero_image_asset, open_to_public, need_categories, languages, min_age, accompany_under_age, required_agreements, cutoff_offset, event_texts (*), event_shifts (id, label, starts_at, ends_at, capacity), event_publications (platform, status, external_url, last_error, last_published_at)",
+      "id, slug, status, ownership, partner_name, partner_signup_url, program_key, starts_at, ends_at, timezone, venue_name, address, hero_image_asset, open_to_public, need_categories, languages, min_age, accompany_under_age, required_agreements, cutoff_offset, event_texts (*), event_shifts (id, label, starts_at, ends_at, capacity), event_questions (id, position, label, help, kind, options, required), event_publications (platform, status, external_url, last_error, last_published_at)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -102,6 +102,9 @@ export async function loadEditorEvent(id: string): Promise<EditorEvent | null> {
       minAge: e.min_age,
       accompanyUnderAge: e.accompany_under_age,
       requiredAgreements: e.required_agreements as EventForm["requiredAgreements"],
+      questions: [...e.event_questions]
+        .sort((a, b) => a.position - b.position)
+        .map((q) => ({ id: q.id, label: q.label, help: q.help ?? "", kind: q.kind as EventForm["questions"][number]["kind"], options: q.options, required: q.required })),
       volunteerExpect: en?.volunteer_expect ?? "",
       volunteerWear: en?.volunteer_wear ?? "",
       cutoffHours: Math.round(intervalToHours(e.cutoff_offset)),
@@ -185,6 +188,21 @@ export async function saveEvent(input: EventForm, id: string | null): Promise<st
       ? await db().from("event_shifts").update(values).eq("id", shift.id).eq("event_id", eventId!)
       : await db().from("event_shifts").insert({ ...values, event_id: eventId! });
     if (error) throw new Error(`shift save: ${error.message}`);
+  }
+
+  // Sign-up questions: in the order given; removing one removes its answers.
+  const keepQuestions = new Set(f.questions.map((q) => q.id).filter(Boolean));
+  const removedQuestions = (before?.form.questions ?? []).filter((q) => q.id && !keepQuestions.has(q.id)).map((q) => q.id!);
+  if (removedQuestions.length) {
+    const { error } = await db().from("event_questions").delete().in("id", removedQuestions);
+    if (error) throw new Error(`question delete: ${error.message}`);
+  }
+  for (const [position, q] of f.questions.entries()) {
+    const values = { position, label: q.label, help: q.help || null, kind: q.kind, options: q.kind === "choice" ? q.options : [], required: q.required };
+    const { error } = q.id && before?.form.questions.some((x) => x.id === q.id)
+      ? await db().from("event_questions").update(values).eq("id", q.id).eq("event_id", eventId!)
+      : await db().from("event_questions").insert({ ...values, event_id: eventId! });
+    if (error) throw new Error(`question save: ${error.message}`);
   }
 
   // Platforms that already have this event now show "Needs update" (spec §15 status chips).

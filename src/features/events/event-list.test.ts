@@ -25,6 +25,7 @@ const event = (over: Partial<PublicEvent>): PublicEvent => ({
   hasVolunteerInfo: false,
   text: { locale: "en", title: "Meal service", summary: "Hot meals", description: null, guestWho: null, guestBring: null, guestCost: null, accessibility: null, volunteerExpect: null, volunteerWear: null, machineTranslated: false },
   shifts: [],
+  questions: [],
   ...over,
 });
 

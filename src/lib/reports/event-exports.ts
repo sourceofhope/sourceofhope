@@ -24,7 +24,9 @@ export async function attendeesCsv(eventIds: string[], withContact: boolean, now
   const te = await getTranslations({ locale: "en-US", namespace: "Staff.events" });
   const rosters = (await Promise.all(eventIds.map((id) => getRoster(id, { status: null, withContact })))).filter((r) => r !== null);
   rosters.sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt));
-  const headings = [te("columns.event"), te("columns.when"), t("csv.groupId"), t("columns.name"), t("columns.party"), t("columns.shifts"), t("columns.status"), t("columns.agreement"), ...(withContact ? [t("csv.email"), t("csv.phone")] : [])];
+  // One column per sign-up question, by its wording, across the chosen events; answers sit on the row of whoever signed the group up.
+  const questionLabels = [...new Set(rosters.flatMap((r) => r.event.questions.map((q) => q.label)))];
+  const headings = [te("columns.event"), te("columns.when"), t("csv.groupId"), t("columns.name"), t("columns.party"), t("columns.shifts"), t("columns.status"), t("columns.agreement"), ...(withContact ? [t("csv.email"), t("csv.phone")] : []), ...questionLabels];
   const rows = rosters.flatMap((roster) =>
     roster.rows.map((row) => [
       roster.event.title,
@@ -36,6 +38,10 @@ export async function attendeesCsv(eventIds: string[], withContact: boolean, now
       t(`status.${row.status}`),
       t(`agreement.${row.agreement}`),
       ...(withContact ? [row.contact?.email ?? "", row.contact?.phone ?? ""] : []),
+      ...questionLabels.map((label) => {
+        const question = roster.event.questions.find((q) => q.label === label);
+        return (question && row.answers?.[question.id]) || "";
+      }),
     ]),
   );
   return { fileName: `${te("group.attendeesFile")}-${stamp(now)}.csv`, body: tableCsv(headings, rows) };

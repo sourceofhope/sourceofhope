@@ -290,7 +290,8 @@
         "basics": "Basics",
         "guest": "Guest info",
         "volunteer": "Volunteer info",
-        "image": "Photo"
+        "image": "Photo",
+        "questions": "Sign-up questions"
       },
       "labels": {
         "title": "Event name",
@@ -328,7 +329,12 @@
         "imageConsent": "Everyone pictured agreed to appear",
         "shifts": "Shifts",
         "imageAsset": "Photo",
-        "startsAt": "Starts"
+        "startsAt": "Starts",
+        "question": "Question",
+        "answerType": "Answer",
+        "choices": "Choices",
+        "questionHelp": "Hint under the question",
+        "questionRequired": "An answer is required"
       },
       "hints": {
         "slug": "Lowercase words and dashes. Changing it breaks links already shared.",
@@ -341,7 +347,9 @@
         "imageAlt": "What the photo shows, for people who can't see it.",
         "imageConsent": "Required before the photo can appear anywhere.",
         "imageNotConnected": "Photo uploads need the Sanity connection. Ask your developer to set it up.",
-        "alwaysSigned": "Everyone signs: {names}. Tick any others this event needs."
+        "alwaysSigned": "Everyone signs: {names}. Tick any others this event needs.",
+        "questions": "Asked once per group when it signs up, answered by the person signing up. Answers show on the event's Attendees tab and in the attendee download.",
+        "choices": "One choice per line, at least two."
       },
       "ownership": {
         "tsoh": "The Source of Hope",
@@ -383,7 +391,8 @@
         "too_small": "Too small.",
         "too_big": "Too big.",
         "invalid_type": "Check this value.",
-        "invalid_value": "Choose an option."
+        "invalid_value": "Choose an option.",
+        "twoChoices": "Give at least two choices."
       },
       "saveErrors": {
         "denied": "You don't have access to edit events.",
@@ -434,7 +443,19 @@
         "copyText": "Copy post text",
         "copied": "Copied.",
         "packetLink": "Link in the post: {url}"
-      }
+      },
+      "questionKinds": {
+        "text": "Short text",
+        "long_text": "Paragraph",
+        "number": "Number",
+        "choice": "Pick one",
+        "yes_no": "Yes or no"
+      },
+      "questionNumber": "Question {n}",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "removeQuestion": "Remove {name}",
+      "addQuestion": "Add a question"
     },
     "publish": {
       "title": "Publishing",
@@ -1630,7 +1651,9 @@
         "shift_full": "{shift} just filled up. Choose another shift.",
         "not_enough_spots": "{shift} has room for {spots, plural, =0 {no one else} one {# more person} other {# more people}}. Move someone to another shift, or choose another.",
         "already_registered": "{name} is already signed up for this event.",
-        "unknown_shift": "One of the shifts is no longer offered. Choose again."
+        "unknown_shift": "One of the shifts is no longer offered. Choose again.",
+        "answer_required": "Answer the organizers' questions below.",
+        "answer_invalid": "Check your answers to the organizers' questions."
       },
       "review": {
         "title": "Review and sign up",
@@ -1763,6 +1786,16 @@
         "closedTitle": "Sign-ups for this event have closed",
         "closedText": "This event isn't taking sign-ups any more, so your RSVP has been released. Call us if you have questions.",
         "close": "Close"
+      },
+      "questions": {
+        "title": "A few questions from the organizers",
+        "lead": "Answer once for your whole group.",
+        "choose": "Choose one",
+        "yes": "Yes",
+        "no": "No",
+        "required": "Answer this question to continue.",
+        "number": "Enter a number.",
+        "invalid": "Check this answer."
       }
     },
     "give": {

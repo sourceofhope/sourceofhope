@@ -1,3 +1,4 @@
+import { editorQuestionSchema } from "./questions";
 import { z } from "zod";
 import { PROGRAM_KEYS } from "@/content/programs";
 
@@ -56,6 +57,8 @@ export const eventFormSchema = z
     accompanyUnderAge: z.number().int("whole").min(0).max(21),
     // Keys from the agreement library; the database refuses any it doesn't have.
     requiredAgreements: z.array(z.string().regex(/^[a-z][a-z0-9_]{1,40}$/)).max(10),
+    /** Asked once per group when it signs up (design review 2026-12-12). */
+    questions: z.array(editorQuestionSchema).max(15),
     volunteerExpect: text(1000),
     volunteerWear: text(500),
     cutoffHours: z.number().int("whole").min(0).max(168),
@@ -100,6 +103,7 @@ export const EMPTY_EVENT: EventForm = {
   minAge: null,
   accompanyUnderAge: 16,
   requiredAgreements: [],
+  questions: [],
   volunteerExpect: "",
   volunteerWear: "",
   cutoffHours: 24,

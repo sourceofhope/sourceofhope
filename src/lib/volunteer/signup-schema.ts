@@ -47,6 +47,8 @@ export const signupSchema = z
   .object({
     event: z.string().regex(/^[a-z0-9][a-z0-9-]{0,99}$/),
     members: z.array(memberSchema).min(1).max(PARTY_MAX),
+    /** Answers to the event's sign-up questions, by question id (design review 2026-12-12). */
+    answers: z.record(z.uuid(), z.string().max(1000)).optional().default({}),
     attribution: attributionSchema,
     locale: z.enum(["en", "es"]),
     /** Honeypot. */
@@ -56,7 +58,7 @@ export const signupSchema = z
 
 export type SignupRequest = z.output<typeof signupSchema>;
 
-export type SignupIssue = { code: string; key?: string; minAge?: number; underAge?: number; max?: number; shiftId?: string };
+export type SignupIssue = { code: string; key?: string; minAge?: number; underAge?: number; max?: number; shiftId?: string; questionId?: string };
 
 export type SignupResult =
   | {

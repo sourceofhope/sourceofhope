@@ -19,7 +19,8 @@ const SELECT = `
   required_agreements, cutoff_offset,
   event_texts (locale, title, summary, description, guest_who, guest_bring, guest_cost,
                accessibility, volunteer_expect, volunteer_wear, machine_translated),
-  event_shifts (id, label, starts_at, ends_at, capacity)
+  event_shifts (id, label, starts_at, ends_at, capacity),
+  event_questions (id, position, label, help, kind, options, required)
 `;
 
 const log = createLogger("db.events");

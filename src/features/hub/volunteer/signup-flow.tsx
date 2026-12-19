@@ -6,7 +6,7 @@ import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, IconButton, buttonStyles } from "@/components/ui/button";
-import { Checkbox, Field, Input } from "@/components/ui/field";
+import { Checkbox, Field, Input, Textarea } from "@/components/ui/field";
 import { Heading } from "@/components/ui/heading";
 import { TextLink } from "@/components/ui/link";
 import { Select } from "@/components/ui/select";
@@ -15,6 +15,7 @@ import type { AppLocale } from "@/i18n/locales";
 import { currentAttribution } from "@/lib/attribution";
 import type { HubEvent } from "@/lib/hub-data";
 import type { HubState, VolunteerStep } from "@/lib/hub-url";
+import { checkAnswers, NO, YES } from "@/lib/events/questions";
 import { PARTY_MAX, validateParty, type PartyIssue, type PartyMember } from "@/lib/volunteer/party";
 import type { SignupIssue, SignupResult } from "@/lib/volunteer/signup-schema";
 import { useHubDraft } from "../draft";
@@ -41,7 +42,7 @@ type MemberDraft = {
 type IntakeDraft = { registrationIds: Record<string, string> };
 
 /** `group` is from drafts saved before 2026-12-09; everyone listed now comes. */
-type Draft = { shiftIds: string[]; group?: boolean; members: MemberDraft[]; result: Extract<SignupResult, { ok: true }> | null; intake?: IntakeDraft | null };
+type Draft = { shiftIds: string[]; group?: boolean; members: MemberDraft[]; result: Extract<SignupResult, { ok: true }> | null; intake?: IntakeDraft | null; answers?: Record<string, string> };
 
 const blankMember = (key: string, isRegistrant: boolean, shiftIds: string[]): MemberDraft => ({
   key,
@@ -133,7 +134,10 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
   // shift that has filled since it was chosen sends them back to choose again.
   const fullChosen = event.shifts.filter((s) => draft.shiftIds.includes(s.id) && s.spotsLeft <= 0);
   const shiftReady = draft.shiftIds.length > 0 && fullChosen.length === 0;
-  const peopleReady = !fieldsMissing && issues.length === 0;
+  // The event's sign-up questions, answered once for the group (design review 2026-12-12).
+  const answers = draft.answers ?? {};
+  const answerIssues = checkAnswers(event.questions, answers).issues;
+  const peopleReady = !fieldsMissing && issues.length === 0 && answerIssues.length === 0;
 
   // Normalization (spec §9.3): a later step without what it needs opens the first incomplete one.
   const wanted = step === "event" ? "shift" : step;
@@ -358,6 +362,31 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
       >
         <HubTitle>{t("people.title")}</HubTitle>
         {members.map((m, i) => person(m, i))}
+        {event.questions.length ? (
+          <fieldset className="m-0 flex flex-col gap-4 rounded-md border border-line p-4">
+            <legend className="px-1 font-semibold text-ink">{t("questions.title")}</legend>
+            <p className="m-0 text-sm text-ink-soft">{t("questions.lead")}</p>
+            {event.questions.map((q) => {
+              const problem = triedNext ? answerIssues.find((i) => i.questionId === q.id) : undefined;
+              const error = problem ? t(`questions.${problem.code === "answer_required" ? "required" : q.kind === "number" ? "number" : "invalid"}`) : undefined;
+              const value = answers[q.id] ?? "";
+              const setAnswer = (next: string) => update({ answers: { ...answers, [q.id]: next } });
+              if (q.kind === "choice" || q.kind === "yes_no") {
+                const options = q.kind === "yes_no" ? [YES, NO].map((v) => ({ value: v, label: v === YES ? t("questions.yes") : t("questions.no") })) : q.options.map((o) => ({ value: o, label: o }));
+                return <Select key={q.id} label={q.label} description={q.help ?? undefined} optional={!q.required} error={error} name={`answer-${q.id}`} options={options} value={value || null} placeholder={t("questions.choose")} onValueChange={(v) => setAnswer(v ?? "")} />;
+              }
+              return (
+                <Field key={q.id} label={q.label} description={q.help ?? undefined} optional={!q.required} error={error}>
+                  {q.kind === "long_text" ? (
+                    <Textarea rows={3} maxLength={1000} value={value} onChange={(e) => setAnswer(e.currentTarget.value)} />
+                  ) : (
+                    <Input type={q.kind === "number" ? "number" : "text"} inputMode={q.kind === "number" ? "decimal" : undefined} maxLength={q.kind === "number" ? 20 : 200} value={value} onChange={(e) => setAnswer(e.currentTarget.value)} />
+                  )}
+                </Field>
+              );
+            })}
+          </fieldset>
+        ) : null}
         {members.length < PARTY_MAX ? (
           <div>
             <Button type="button" variant="secondary" size="sm" onClick={() => update({ members: [...members, blankMember(`p${Date.now().toString(36)}`, false, draft.shiftIds)] })}>
@@ -410,6 +439,7 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
               body: JSON.stringify({
                 event: event.slug,
                 members: members.map((m) => ({ ...m, email: m.email.trim(), guardianEmail: m.guardianEmail.trim(), birthYear: m.age === "minor" ? Number(m.birthYear) : null })),
+                answers: checkAnswers(event.questions, answers).clean,
                 attribution: currentAttribution(),
                 locale: locale.startsWith("es") ? "es" : "en",
                 website: "",
@@ -448,6 +478,18 @@ export function SignupFlow({ event, step }: { event: HubEvent; step: VolunteerSt
           </li>
         ))}
       </ul>
+      {event.questions.some((q) => answers[q.id]?.trim()) ? (
+        <dl className="m-0 flex flex-col gap-2 rounded-md border border-line px-4 py-3">
+          {event.questions
+            .filter((q) => answers[q.id]?.trim())
+            .map((q) => (
+              <div key={q.id}>
+                <dt className="text-sm text-ink-soft">{q.label}</dt>
+                <dd className="m-0 font-semibold text-ink">{answers[q.id] === YES ? t("questions.yes") : answers[q.id] === NO ? t("questions.no") : answers[q.id]}</dd>
+              </div>
+            ))}
+        </dl>
+      ) : null}
       <Alert tone="info">
         <p className="m-0">
           {signsFor.length ? t("review.signsFor", { names: signsFor.join(", ") }) : null} {emailed.length ? t("review.emailed", { names: emailed.join(", ") }) : null}

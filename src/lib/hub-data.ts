@@ -8,6 +8,7 @@ import { getEventBySlug, getUpcomingEvents } from "@/lib/db/events";
 import type { PublicEvent } from "@/lib/db/public-events";
 import type { HelpNeed } from "@/lib/hub-url";
 import { createLogger } from "@/lib/platform/log";
+import type { SignupQuestion } from "@/lib/events/questions";
 import { agreementPolicy } from "@/lib/volunteer/agreement-library";
 import { requiredAgreements } from "@/lib/volunteer/agreements";
 
@@ -37,6 +38,8 @@ export type HubEvent = {
   minAge: number | null;
   accompanyUnderAge: number;
   requiredAgreements: string[];
+  /** Asked once per group at sign-up (design review 2026-12-12). */
+  questions: SignupQuestion[];
   /** Names of every agreement a volunteer signs for this event, always-required ones first (design review 2026-12-12). */
   agreementNames: string[];
   guest: { who: string | null; bring: string | null; cost: string | null; accessibility: string | null };
@@ -97,6 +100,7 @@ function toHubEvent(event: PublicEvent, taken: Map<string, number>, now = Date.n
     accompanyUnderAge: event.accompanyUnderAge,
     requiredAgreements: event.requiredAgreements,
     agreementNames,
+    questions: event.questions,
     guest: { who: event.text.guestWho, bring: event.text.guestBring, cost: event.text.guestCost, accessibility: event.text.accessibility },
     volunteer: { expect: event.text.volunteerExpect, wear: event.text.volunteerWear },
     shifts: event.shifts.map((s) => ({ ...s, spotsLeft: Math.max(0, s.capacity - (taken.get(s.id) ?? 0)) })),

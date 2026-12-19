@@ -3,6 +3,7 @@ import { db } from "@/lib/db/client";
 import { intervalToHours } from "@/lib/db/public-events";
 import { createLogger } from "@/lib/platform/log";
 import { missingAgreements, type Agreement, type AgreementType } from "./agreements";
+import { checkAnswers, type SignupQuestion } from "@/lib/events/questions";
 import { agreementPolicy } from "./agreement-library";
 import { cutoffAt } from "./cutoff";
 import { isDocuSignConfigured } from "./docusign-config";
@@ -27,12 +28,13 @@ export type SignupEvent = PartyEvent & {
   requiredAgreements: AgreementType[];
   cutoffHours: number;
   shiftIds: string[];
+  questions: SignupQuestion[];
 };
 
 export async function loadSignupEvent(slug: string): Promise<SignupEvent | null> {
   const { data, error } = await db()
     .from("events")
-    .select("id, slug, status, ownership, starts_at, timezone, min_age, accompany_under_age, required_agreements, cutoff_offset, event_texts (locale, title), event_shifts (id)")
+    .select("id, slug, status, ownership, starts_at, timezone, min_age, accompany_under_age, required_agreements, cutoff_offset, event_texts (locale, title), event_shifts (id), event_questions (id, position, label, help, kind, options, required)")
     .eq("slug", slug)
     .maybeSingle();
   if (error) throw new Error(`signup event: ${error.message}`);
@@ -48,6 +50,9 @@ export async function loadSignupEvent(slug: string): Promise<SignupEvent | null>
     requiredAgreements: data.required_agreements as AgreementType[],
     cutoffHours: intervalToHours(data.cutoff_offset),
     shiftIds: data.event_shifts.map((s) => s.id),
+    questions: [...data.event_questions]
+      .sort((a, b) => a.position - b.position)
+      .map((q) => ({ id: q.id, label: q.label, help: q.help, kind: q.kind as SignupQuestion["kind"], options: q.options, required: q.required })),
   };
 }
 
@@ -128,7 +133,8 @@ export async function signUp(request: SignupRequest, intake?: IntakeFinish): Pro
   if (unknownShift) return { ok: false, error: "invalid", issues: [{ code: "unknown_shift", shiftId: unknownShift }] };
 
   const members = toPartyMembers(request.members);
-  const issues: SignupIssue[] = validateParty(members, event).map((issue) => (issue.code === "duplicate_person" ? { code: issue.code, key: issue.keys[1] } : issue));
+  const answers = checkAnswers(event.questions, request.answers);
+  const issues: SignupIssue[] = [...validateParty(members, event).map((issue) => (issue.code === "duplicate_person" ? { code: issue.code, key: issue.keys[1] } : issue)), ...answers.issues];
   if (issues.length) return { ok: false, error: "invalid", issues };
 
   const registrantIsAdult = !isMinor(members.find((m) => m.isRegistrant)!, event);
@@ -181,10 +187,18 @@ export async function signUp(request: SignupRequest, intake?: IntakeFinish): Pro
     return { ok: false, error: "failed" };
   }
 
+  const partyId = (data as { party_id: string }).party_id;
+  const answerRows = Object.entries(answers.clean).map(([questionId, value]) => ({ party_id: partyId, question_id: questionId, value }));
+  if (answerRows.length) {
+    // The group is signed up either way; a lost answer is logged for staff to ask again.
+    const { error: answerError } = await db().from("party_answers").upsert(answerRows, { onConflict: "party_id,question_id" });
+    if (answerError) log.error("signup answers failed", { error: answerError.message });
+  }
+
   const fullName = (m: SignupMember) => `${m.firstName} ${m.lastName}`;
   return {
     ok: true,
-    partyId: (data as { party_id: string }).party_id,
+    partyId,
     signsFor: plan.filter((p) => p.signedNow && p.status !== "confirmed").map((p) => fullName(p.m)),
     emailed: plan.filter((p) => !p.signedNow).map((p) => fullName(p.m)),
     confirmed: plan.filter((p) => p.status === "confirmed").map((p) => fullName(p.m)),

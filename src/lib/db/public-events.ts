@@ -1,3 +1,4 @@
+import type { SignupQuestion } from "@/lib/events/questions";
 /**
  * The public read model for events (slice 2.3): what the website, the Hub
  * and schema.org JSON-LD may show. Published events only, no internal
@@ -44,6 +45,8 @@ export type PublicEvent = {
     machineTranslated: boolean;
   };
   shifts: PublicShift[];
+  /** Asked once per group at sign-up (design review 2026-12-12), in order. */
+  questions: SignupQuestion[];
 };
 
 export type EventRow = {
@@ -81,6 +84,7 @@ export type EventRow = {
     machine_translated: boolean;
   }[];
   event_shifts: { id: string; label: string; starts_at: string; ends_at: string; capacity: number }[];
+  event_questions?: { id: string; position: number; label: string; help: string | null; kind: string; options: string[]; required: boolean }[];
 };
 
 /** Postgres renders intervals like "24:00:00" or "1 day 02:00:00". */
@@ -124,6 +128,9 @@ export function toPublicEvent(row: EventRow, locale = "en"): PublicEvent | null 
     cutoffHours: intervalToHours(row.cutoff_offset),
     hasGuestInfo: row.open_to_public || row.need_categories.length > 0,
     hasVolunteerInfo: shifts.length > 0,
+    questions: [...(row.event_questions ?? [])]
+      .sort((a, b) => a.position - b.position)
+      .map((q) => ({ id: q.id, label: q.label, help: q.help, kind: q.kind as SignupQuestion["kind"], options: q.options, required: q.required })),
     text: {
       locale: text.locale,
       title: text.title,

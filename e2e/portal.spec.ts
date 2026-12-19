@@ -371,6 +371,27 @@ test.describe("volunteers & agreements (6.6)", () => {
     expect(count).toBe(1);
   });
 
+  test("a group's sign-up answers show beside whoever signed it up, and come out in the download, once per group", async ({ page }) => {
+    const party = await seedParty([{ first: "Una", status: "confirmed" }, { first: "Vic", status: "confirmed" }]);
+    const db = adminDb();
+    const tag = party.tag;
+    const { data: question } = await db.from("event_questions").insert({ event_id: EVENT, position: 99, label: `Organization ${tag}`, kind: "text" }).select("id").single();
+    const { data: reg } = await db.from("volunteer_registrations").select("party_id").eq("id", party.reg(0)).single();
+    await db.from("party_answers").insert({ party_id: reg!.party_id, question_id: question!.id, value: "Allen Food Bank" });
+    try {
+      await signInAs(page, { permissions: ["volunteers.manage", "rosters.export"] });
+      await roster(page);
+      await expect(page.getByRole("row", { name: rowName(party.name(0)) })).toContainText(new RegExp(`Organization ${tag}:\\s*Allen Food Bank`));
+      await expect(page.getByRole("row", { name: rowName(party.name(1)) })).not.toContainText("Allen Food Bank");
+      const file = await (await page.request.get(`/staff/events/export?kind=attendees&id=${EVENT}`)).text();
+      expect(file.split("\r\n")[0]).toContain(`Organization ${tag}`);
+      expect(file.split("\r\n").filter((line) => line.includes("Allen Food Bank"))).toHaveLength(1);
+    } finally {
+      // The seeded event is shared with other tests.
+      await db.from("event_questions").delete().eq("id", question!.id);
+    }
+  });
+
   test("the event's Eventbrite matches merge an RSVP into the person on file, audited", async ({ page }) => {
     const db = adminDb();
     const tag = Math.random().toString(36).slice(2, 8);

@@ -29,10 +29,12 @@ export type RosterRow = {
   exceptionReason: string | null;
   /** Present only with volunteers.contact. A minor's row shows the guardian's email. */
   contact?: { email: string | null; phone: string | null };
+  /** The group's sign-up answers by question id, on the row of the person who signed the group up. */
+  answers?: Record<string, string>;
 };
 
 export type Roster = {
-  event: { id: string; title: string; startsAt: string; cutoffAt: string; shifts: { id: string; label: string; startsAt: string; capacity: number }[] };
+  event: { id: string; title: string; startsAt: string; cutoffAt: string; shifts: { id: string; label: string; startsAt: string; capacity: number }[]; questions: { id: string; label: string }[] };
   rows: RosterRow[];
 };
 
@@ -54,7 +56,7 @@ type RegRow = {
 export async function getRoster(eventId: string, options: { shiftId?: string | null; status?: StatusFilter | null; withContact: boolean }): Promise<Roster | null> {
   const { data: event, error: eventError } = await db()
     .from("events")
-    .select("id, starts_at, cutoff_offset, required_agreements, event_texts (locale, title), event_shifts (id, label, starts_at, capacity)")
+    .select("id, starts_at, cutoff_offset, required_agreements, event_texts (locale, title), event_shifts (id, label, starts_at, capacity), event_questions (id, position, label)")
     .eq("id", eventId)
     .maybeSingle();
   if (eventError) throw new Error(`roster event: ${eventError.message}`);
@@ -111,6 +113,15 @@ export async function getRoster(eventId: string, options: { shiftId?: string | n
       ? { contact: { email: (r.is_minor ? r.guardian?.email : r.person?.email) ?? null, phone: (r.is_minor ? r.guardian?.phone : r.person?.phone) ?? null } }
       : {}),
   }));
+  // Sign-up answers (design review 2026-12-12), on each registrant's row.
+  const partyIds = [...new Set(rows.map((r) => r.partyId))];
+  if (event.event_questions.length && partyIds.length) {
+    const { data: answers, error: answerError } = await db().from("party_answers").select("party_id, question_id, value").in("party_id", partyIds);
+    if (answerError) throw new Error(`roster answers: ${answerError.message}`);
+    const byParty = new Map<string, Record<string, string>>();
+    for (const a of answers ?? []) byParty.set(a.party_id, { ...byParty.get(a.party_id), [a.question_id]: a.value });
+    for (const row of rows) if (row.isRegistrant && byParty.has(row.partyId)) row.answers = byParty.get(row.partyId);
+  }
   // Parties together, registrant first, then by name.
   rows.sort((a, b) => a.registrantName.localeCompare(b.registrantName) || a.partyId.localeCompare(b.partyId) || Number(b.isRegistrant) - Number(a.isRegistrant) || a.name.localeCompare(b.name));
 
@@ -121,6 +132,7 @@ export async function getRoster(eventId: string, options: { shiftId?: string | n
       startsAt: event.starts_at,
       cutoffAt: cutoffAt({ startsAt, cutoffOffsetHours: intervalToHours(event.cutoff_offset) }).toISOString(),
       shifts: [...event.event_shifts].sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((s) => ({ id: s.id, label: s.label, startsAt: s.starts_at, capacity: s.capacity })),
+      questions: [...event.event_questions].sort((a, b) => a.position - b.position).map((q) => ({ id: q.id, label: q.label })),
     },
     rows,
   };
