@@ -4,12 +4,10 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   CalendarDaysIcon,
-  ChartBarIcon,
-  HandRaisedIcon,
   InboxIcon,
-  LinkIcon,
   ShoppingBagIcon,
   UsersIcon,
+  WrenchScrewdriverIcon,
 } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
@@ -19,12 +17,10 @@ import { usePathname } from "@/i18n/navigation";
 
 const ICONS = {
   calendar: CalendarDaysIcon,
-  hand: HandRaisedIcon,
-  link: LinkIcon,
   inbox: InboxIcon,
   bag: ShoppingBagIcon,
-  chart: ChartBarIcon,
   users: UsersIcon,
+  wrench: WrenchScrewdriverIcon,
 } as const;
 
 export type PortalNavItem = {

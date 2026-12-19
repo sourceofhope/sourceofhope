@@ -1,3 +1,5 @@
+import { TOOLBOX_REQUIRES } from "@/lib/events/toolbox-rules";
+import { EVENTS_SECTION_REQUIRES } from "@/lib/events/workspace-rules";
 import { hasPermission, type Requirement, type StaffMember } from "@/lib/permissions";
 
 /*
@@ -6,19 +8,21 @@ import { hasPermission, type Requirement, type StaffMember } from "@/lib/permiss
  * the permission again on the server (02 §7).
  */
 
-export type PortalSectionKey = "events" | "volunteers" | "links" | "inquiries" | "store" | "reports" | "people";
+export type PortalSectionKey = "events" | "inquiries" | "store" | "people" | "toolbox";
 
-export type PortalSection = { key: PortalSectionKey; href: string; requires: Requirement[] | null };
+export type PortalSection = { key: PortalSectionKey; href: string; requires: readonly Requirement[] | null };
 
-/** `requires`: any one of these is enough; null means every signed-in staff member. */
+/**
+ * `requires`: any one of these is enough; null means every signed-in staff
+ * member. Events holds everything about each event (design review
+ * 2026-12-12); the Toolbox holds the small tools that aren't about one item.
+ */
 export const PORTAL_SECTIONS: readonly PortalSection[] = [
-  { key: "events", href: "/staff/events", requires: ["events.manage", "events.publish"] },
-  { key: "volunteers", href: "/staff/volunteers", requires: ["volunteers.manage", "agreements.manage"] },
-  { key: "links", href: "/staff/links", requires: ["events.publish"] },
+  { key: "events", href: "/staff/events", requires: EVENTS_SECTION_REQUIRES },
   { key: "inquiries", href: "/staff/inquiries", requires: ["inquiries.manage"] },
   { key: "store", href: "/staff/store", requires: ["store.manage"] },
-  { key: "reports", href: "/staff/reports", requires: ["reports.view", "giving.view"] },
   { key: "people", href: "/staff/people", requires: ["people.manage"] },
+  { key: "toolbox", href: "/staff/toolbox", requires: TOOLBOX_REQUIRES },
 ];
 
 export function visibleSections(staff: StaffMember): PortalSection[] {

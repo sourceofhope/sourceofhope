@@ -39,7 +39,7 @@ async function run<T>(requirement: Requirement, fn: (staffId: string) => Promise
   try {
     const { staff } = await requirePermission(requirement);
     const value = await fn(staff.id);
-    revalidatePath("/staff/volunteers", "layout");
+    revalidatePath("/staff/events", "layout");
     revalidatePath("/staff");
     return { ok: true, value };
   } catch (error) {

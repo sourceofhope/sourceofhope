@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
-import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import { formatTime } from "@/i18n/format";
 import { useRouter } from "@/i18n/navigation";
@@ -23,17 +22,6 @@ import { checkInVolunteer, closeOutEvent, exportRosterPdf, recordRosterPrint, ex
 function useErrorText() {
   const t = useTranslations("Staff.volunteers.day.errors");
   return (error: EventDayActionError) => t(error);
-}
-
-/** Pick the event; the page reloads with it. */
-export function EventPicker({ events, eventId, path }: { events: { value: string; label: string }[]; eventId: string; path: string }) {
-  const t = useTranslations("Staff.volunteers.day");
-  const router = useRouter();
-  return (
-    <div className="max-w-md print:hidden">
-      <Select label={t("event")} name="event" options={events} value={eventId} onValueChange={(v) => v && v !== eventId && router.replace(`${path}?event=${v}`)} />
-    </div>
-  );
 }
 
 /** Fetch a stored file: the download route checks the permission again and audits it. */

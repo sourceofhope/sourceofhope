@@ -28,7 +28,7 @@ async function run<T>(requirement: Requirement, fn: (staff: Awaited<ReturnType<t
   try {
     const { staff } = await requirePermission(requirement);
     const value = await fn(staff);
-    if (revalidate) revalidatePath("/staff/volunteers", "layout");
+    if (revalidate) revalidatePath("/staff/events", "layout");
     return { ok: true, value };
   } catch (error) {
     if (error instanceof PermissionError) return { ok: false, error: "denied" };

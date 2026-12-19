@@ -5,12 +5,10 @@ import { requireStaffPage } from "@/lib/auth/guard";
 
 const ICONS: Record<PortalSectionKey, PortalNavItem["icon"]> = {
   events: "calendar",
-  volunteers: "hand",
-  links: "link",
   inquiries: "inbox",
   store: "bag",
-  reports: "chart",
   people: "users",
+  toolbox: "wrench",
 };
 
 /* The Staff Portal shell (slice 5.1): signed-in staff only; the sidebar follows their permissions. */

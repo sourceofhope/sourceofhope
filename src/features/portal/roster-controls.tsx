@@ -13,35 +13,32 @@ import { cancelVolunteer, resendAgreement, restoreVolunteer, type VolunteerResul
 
 /** Event, shift and status filters: each change reloads the roster with the new query. */
 export function RosterFilters({
-  events,
+  path,
   shifts,
-  eventId,
   shiftId,
   status,
   statuses,
 }: {
-  events: { value: string; label: string }[];
+  /** The event's Attendees page. */
+  path: string;
   shifts: { value: string; label: string }[];
-  eventId: string;
   shiftId: string | null;
   status: string | null;
   statuses: { value: string; label: string }[];
 }) {
   const t = useTranslations("Staff.volunteers.filters");
   const router = useRouter();
-  const go = (next: { event?: string; shift?: string | null; status?: string | null }) => {
+  const go = (next: { shift?: string | null; status?: string | null }) => {
     const params = new URLSearchParams();
-    const event = next.event ?? eventId;
-    params.set("event", event);
-    const shift = next.event && next.event !== eventId ? null : next.shift === undefined ? shiftId : next.shift;
+    const shift = next.shift === undefined ? shiftId : next.shift;
     if (shift) params.set("shift", shift);
     const st = next.status === undefined ? status : next.status;
     if (st) params.set("status", st);
-    router.replace(`/staff/volunteers?${params.toString()}`);
+    const qs = params.toString();
+    router.replace(qs ? `${path}?${qs}` : path);
   };
   return (
-    <div className="grid gap-4 md:grid-cols-3">
-      <Select label={t("event")} name="event" options={events} value={eventId} onValueChange={(v) => v && go({ event: v })} />
+    <div className="grid gap-4 md:grid-cols-2">
       <Select label={t("shift")} name="shift" options={[{ value: "all", label: t("allShifts") }, ...shifts]} value={shiftId ?? "all"} onValueChange={(v) => go({ shift: v === "all" ? null : v })} />
       <Select label={t("status")} name="status" options={[{ value: "all", label: t("allStatuses") }, ...statuses]} value={status ?? "all"} onValueChange={(v) => go({ status: v === "all" ? null : v })} />
     </div>

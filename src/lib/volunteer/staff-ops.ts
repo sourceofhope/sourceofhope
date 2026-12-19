@@ -181,12 +181,14 @@ export type IntakeReview = {
 
 export type CancelledOrder = { orderId: string; eventTitle: string; cancelledAt: string; ticketCount: number; registrantName: string | null; stillActive: number; partyId: string | null };
 
-export async function intakeQueue(options: { withContact: boolean }): Promise<{ reviews: IntakeReview[]; cancelled: CancelledOrder[] }> {
-  const { data: reviews, error } = await db()
+/** Open matches and unhandled cancellations, for one event when `eventId` is given. */
+export async function intakeQueue(options: { withContact: boolean; eventId?: string }): Promise<{ reviews: IntakeReview[]; cancelled: CancelledOrder[] }> {
+  let reviewQuery = db()
     .from("intake_review")
     .select("id, created_at, external_ref, person_id, candidate_person_ids, events (event_texts (locale, title))")
-    .eq("status", "open")
-    .order("created_at");
+    .eq("status", "open");
+  if (options.eventId) reviewQuery = reviewQuery.eq("event_id", options.eventId);
+  const { data: reviews, error } = await reviewQuery.order("created_at");
   if (error) throw new Error(`intake: ${error.message}`);
 
   const ids = [...new Set((reviews ?? []).flatMap((r) => [r.person_id, ...r.candidate_person_ids].filter((id): id is string => Boolean(id))))];
@@ -204,12 +206,13 @@ export async function intakeQueue(options: { withContact: boolean }): Promise<{ 
   };
   const title = (e: { event_texts: { locale: string; title: string }[] } | null) => e?.event_texts.find((t) => t.locale === "en")?.title ?? e?.event_texts[0]?.title ?? "";
 
-  const { data: orders, error: orderError } = await db()
+  let orderQuery = db()
     .from("eventbrite_orders")
     .select("order_id, cancelled_at, ticket_count, party_id, events (event_texts (locale, title)), volunteer_parties (registrant:people!volunteer_parties_registrant_person_id_fkey (first_name, last_name), volunteer_registrations (status))")
     .not("cancelled_at", "is", null)
-    .is("handled_at", null)
-    .order("cancelled_at");
+    .is("handled_at", null);
+  if (options.eventId) orderQuery = orderQuery.eq("event_id", options.eventId);
+  const { data: orders, error: orderError } = await orderQuery.order("cancelled_at");
   if (orderError) throw new Error(`cancelled orders: ${orderError.message}`);
 
   return {

@@ -135,12 +135,10 @@
     },
     "sections": {
       "events": "Events",
-      "volunteers": "Volunteers",
-      "links": "Links & QR codes",
       "inquiries": "Inquiries",
       "store": "Store orders",
-      "reports": "Reports",
-      "people": "People & Access"
+      "people": "People & Access",
+      "toolbox": "Toolbox"
     },
     "people": {
       "title": "People & Access",
@@ -273,7 +271,19 @@
         "eventbrite": "Eventbrite",
         "facebook_packet": "Facebook"
       },
-      "websiteOnly": "Website only"
+      "websiteOnly": "Website only",
+      "group": {
+        "label": "Group actions",
+        "selected": "{count, plural, =0 {Tick events to download their attendee lists or a report.} one {# event selected} other {# events selected}}",
+        "tooMany": "Choose {max} events or fewer.",
+        "attendees": "Download attendee lists",
+        "report": "Download report",
+        "clear": "Clear selection",
+        "all": "Select all events",
+        "select": "Select {event}",
+        "attendeesFile": "attendee-lists",
+        "reportFile": "event-report"
+      }
     },
     "editor": {
       "sections": {
@@ -538,18 +548,15 @@
         "placement": "Placement",
         "link": "Link",
         "created": "Saved"
-      }
+      },
+      "eventLead": "Links and QR codes that open this event, with the tracking codes filled in."
     },
     "volunteers": {
-      "title": "Volunteers",
-      "lead": "Who's signed up for each event, where their agreements stand, and what still needs doing.",
       "filters": {
-        "event": "Event",
         "shift": "Shift",
         "status": "Status",
         "allShifts": "All shifts",
-        "allStatuses": "Everyone",
-        "eventOption": "{title} · {date}"
+        "allStatuses": "Everyone"
       },
       "statusFilter": {
         "waiting": "Waiting (details or agreement)",
@@ -576,7 +583,6 @@
         "declined": "Declined",
         "none": "Not signed"
       },
-      "noEvents": "No events to show yet. Published events appear here.",
       "summary": "{count, plural, one {# person} other {# people}} · sign-up closes {cutoff}",
       "summaryClosed": "{count, plural, one {# person} other {# people}} · sign-up closed {cutoff}",
       "caption": "Volunteers for {event}",
@@ -597,7 +603,6 @@
       "exception": "Exception: {reason}",
       "noShift": "No shift yet",
       "guardianContact": "Guardian",
-      "intakeLink": "{count, plural, =0 {Eventbrite review queue} one {Eventbrite review queue (# open)} other {Eventbrite review queue (# open)}}",
       "resend": {
         "button": "Resend",
         "sent": "Reminder sent to {name}."
@@ -658,15 +663,11 @@
         "cancelledRow": "Order {order} · {event} · {tickets, plural, one {# ticket} other {# tickets}}",
         "cancelledWho": "{name}: {count, plural, =0 {nobody still signed up} one {# person still signed up} other {# people still signed up}}",
         "handled": "Mark handled",
-        "handledDone": "Marked handled."
+        "handledDone": "Marked handled.",
+        "orderOnly": "Eventbrite order {order}",
+        "cancelledRowOnly": "Order {order} · {tickets, plural, one {# ticket} other {# tickets}}"
       },
       "day": {
-        "links": {
-          "checkIn": "Check-in",
-          "print": "Print roster",
-          "closeout": "Close out"
-        },
-        "event": "Event",
         "print": {
           "title": "Print roster",
           "lead": "Everyone still coming, with a box to tick at the door. Print it as a backup for check-in.",
@@ -755,6 +756,11 @@
           "not_started": "The event hasn't started yet.",
           "already_closed": "This event is already closed out."
         }
+      },
+      "noRoster": "This event has no roster.",
+      "csv": {
+        "email": "Email",
+        "phone": "Phone"
       }
     },
     "lists": {
@@ -1009,7 +1015,8 @@
         "year": "This year",
         "lastYear": "Last year",
         "all": "All time"
-      }
+      },
+      "givingTitle": "Giving report"
     },
     "home": {
       "title": "Hello, {name}",
@@ -1019,6 +1026,44 @@
     "provider": {
       "stripe": "Stripe",
       "paypalOrder": "PayPal order {ref}"
+    },
+    "workspace": {
+      "back": "All events",
+      "tabsLabel": "Event sections",
+      "tabs": {
+        "details": "Details",
+        "attendees": "Attendees",
+        "checkIn": "Check-in",
+        "print": "Print & exports",
+        "closeout": "Close out",
+        "links": "Links & QR codes"
+      }
+    },
+    "toolbox": {
+      "title": "Toolbox",
+      "lead": "Small tools that aren't about one event.",
+      "back": "Toolbox",
+      "scanner": {
+        "title": "QR scanner",
+        "lead": "Scan a party's check-in code, or any QR code, with this device's camera.",
+        "camera": "Camera view",
+        "idle": "Start the camera, then hold the code inside the frame.",
+        "scanning": "Looking for a code…",
+        "denied": "The camera is blocked. Allow it for this site in your browser settings, then try again.",
+        "unsupported": "This browser can't use the camera. Try Chrome or Safari on a phone.",
+        "found": "Scanned",
+        "stop": "Stop camera",
+        "start": "Start camera",
+        "again": "Scan another"
+      },
+      "links": {
+        "title": "Links & QR codes",
+        "lead": "Links and QR codes for giving, volunteering or Get Help. Event links live on each event."
+      },
+      "giving": {
+        "title": "Giving report",
+        "lead": "Gifts by designation and by campaign, for a period."
+      }
     }
   },
   "Home": {

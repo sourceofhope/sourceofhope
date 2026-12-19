@@ -84,7 +84,7 @@ test("no violations in the Staff Portal, and its pages still run their scripts",
   test.skip(!hasDatabase(), "Needs the local Supabase stack");
   const violations = await watchViolations(page);
   await signInAs(page, { isAdmin: true });
-  for (const path of ["/staff/events", "/staff/volunteers", "/staff/inquiries", "/staff/store", "/staff/reports", "/staff/people", "/staff/links"]) {
+  for (const path of ["/staff/events", "/staff/events/00000000-0000-4000-8000-000000000002", "/staff/events/00000000-0000-4000-8000-000000000002/attendees", "/staff/inquiries", "/staff/store", "/staff/people", "/staff/toolbox", "/staff/toolbox/links", "/staff/toolbox/giving", "/staff/toolbox/scanner"]) {
     await page.goto(path);
     await settle(page);
     await expect(page).toHaveURL(new RegExp(`${path}$`));

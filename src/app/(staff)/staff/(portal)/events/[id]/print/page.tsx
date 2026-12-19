@@ -1,47 +1,46 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { PortalPage } from "@/components/layout/portal-shell";
 import { Alert } from "@/components/ui/alert";
 import { Heading } from "@/components/ui/heading";
 import { Table, TableHead, Td, Th } from "@/components/ui/table";
-import { EventPicker, PrintControls } from "@/features/portal/event-day-controls";
-import { eventOptions, ExportsList, pickEvent } from "@/features/portal/event-day-view";
+import { PrintControls } from "@/features/portal/event-day-controls";
+import { ExportsList } from "@/features/portal/event-day-view";
+import { EventWorkspace, openEventTab } from "@/features/portal/event-workspace";
 import { formatEventDate, formatTime } from "@/i18n/format";
-import { requirePermissionPage } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions";
 import { listExports } from "@/lib/volunteer/exports";
-import { getRoster, rosterEvents } from "@/lib/volunteer/roster";
+import { getRoster } from "@/lib/volunteer/roster";
 import { rowNote, shiftLabels } from "@/lib/volunteer/roster-files";
 import { PRINTED } from "@/lib/volunteer/roster-rules";
 
 export const metadata: Metadata = { title: "Print roster" };
 
 /*
- * /staff/volunteers/print (slice 6.7, spec §15): a print-optimized roster
+ * /staff/events/:id/print (slice 6.7, spec §15): a print-optimized roster
  * with a check-in box per person, and the same as a PDF. Needs
  * rosters.export; email and phone only with volunteers.contact too.
  * Printing and every PDF are audited (the button records the print).
  */
-export default async function PrintRosterPage({ searchParams }: { searchParams: Promise<{ event?: string; shift?: string }> }) {
-  const { staff } = await requirePermissionPage("rosters.export");
+export default async function PrintRosterPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ shift?: string }> }) {
+  const { id } = await params;
+  const session = await openEventTab(id, "print");
+  const { staff } = session;
   const t = await getTranslations("Staff.volunteers");
-  const params = await searchParams;
+  const query = await searchParams;
   const now = new Date();
-  const events = await rosterEvents(now);
-  const eventId = pickEvent(events, params.event, now);
   const withContact = hasPermission(staff, "volunteers.contact");
-  const roster = eventId ? await getRoster(eventId, { shiftId: params.shift ?? null, status: null, withContact }) : null;
-  const shiftId = roster?.event.shifts.some((s) => s.id === params.shift) ? params.shift! : null;
+  const roster = await getRoster(id, { shiftId: query.shift ?? null, status: null, withContact });
+  const shiftId = roster?.event.shifts.some((s) => s.id === query.shift) ? query.shift! : null;
   const rows = roster?.rows.filter((r) => PRINTED.includes(r.status)) ?? [];
-  const files = eventId ? await listExports(eventId, now) : [];
+  const files = await listExports(id, now);
 
   return (
-    <PortalPage title={t("day.print.title")} lead={t("day.print.lead")}>
+    <EventWorkspace session={session} current="print">
+      <p className="m-0 text-ink-soft print:hidden">{t("day.print.lead")}</p>
       {!roster ? (
-        <p className="m-0 text-ink-soft">{t("noEvents")}</p>
+        <p className="m-0 text-ink-soft">{t("noRoster")}</p>
       ) : (
         <>
-          <EventPicker events={await eventOptions(events, now)} eventId={roster.event.id} path="/staff/volunteers/print" />
           <PrintControls eventId={roster.event.id} shiftId={shiftId} />
           {withContact ? <Alert tone="warning">{t("day.print.withContact")}</Alert> : null}
           <div className="flex flex-col gap-1">
@@ -99,6 +98,6 @@ export default async function PrintRosterPage({ searchParams }: { searchParams: 
           <ExportsList files={files} canContact={withContact} now={now} />
         </>
       )}
-    </PortalPage>
+    </EventWorkspace>
   );
 }

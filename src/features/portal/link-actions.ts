@@ -31,7 +31,8 @@ export async function saveCampaignLink(input: z.input<typeof schema>): Promise<{
       .from("campaign_links")
       .insert({ ...rest, event_id: eventId, created_by: staff.id });
     if (error) return { ok: false };
-    revalidatePath("/staff/links");
+    revalidatePath("/staff/events", "layout");
+    revalidatePath("/staff/toolbox/links");
     return { ok: true };
   } catch (error) {
     if (error instanceof PermissionError) return { ok: false };

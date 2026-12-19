@@ -44,21 +44,6 @@ export function rosterActions(status: RegistrationStatus, beforeCutoff: boolean)
 /** Who belongs on a printed roster: everyone still coming, whether or not they've finished. */
 export const PRINTED: readonly RegistrationStatus[] = ["incomplete", "awaiting_agreement", "confirmed", "checked_in"];
 
-/**
- * The event to open on event day (check-in, closeout, print), from events
- * sorted by start: one starting within 12 hours either side of now, else the
- * latest that has started, else the next to come.
- */
-export function eventDayDefault(events: readonly { id: string; startsAt: string }[], now = new Date()): string | null {
-  const HALF_DAY = 12 * 3_600_000;
-  const near = events
-    .filter((e) => Math.abs(new Date(e.startsAt).getTime() - now.getTime()) <= HALF_DAY)
-    .sort((a, b) => Math.abs(new Date(a.startsAt).getTime() - now.getTime()) - Math.abs(new Date(b.startsAt).getTime() - now.getTime()))[0];
-  if (near) return near.id;
-  const started = events.filter((e) => new Date(e.startsAt) <= now).at(-1);
-  return (started ?? events[0])?.id ?? null;
-}
-
 /** Case and accent-insensitive name search for check-in ("jose" finds "José"). */
 export function matchesSearch(name: string, query: string): boolean {
   const fold = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();

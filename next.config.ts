@@ -19,7 +19,8 @@ const securityHeaders = [
   {
     key: "Permissions-Policy",
     value:
-      'camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com" "https://www.paypal.com")',
+      // The camera only for our own pages: the Staff Portal's QR scanner (design review 2026-12-12).
+      'camera=(self), microphone=(), geolocation=(), payment=(self "https://js.stripe.com" "https://www.paypal.com")',
   },
   {
     // No includeSubDomains: some older subdomains may still be served over

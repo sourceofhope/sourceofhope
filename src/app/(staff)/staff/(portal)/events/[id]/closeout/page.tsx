@@ -1,43 +1,39 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { PortalPage } from "@/components/layout/portal-shell";
 import { Alert } from "@/components/ui/alert";
 import { Heading } from "@/components/ui/heading";
 import { Stat, StatList } from "@/components/ui/stat";
-import { CloseoutButton, EventPicker, SummaryButton } from "@/features/portal/event-day-controls";
-import { eventOptions, ExportsList, pickEvent } from "@/features/portal/event-day-view";
+import { CloseoutButton, SummaryButton } from "@/features/portal/event-day-controls";
+import { ExportsList } from "@/features/portal/event-day-view";
+import { EventWorkspace, openEventTab } from "@/features/portal/event-workspace";
 import { formatEventDate, formatNumber, formatTime } from "@/i18n/format";
-import { requirePermissionPage } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions";
 import { eventDayState } from "@/lib/volunteer/event-day";
 import { listExports } from "@/lib/volunteer/exports";
-import { rosterEvents } from "@/lib/volunteer/roster";
 
 export const metadata: Metadata = { title: "Close out" };
 
 /*
- * /staff/volunteers/closeout (slice 6.7, spec §15): once the event has
+ * /staff/events/:id/closeout (slice 6.7, spec §15): once the event has
  * started, mark everyone who didn't check in as a no-show (volunteers.manage),
  * then keep a summary: totals here and, with rosters.export, a CSV.
  */
-export default async function CloseoutPage({ searchParams }: { searchParams: Promise<{ event?: string }> }) {
-  const { staff } = await requirePermissionPage("volunteers.manage");
+export default async function CloseoutPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const session = await openEventTab(id, "closeout");
+  const { staff, event } = session;
   const t = await getTranslations("Staff.volunteers.day");
   const tv = await getTranslations("Staff.volunteers");
-  const params = await searchParams;
   const now = new Date();
-  const events = await rosterEvents(now);
-  const eventId = pickEvent(events, params.event, now);
-  const event = events.find((e) => e.id === eventId) ?? null;
-  const state = eventId ? await eventDayState(eventId) : null;
+  const state = await eventDayState(id);
   const canExport = hasPermission(staff, "rosters.export");
-  const files = eventId && canExport ? (await listExports(eventId, now)).filter((f) => f.kind === "summary_csv") : [];
+  const files = canExport ? (await listExports(id, now)).filter((f) => f.kind === "summary_csv") : [];
 
-  if (!event || !state) {
+  if (!state) {
     return (
-      <PortalPage title={t("closeout.title")} lead={t("closeout.lead")}>
-        <p className="m-0 text-ink-soft">{tv("noEvents")}</p>
-      </PortalPage>
+      <EventWorkspace session={session} current="closeout">
+        <p className="m-0 text-ink-soft">{tv("noRoster")}</p>
+      </EventWorkspace>
     );
   }
 
@@ -63,8 +59,8 @@ export default async function CloseoutPage({ searchParams }: { searchParams: Pro
       ];
 
   return (
-    <PortalPage title={t("closeout.title")} lead={t("closeout.lead")}>
-      <EventPicker events={await eventOptions(events, now)} eventId={event.id} path="/staff/volunteers/closeout" />
+    <EventWorkspace session={session} current="closeout">
+      <p className="m-0 text-ink-soft">{t("closeout.lead")}</p>
       <section aria-labelledby="closeout-totals" className="flex flex-col gap-4">
         <Heading level={2} size="xl" id="closeout-totals">
           {t("closeout.totals", { event: event.title })}
@@ -88,6 +84,6 @@ export default async function CloseoutPage({ searchParams }: { searchParams: Pro
           <ExportsList files={files} canContact={hasPermission(staff, "volunteers.contact")} now={now} />
         </>
       ) : null}
-    </PortalPage>
+    </EventWorkspace>
   );
 }

@@ -47,25 +47,29 @@ test.describe("shell and home (5.1)", () => {
       "/staff/events",
       "/staff/events/new",
       `/staff/events/${id}`,
-      "/staff/volunteers",
-      "/staff/volunteers/check-in",
-      "/staff/volunteers/closeout",
-      "/staff/volunteers/intake",
-      "/staff/volunteers/print",
-      "/staff/links",
+      `/staff/events/${id}/attendees`,
+      `/staff/events/${id}/check-in`,
+      `/staff/events/${id}/print`,
+      `/staff/events/${id}/closeout`,
+      `/staff/events/${id}/links`,
       "/staff/inquiries",
       `/staff/inquiries/${id}`,
       "/staff/store",
       `/staff/store/${id}`,
-      "/staff/reports",
       "/staff/people",
       `/staff/people/${id}`,
+      "/staff/toolbox",
+      "/staff/toolbox/scanner",
+      "/staff/toolbox/links",
+      "/staff/toolbox/giving",
     ];
     for (const path of pages) {
       await page.goto(path);
       await expect(page, path).toHaveURL(/\/staff\?denied=1$/);
     }
-    expect((await page.request.get("/staff/reports/export?report=events&period=30d")).status()).toBe(403);
+    expect((await page.request.get("/staff/toolbox/giving/export?report=campaign&period=30d")).status()).toBe(403);
+    expect((await page.request.get(`/staff/events/export?kind=report&id=${id}`)).status()).toBe(403);
+    expect((await page.request.get(`/staff/events/export?kind=attendees&id=${id}`)).status()).toBe(403);
     expect((await page.request.get(`/staff/exports/${id}`)).status()).toBe(403);
     expect((await page.request.post("/api/staff/events/image", { multipart: { file: { name: "a.png", mimeType: "image/png", buffer: Buffer.from("x") } } })).status()).toBe(403);
   });
@@ -73,7 +77,7 @@ test.describe("shell and home (5.1)", () => {
   test("event toggles land on Events, with Create event and the event list", async ({ page }) => {
     await signInAs(page, { permissions: ["events.manage", "events.publish"] });
     await expect(page).toHaveURL(/\/staff\/events$/);
-    await expect(nav(page).getByRole("link")).toHaveText(["Events", "Links & QR codes"]);
+    await expect(nav(page).getByRole("link")).toHaveText(["Events", "Toolbox"]);
     await expect(page.getByRole("link", { name: "Create event" })).toBeVisible();
     await expect(page.getByRole("table").getByText("Serving Hope meal service").first()).toBeVisible();
   });
@@ -186,7 +190,7 @@ test.describe("events: editor and publishing (5.3, 5.4)", () => {
 test.describe("links and QR codes (5.5)", () => {
   test("a generated link opens the right Hub state with the UTMs; the QR code downloads as SVG and PNG", async ({ page }) => {
     await signInAs(page, { permissions: ["events.publish"] });
-    await page.goto("/staff/links");
+    await page.goto("/staff/toolbox/links");
     await page.waitForLoadState("networkidle");
     await page.getByRole("radio", { name: /Give/ }).first().check();
     await page.getByRole("textbox", { name: "Campaign name" }).fill("Giving Tuesday");
@@ -251,14 +255,19 @@ test.describe("volunteers & agreements (6.6)", () => {
   // A row's name starts with the person's; "With <registrant>" appears in other rows too.
   const rowName = (name: string) => new RegExp(`^${name}`);
 
-  const roster = (page: import("@playwright/test").Page) => page.goto(`/staff/volunteers?event=${EVENT}`);
+  const roster = (page: import("@playwright/test").Page) => page.goto(`/staff/events/${EVENT}/attendees`);
+  const tabs = (page: import("@playwright/test").Page) => page.getByRole("navigation", { name: "Event sections" });
 
   test("the roster shows names only, until the contact toggle adds email and phone; no WCAG A/AA violations", async ({ page }) => {
     const party = await seedParty([{ first: "Ava", status: "confirmed", email: "ava-contact@example.org" }]);
     await signInAs(page, { permissions: ["volunteers.manage"] });
-    await expect(nav(page).getByRole("link")).toHaveText(["Volunteers"]);
-    await roster(page);
-    await expect(page.getByRole("heading", { level: 1, name: "Volunteers" })).toBeVisible();
+    await expect(nav(page).getByRole("link")).toHaveText(["Events", "Toolbox"]);
+    // The event's name opens its Attendees tab, the first this person can use.
+    await page.getByRole("table").getByRole("link", { name: "Food packing night" }).click();
+    await expect(page).toHaveURL(new RegExp(`/staff/events/${EVENT}/attendees$`));
+    await expect(page.getByRole("heading", { level: 1, name: "Food packing night" })).toBeVisible();
+    await expect(tabs(page).getByRole("link")).toHaveText(["Attendees", "Check-in", "Close out"]);
+    await expect(tabs(page).getByRole("link", { name: "Attendees" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("row", { name: rowName(party.name(0)) })).toContainText("Confirmed");
     await expect(page.getByRole("columnheader", { name: "Contact" })).toHaveCount(0);
     await expect(page.getByText("ava-contact@example.org")).toHaveCount(0);
@@ -274,7 +283,7 @@ test.describe("volunteers & agreements (6.6)", () => {
   test("other toggles can't open it, and restore needs agreements.manage", async ({ page }) => {
     const party = await seedParty([{ first: "Bo", status: "removed_at_cutoff" }]);
     await signInAs(page, { permissions: ["events.manage"] });
-    await page.goto("/staff/volunteers");
+    await roster(page);
     await expect(page).toHaveURL(/\/staff\?denied=1$/);
 
     await page.context().clearCookies();
@@ -324,7 +333,7 @@ test.describe("volunteers & agreements (6.6)", () => {
     expect(count).toBe(1);
   });
 
-  test("the intake queue merges an RSVP into the person on file, audited", async ({ page }) => {
+  test("the event's Eventbrite matches merge an RSVP into the person on file, audited", async ({ page }) => {
     const db = adminDb();
     const tag = Math.random().toString(36).slice(2, 8);
     const email = `shared-${tag}@example.org`;
@@ -337,9 +346,8 @@ test.describe("volunteers & agreements (6.6)", () => {
       .single();
 
     await signInAs(page, { permissions: ["volunteers.manage"] });
-    await page.goto("/staff/volunteers");
-    await page.getByRole("link", { name: /Eventbrite review queue/ }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Eventbrite review queue" })).toBeVisible();
+    await roster(page);
+    await expect(page.getByRole("heading", { level: 2, name: "Possible matches" })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
     await page.getByRole("button", { name: `Same person as Rosa Diaz-${tag}` }).click();
     await expect(toastSaying(page, "Merged.")).toBeVisible();
@@ -386,7 +394,7 @@ test.describe("event day (6.7)", () => {
     const event = await startedEvent([{ first: "Ana" }, { first: "Ben" }, { first: "José" }]);
     await page.setViewportSize({ width: 360, height: 740 });
     await signInAs(page, { permissions: ["volunteers.manage"] });
-    await page.goto(`/staff/volunteers/check-in?event=${event.id}`);
+    await page.goto(`/staff/events/${event.id}/check-in`);
     await expect(page.getByText("0 of 3 checked in")).toBeVisible();
     for (let i = 0; i < 3; i++) {
       const box = await page.getByRole("button", { name: `Check in ${event.name(i)}` }).boundingBox();
@@ -423,12 +431,12 @@ test.describe("event day (6.7)", () => {
 
     // Without rosters.export: no page, no files.
     await signInAs(page, { permissions: ["volunteers.manage"] });
-    await page.goto(`/staff/volunteers/print?event=${event.id}`);
+    await page.goto(`/staff/events/${event.id}/print`);
     await expect(page).toHaveURL(/\/staff\?denied=1/);
 
     // With contact details too: the Contact column and a PDF that holds them.
     const full = await signInAs(page, { permissions: ["rosters.export", "volunteers.contact"] });
-    await page.goto(`/staff/volunteers/print?event=${event.id}`);
+    await page.goto(`/staff/events/${event.id}/print`);
     await expect(page.getByRole("columnheader", { name: "Contact" })).toBeVisible();
     await expect(page.getByRole("row", { name: new RegExp(`^${event.name(1)}`) })).toContainText("Waiting on agreement");
     expect(await axeViolations(page)).toEqual([]);
@@ -443,7 +451,7 @@ test.describe("event day (6.7)", () => {
 
     // Names only: no Contact column, and the file with contact details is refused.
     await signInAs(page, { permissions: ["rosters.export"] });
-    await page.goto(`/staff/volunteers/print?event=${event.id}`);
+    await page.goto(`/staff/events/${event.id}/print`);
     await expect(page.getByRole("columnheader", { name: "Name" })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Contact" })).toHaveCount(0);
     expect((await page.request.get(`/staff/exports/${saved!.id}`)).status()).toBe(403);
@@ -476,7 +484,7 @@ test.describe("event day (6.7)", () => {
     const db = adminDb();
     await db.rpc("check_in_registration", { p_registration: event.reg(0), p_staff: staff.id });
 
-    await page.goto(`/staff/volunteers/closeout?event=${event.id}`);
+    await page.goto(`/staff/events/${event.id}/closeout`);
     await page.getByRole("button", { name: `Close out ${event.title}` }).click();
     const dialog = page.getByRole("dialog", { name: `Close out ${event.title}?` });
     await expect(dialog).toContainText("1 person who didn't check in will be marked as a no-show.");
@@ -497,5 +505,39 @@ test.describe("event day (6.7)", () => {
     for await (const chunk of csv) text += chunk;
     expect(text).toContain("No-shows,1");
     expect(text).toContain(`${event.name(1)},${event.name(0)},No-show`);
+  });
+
+  test("group action: tick events, download their attendee lists in one file, audited; contact only with the toggle", async ({ page }) => {
+    const first = await startedEvent([{ first: "Gus" }]);
+    const second = await startedEvent([{ first: "Hal" }, { first: "Ivy", status: "awaiting_agreement" }]);
+    const me = await signInAs(page, { permissions: ["rosters.export"] });
+    await expect(page).toHaveURL(/\/staff\/events$/);
+    const download = page.getByRole("group", { name: "Group actions" }).getByRole("button", { name: "Download attendee lists" });
+    await expect(download).toBeDisabled();
+    await page.getByRole("checkbox", { name: `Select ${first.title}` }).click();
+    await page.getByRole("checkbox", { name: `Select ${second.title}` }).click();
+    await expect(page.getByText("2 events selected")).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("group", { name: "Group actions" }).getByRole("link", { name: "Download attendee lists" }).click();
+    const file = await downloading;
+    expect(file.suggestedFilename()).toMatch(/^attendee-lists-\d{4}-\d{2}-\d{2}\.csv$/);
+    let text = "";
+    for await (const chunk of await file.createReadStream()) text += chunk;
+    expect(text).toContain(`${first.title},`);
+    expect(text).toContain(`,${second.name(1)},`);
+    expect(text).toContain("Waiting on agreement");
+    expect(text).not.toContain("Email");
+    const { data: audited } = await adminDb().from("audit_log").select("after").eq("action", "roster.export").eq("actor_staff_id", me.id).single();
+    expect(audited?.after).toMatchObject({ kind: "attendees", contact: false });
+    expect((audited?.after as { events: string[] }).events.sort()).toEqual([first.id, second.id].sort());
+
+    // With the contact toggle the same file carries email and phone.
+    await page.context().clearCookies();
+    await signInAs(page, { permissions: ["rosters.export", "volunteers.contact"] });
+    const withContact = await page.request.get(`/staff/events/export?kind=attendees&id=${first.id}`);
+    expect(withContact.status()).toBe(200);
+    expect(await withContact.text()).toContain(`gus-`);
   });
 });

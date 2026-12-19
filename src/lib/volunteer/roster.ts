@@ -13,8 +13,6 @@ import { agreementIndicator, statusesFor, type AgreementIndicator, type StatusFi
  * leave the database.
  */
 
-export type RosterEventOption = { id: string; title: string; startsAt: string };
-
 export type RosterRow = {
   id: string;
   partyId: string;
@@ -40,23 +38,6 @@ export type Roster = {
 const titleOf = (texts: { locale: string; title: string }[]) => texts.find((t) => t.locale === "en")?.title ?? texts[0]?.title ?? "";
 
 /** Events for the filter: the last 30 days and everything ahead, soonest first. */
-export async function rosterEvents(now = new Date()): Promise<RosterEventOption[]> {
-  const { data, error } = await db()
-    .from("events")
-    .select("id, starts_at, event_texts (locale, title)")
-    .eq("ownership", "tsoh")
-    .in("status", ["published", "cancelled", "archived"])
-    .gte("ends_at", new Date(now.getTime() - 30 * 86_400_000).toISOString())
-    .order("starts_at");
-  if (error) throw new Error(`roster events: ${error.message}`);
-  return (data ?? []).map((e) => ({ id: e.id, title: titleOf(e.event_texts), startsAt: e.starts_at }));
-}
-
-/** The event to show when none is chosen: the next one still to come, else the latest. */
-export function defaultEvent(events: readonly RosterEventOption[], now = new Date()): string | null {
-  return (events.find((e) => new Date(e.startsAt) >= now) ?? events.at(-1))?.id ?? null;
-}
-
 type RegRow = {
   id: string;
   party_id: string;

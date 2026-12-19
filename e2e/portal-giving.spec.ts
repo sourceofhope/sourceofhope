@@ -244,35 +244,35 @@ async function seedReportEvent() {
     { registration_id: reg("Bo"), shift_id: morning, event_id: event.id },
     { registration_id: reg("Cy"), shift_id: morning, event_id: event.id },
   ]);
-  return { tag, title: `Report ${tag}` };
+  return { tag, id: event.id, title: `Report ${tag}` };
 }
 
-test.describe("reports (7.4)", () => {
-  test("events and volunteer hours for everyone with the toggle; giving only with giving.view; downloads are audited", async ({ page }) => {
+test.describe("reports (7.4; design review 2026-12-12)", () => {
+  test("the events report is a group action: outcomes and hours for the ticked events, with a total, audited", async ({ page }) => {
     const event = await seedReportEvent();
     const me = await signInAs(page, { permissions: ["reports.view"] });
-    await nav(page).getByRole("link", { name: "Reports" }).click();
-    const row = page.getByRole("row").filter({ hasText: event.title });
-    // Signed up, checked in, no-shows, cancelled, removed, hours.
-    await expect(row.getByRole("cell")).toHaveText([event.title, /\w{3} \d+, \d{4}/, "3", "2", "1", "0", "0", "5.5"]);
-    await expect(page.getByRole("heading", { name: "Giving by designation" })).toHaveCount(0);
+    await expect(page).toHaveURL(/\/staff\/events$/);
+    // Report-only staff see the event's name, but there's no tab for them to open.
+    await expect(page.getByRole("table").getByRole("link", { name: event.title })).toHaveCount(0);
+    await page.getByRole("checkbox", { name: `Select ${event.title}` }).click();
     expect(await axeViolations(page)).toEqual([]);
 
     const downloading = page.waitForEvent("download");
-    await page.getByRole("link", { name: "Download CSV (Events and volunteer hours)" }).click();
+    await page.getByRole("group", { name: "Group actions" }).getByRole("link", { name: "Download report" }).click();
     const file = await downloading;
-    expect(file.suggestedFilename()).toMatch(/^events-30d-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(file.suggestedFilename()).toMatch(/^event-report-\d{4}-\d{2}-\d{2}\.csv$/);
     let text = "";
     for await (const chunk of await file.createReadStream()) text += chunk;
-    // The date has a comma, so it's quoted.
+    // Signed up, checked in, no-shows, cancelled, removed, hours; the date has a comma, so it's quoted.
     expect(text).toMatch(new RegExp(`${event.title},"[^"]+",3,2,1,0,0,5\\.5\\r\\n`));
+    expect(text).toMatch(/Total,,3,2,1,0,0,5\.5\r\n/);
     const { data: audited } = await adminDb().from("audit_log").select("after").eq("action", "report.export").eq("actor_staff_id", me.id).single();
-    expect(audited?.after).toEqual({ report: "events", period: "30d" });
-    // Giving files need giving.view too.
-    expect((await page.request.get("/staff/reports/export?report=campaign&period=30d")).status()).toBe(403);
+    expect(audited?.after).toEqual({ kind: "report", events: [event.id] });
+    // Giving files need giving.view.
+    expect((await page.request.get("/staff/toolbox/giving/export?report=campaign&period=30d")).status()).toBe(403);
   });
 
-  test("giving by designation and campaign, from paid payments only", async ({ page }) => {
+  test("the Toolbox's giving report: by designation and campaign, from paid payments only", async ({ page }) => {
     const tag = Math.random().toString(36).slice(2, 8);
     const campaign = `spring_${tag}`;
     const base = { provider: "stripe", kind: "gift", designation: "general", utm_campaign: campaign, fee_covered_cents: 0, refunded_cents: 0, failed_at: null, status: "succeeded" };
@@ -281,32 +281,29 @@ test.describe("reports (7.4)", () => {
       { ...base, provider_ref: `pi_${tag}_2`, amount_cents: 5_000, status: "partially_refunded", refunded_cents: 1_000 },
       { ...base, provider_ref: `pi_${tag}_3`, amount_cents: 9_900, status: "failed" },
     ]);
-    await signInAs(page, { permissions: ["reports.view", "giving.view"] });
-    await page.goto("/staff/reports");
+    await signInAs(page, { permissions: ["giving.view"] });
+    // giving.view alone opens only the Toolbox, and in it only the giving report.
+    await expect(page).toHaveURL(/\/staff\/toolbox$/);
+    await expect(nav(page).getByRole("link")).toHaveText(["Toolbox"]);
+    await page.getByRole("link", { name: "Giving report" }).click();
     const row = page.getByRole("table", { name: /Giving by campaign/ }).getByRole("row").filter({ hasText: campaign });
     await expect(row.getByRole("cell")).toHaveText([campaign, "2", "$150.00", "$10.00", "$140.00"]);
     await expect(page.getByRole("table", { name: /Giving by designation/ }).getByRole("row").filter({ hasText: "Where it's needed most" })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
 
-    const response = await page.request.get("/staff/reports/export?report=campaign&period=30d");
+    const response = await page.request.get("/staff/toolbox/giving/export?report=campaign&period=30d");
     expect(response.status()).toBe(200);
     expect(response.headers()["cache-control"]).toContain("no-store");
     expect(await response.text()).toContain(`${campaign},2,150.00,10.00,140.00`);
+    // No event reports without reports.view.
+    expect((await page.request.get(`/staff/events/export?kind=report&id=${"00000000-0000-4000-8000-000000000002"}`)).status()).toBe(403);
   });
 
-  test("giving.view alone opens only the giving report; without either toggle there are no reports", async ({ page, request }) => {
-    await signInAs(page, { permissions: ["giving.view"] });
-    await expect(page).toHaveURL(/\/staff\/reports$/);
-    await expect(page.getByRole("heading", { name: "Giving by designation" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Events and volunteer hours" })).toHaveCount(0);
-    expect((await page.request.get("/staff/reports/export?report=events&period=30d")).status()).toBe(403);
-    expect((await page.request.get("/staff/reports/export?report=campaign&period=30d")).status()).toBe(200);
-    expect((await request.get("/staff/reports/export?report=events&period=30d")).status()).toBe(401);
-
-    await page.context().clearCookies();
+  test("without either toggle there are no reports", async ({ page, request }) => {
     await signInAs(page, { permissions: ["inquiries.manage"] });
-    await expect(nav(page).getByRole("link", { name: "Reports" })).toHaveCount(0);
-    await page.goto("/staff/reports");
+    await expect(nav(page).getByRole("link", { name: "Toolbox" })).toHaveCount(0);
+    await page.goto("/staff/toolbox/giving");
     await expect(page).toHaveURL(/\/staff\?denied=1$/);
+    expect((await request.get("/staff/toolbox/giving/export?report=campaign&period=30d")).status()).toBe(401);
   });
 });

@@ -6,8 +6,8 @@ import { PermissionError } from "@/lib/permissions";
 import { REPORTS, reportCsv, type ReportKey } from "@/lib/reports/report-files";
 
 /*
- * GET /staff/reports/export?report=events|designation|campaign&period=…
- * (slice 7.4). The events report needs reports.view; giving reports need
+ * GET /staff/toolbox/giving/export?report=designation|campaign&period=…
+ * (slice 7.4; design review 2026-12-12): the giving report's CSVs, for
  * giving.view. Every export is audited. Nothing is stored: the file is
  * built for this download only.
  */
@@ -16,11 +16,11 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const report = REPORTS.find((r) => r === url.searchParams.get("report")) as ReportKey | undefined;
+  const report = REPORTS.find((r) => r !== "events" && r === url.searchParams.get("report")) as ReportKey | undefined;
   const period = parsePeriod(url.searchParams.get("period") ?? undefined);
   let staff;
   try {
-    ({ staff } = await requirePermission(report && report !== "events" ? "giving.view" : "reports.view"));
+    ({ staff } = await requirePermission("giving.view"));
   } catch (error) {
     if (error instanceof PermissionError) return NextResponse.json({ error: error.denial.reason }, { status: error.denial.status, headers: NO_STORE });
     throw error;
